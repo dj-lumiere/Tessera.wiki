@@ -1,4 +1,4 @@
-# Disl — v0.1 Design Spec (v12)
+﻿# Disl — v0.1 Design Spec (v12)
 
 > **Disl** *(pronounced "diesel")* — Dalmurii's IR Style Language.
 > An IR-flavored systems language: explicit control flow with block parameters,
@@ -169,18 +169,18 @@ optimizer hint that emits no code) and is written without parentheses.
 
 **정수 (signed only):**
 
-- `i8`, `i16`, `i32`, `i64`
+- `I8`, `I16`, `I32`, `I64`
 
 **실수:**
 
-- `f32`, `f64`
+- `F32`, `F64`
 
 **기타:**
 
-- `bool` — true/false (1 byte)
-- `void` — 반환값 없음
-- `char` — 1 byte, distinct type (ASCII)
-- `iaddr` — 포인터 크기 정수 (CPU 따라 i32 또는 i64)
+- `Bool` — true/false (1 byte)
+- `Void` — 반환값 없음
+- `I8` — 1 byte, distinct type (ASCII)
+- `IAddr` — 포인터 크기 정수 (CPU 따라 I32 또는 I64)
 
 **Type-level signedness 없음:**
 
@@ -191,37 +191,37 @@ optimizer hint that emits no code) and is written without parentheses.
 
 ### 3.2. 포인터
 
-- `ptr` — opaque (raw 메모리, 미사용 권유)
-- `ptr<T>` — typed pointer
+- `Ptr` — opaque (raw 메모리, 미사용 권유)
+- `Ptr<T>` — typed pointer
 - `null` — typed null literal
 
 ### 3.3. Array
 
-- `array<T, N>` — fixed-size array, N 은 컴파일 타임 상수
-- 다차원: `array<array<T, M>, N>`
+- `Array<T, N>` — fixed-size Array, N 은 컴파일 타임 상수
+- 다차원: `Array<Array<T, M>, N>`
 
 ### 3.4. Struct
 
 ```
 struct Vector3D
-    x: f32
-    y: f32
-    z: f32
+    x: F32
+    y: F32
+    z: F32
 ```
 
 Generic:
 
 ```
 struct List<T>
-    data: ptr<T>
-    length: i64
-    capacity: i64
+    data: Ptr<T>
+    length: I64
+    capacity: I64
 ```
 
 ### 3.5. Enum (C-style, distinct type)
 
 ```
-enum TokenKind: i32
+enum TokenKind: I32
     EOF = 0
     NUMBER = 1
     PLUS = 2
@@ -239,7 +239,7 @@ enum Color
 
 **규칙:**
 
-- Default underlying type `i32`, 명시 가능 (`enum Name: i8`)
+- Default underlying type `I32`, 명시 가능 (`enum Name: I8`)
 - Distinct type (정수와 자유 변환 거부, bitcast 명시)
 - Namespace: `Name.Variant`
 - `branch_table` 와 자연스러운 통합
@@ -247,7 +247,7 @@ enum Color
 ### 3.6. Callable
 
 ```
-callable<@callconv("c"), (i32, i64), bool>
+callable<@callconv("c"), (I32, I64), Bool>
 ```
 
 - 첫 인자: calling convention attribute
@@ -259,18 +259,18 @@ callable<@callconv("c"), (i32, i64), bool>
 
 ```
 struct String
-    data: ptr<char>
-    length: i64
-    capacity: i64
+    data: Ptr<I8>
+    length: I64
+    capacity: I64
 ```
 
 - byte sequence (UTF-8 capable)
-- `List<char>` 와 비슷한 패턴
+- `List<I8>` 와 비슷한 패턴
 - Allocator 받음
 
 **String literal:**
 
-- `"hello"` → `ptr<char>` + length 별도 명시
+- `"hello"` → `Ptr<I8>` + length 별도 명시
 - `"한글"` 가능 (UTF-8 byte sequence)
 - Length 자동 추론 안 함 (v0.1)
 
@@ -284,8 +284,8 @@ struct String
 **규칙:** Type 이 sigil 결정.
 
 ```
-%v: i32 = 42                   ; value
-#p: ptr<i32> = alloca<i32>     ; pointer
+%v: I32 = 42                   ; value
+#p: Ptr<I32> = alloca<I32>     ; pointer
 ```
 
 ---
@@ -300,25 +300,25 @@ struct String
 **LHS sigil 으로 의미 구분:**
 
 ```
-%v: i32 := #p          ; load (RHS 가 ptr)
-#p = %v                ; store (LHS 가 ptr)
-%x: i32 = 42           ; binding (LHS 가 %)
+%v: I32 := #p          ; load (RHS 가 Ptr)
+#p = %v                ; store (LHS 가 Ptr)
+%x: I32 = 42           ; binding (LHS 가 %)
 ```
 
 ### 5.2. Allocation
 
 ```
-#x: ptr<T> = alloca<T>                    ; uninit
-#arr: ptr<array<T, 8>> = alloca<array<T, 8>>
+#x: Ptr<T> = alloca<T>                    ; uninit
+#arr: Ptr<Array<T, 8>> = alloca<Array<T, 8>>
 
 ; sugar: 초기화
-#arr: ptr<array<i32, 5>> = alloca<array<i32, 5>>([1, 2, 3, 4, 5])
+#arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
 ```
 
 **Array literal sugar:**
 
 - `[v1, v2, ...]` — element 명시
-- Element 수가 array 크기와 일치 (mismatch = 컴파일 에러)
+- Element 수가 Array 크기와 일치 (mismatch = 컴파일 에러)
 - Element type 추론 또는 명시
 - 다차원 nested: `[[1,2,3], [4,5,6]]`
 
@@ -343,7 +343,7 @@ struct String
 ### 6.1. Block
 
 ```
-block name(%a: i32, %b: i64):
+block name(%a: I32, %b: I64):
     ; statements
     ; ends with terminator
 ```
@@ -421,7 +421,7 @@ branch_table %tag:
 
 ```
 return %result
-return                 ; void 반환
+return                 ; Void 반환
 ```
 
 **`unreachable`** — 도달 불가 표시 (옵티마이저 정보)
@@ -454,7 +454,7 @@ block abort_block():
     trap()
 
 ; inline (자주 사용)
-%bounds_ok: bool = ult(%i, %len)
+%bounds_ok: Bool = ult(%i, %len)
 branch %bounds_ok ? continue() : trap()
 
 select:
@@ -474,8 +474,8 @@ select:
 - Branchless 코드 (옵티마이저가 cmov 생성 가능)
 
 ```
-%abs: i32 = slt(%x, 0) ? neg(%x) : %x
-%max: i32 = sgt(%a, %b) ? %a : %b
+%abs: I32 = slt(%x, 0) ? neg(%x) : %x
+%max: I32 = sgt(%a, %b) ? %a : %b
 ```
 
 ### 6.4. Loop
@@ -485,23 +485,23 @@ select:
 ```
 jump loop(0, 0)
 
-block loop(%i: i64, %sum: i64):
-    %done: bool = sge(%i, 100)
+block loop(%i: I64, %sum: I64):
+    %done: Bool = sge(%i, 100)
     branch %done ? exit(%sum) : body(%i, %sum)
 
-block body(%i: i64, %sum: i64):
-    %new_sum: i64 = %sum + %i
-    %next: i64 = %i + 1
+block body(%i: I64, %sum: I64):
+    %new_sum: I64 = %sum + %i
+    %next: I64 = %i + 1
     jump loop(%next, %new_sum)
 
-block exit(%sum: i64):
+block exit(%sum: I64):
     return %sum
 ```
 
 **Mutable state (필요 시):** 포인터 + alloca:
 
 ```
-#counter: ptr<i64> = alloca<i64>
+#counter: Ptr<I64> = alloca<I64>
 #counter = 0
 ; ... block 안에서 load/store
 ```
@@ -532,10 +532,10 @@ block exit(%sum: i64):
 
 ```
 @[external("llvm"), template("{result} = icmp slt {T} {a}, {b}")]
-routine slt<T>(%a: T, %b: T) -> bool
+routine slt<T>(%a: T, %b: T) -> Bool
 
 @[external("llvm"), template("{result} = icmp sgt {T} {a}, {b}")]
-routine sgt<T>(%a: T, %b: T) -> bool
+routine sgt<T>(%a: T, %b: T) -> Bool
 
 ; sle, sge — signed
 ; ult, ugt, ule, uge — unsigned (같은 비트 패턴, 다른 의미)
@@ -607,15 +607,15 @@ routine popcount<T>(%x: T) -> T
 
 이 모든 게 *stdlib prelude*. 자동 import. Compiler 안 수정하고 *새 intrinsic 추가 가능*.
 
-### 7.3. Char 산술
+### 7.3. I8 산술
 
 ```
-%c: char = '5'
-%v: i8 = %c - '0'              ; char - char = i8
+%c: I8 = '5'
+%v: I8 = %c - '0'              ; I8 - I8 = I8
 ```
 
-- char 끼리 산술 → integer 결과
-- char 와 정수 변환 → bitcast 명시
+- I8 끼리 산술 → integer 결과
+- I8 와 정수 변환 → bitcast 명시
 
 ### 7.4. 거부된 sugar
 
@@ -648,7 +648,7 @@ routine popcount<T>(%x: T) -> T
 true, false
 ```
 
-### 8.4. Char
+### 8.4. I8
 
 ```
 'A', '\n', '\t', '\0'
@@ -656,8 +656,8 @@ true, false
 '\u{D55C}'             ; Unicode escape (codepoint, but stored as multi-byte UTF-8)
 ```
 
-- ASCII char literal (1 byte)
-- Multi-byte char literal `'한'` 거부
+- ASCII I8 literal (1 byte)
+- Multi-byte I8 literal `'한'` 거부
 
 ### 8.5. String
 
@@ -666,7 +666,7 @@ true, false
 ```
 
 - byte sequence (UTF-8 capable)
-- `ptr<char>` + length 명시
+- `Ptr<I8>` + length 명시
 
 ### 8.6. Array
 
@@ -675,7 +675,7 @@ true, false
 [[1,2,3], [4,5,6]]
 ```
 
-- `alloca<array<...>>` 의 인자에서 사용
+- `alloca<Array<...>>` 의 인자에서 사용
 - Element 수 + type 명시 또는 추론
 
 ### 8.7. Struct
@@ -693,9 +693,9 @@ null                   ; typed null
 ### 8.9. `const` (compile-time constant)
 
 ```
-const NODE_KEYS: i64 = 7
-const NODE_CHILDREN: i64 = NODE_KEYS + 1
-const RESULT_ALIGN: i64 = max(alignof<i64>(), alignof<f64>())
+const NODE_KEYS: I64 = 7
+const NODE_CHILDREN: I64 = NODE_KEYS + 1
+const RESULT_ALIGN: I64 = max(alignof<I64>(), alignof<F64>())
 ```
 
 규칙:
@@ -704,14 +704,14 @@ const RESULT_ALIGN: i64 = max(alignof<i64>(), alignof<f64>())
 - `EXPR` 가 *반드시 comptime-reducible* — 정수/부울 산술, 다른 `const`, 그리고
   prelude 의 `sizeof<T>()`, `alignof<T>()`, `max(...)`, `min(...)` 같은
   comptime intrinsic 만 허용. 일반 routine 호출 거부.
-- 사용 가능 위치: `array<T, N>` 의 N, `@aligned(N)`, generic argument,
+- 사용 가능 위치: `Array<T, N>` 의 N, `@aligned(N)`, generic argument,
   enum value, 다른 const, value position (comptime → runtime 자동 substitution).
 - Compile time 에 *값으로 펴짐* — runtime 변수 아님, address-of 불가.
 - 비-comptime 표현이 RHS 에 등장하면 컴파일 에러.
 
 이 좁은 comptime 만이 v0.1 에서 허용 — `comptime` 블록, 일반 함수의 comptime
 호출, 사용자 정의 comptime 함수 등은 **거부 유지** (§13.5). `const` 가 type-level
-정수가 필요한 곳 (array size, alignment) 의 *유일한* 진입점.
+정수가 필요한 곳 (Array size, alignment) 의 *유일한* 진입점.
 
 ---
 
@@ -722,7 +722,7 @@ const RESULT_ALIGN: i64 = max(alignof<i64>(), alignof<f64>())
 **Free function:**
 
 ```
-routine name<T1, T2>(%a: T1, #b: ptr<T2>) -> T2
+routine name<T1, T2>(%a: T1, #b: Ptr<T2>) -> T2
     block entry:
         ; ...
         return ...
@@ -734,17 +734,17 @@ routine name<T1, T2>(%a: T1, #b: ptr<T2>) -> T2
 struct BTreeList<T, N>
     ; ...
 
-routine BTreeList<T, N>.new(#alloc: ptr<Allocator>) -> BTreeList<T, N>
+routine BTreeList<T, N>.new(#alloc: Ptr<Allocator>) -> BTreeList<T, N>
     ; ...
 
-routine BTreeList<T, N>.remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator>) -> T
+routine BTreeList<T, N>.remove(#self: Ptr<Self>, %i: I64, #alloc: Ptr<Allocator>) -> T
     ; Self = BTreeList<T, N>
     ; ...
 ```
 
 - `Type<...>.method` namespace
 - `Self` keyword (type substitution)
-- 첫 인자가 `#self: ptr<Self>` 또는 `%self: Self` 면 *method call 가능*
+- 첫 인자가 `#self: Ptr<Self>` 또는 `%self: Self` 면 *method call 가능*
 - 정적 dispatch (compile time resolution)
 
 **Generic 매개변수:**
@@ -758,7 +758,7 @@ routine BTreeList<T, N>.remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator>
 **Free function:**
 
 ```
-%result: i32 = my_func(%a, #b)
+%result: I32 = my_func(%a, #b)
 %result: T = generic_func<T>(%x)    ; 명시
 %result: T = generic_func(%x)       ; 추론
 ```
@@ -766,15 +766,15 @@ routine BTreeList<T, N>.remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator>
 **Type-associated (명시적 namespace):**
 
 ```
-%list: BTreeList<i32, 8> = BTreeList<i32, 8>.new(#alloc)
-%v: i32 = BTreeList<i32, 8>.remove(#list_ptr, 0, #alloc)
+%list: BTreeList<I32, 8> = BTreeList<I32, 8>.new(#alloc)
+%v: I32 = BTreeList<I32, 8>.remove(#list_ptr, 0, #alloc)
 ```
 
 **Method call sugar:**
 
 ```
-%v: i32 = #list_ptr.remove(0, #alloc)        ; ptr<Self> method
-%magnitude: f32 = %vec.magnitude()           ; Self method (value)
+%v: I32 = #list_ptr.remove(0, #alloc)        ; Ptr<Self> method
+%magnitude: F32 = %vec.magnitude()           ; Self method (value)
 ```
 
 - `#obj.method(args)` → `Type.method(#obj, args)`
@@ -795,7 +795,7 @@ routine BTreeList<T, N>.remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator>
 
 ```
 @[external("c"), callconv("c"), symbol("malloc")]
-routine c_malloc(%size: i64) -> ptr
+routine c_malloc(%size: I64) -> Ptr
 ```
 
 **LLVM intrinsic:**
@@ -867,9 +867,9 @@ identifier* 활용.
 **규칙:**
 
 ```
-Disl 이름: List<i32>.push
-LLVM IR symbol: @"_D.List<i32>.push"
-Object file symbol: _D.List<i32>.push
+Disl 이름: List<I32>.push
+LLVM IR symbol: @"_D.List<I32>.push"
+Object file symbol: _D.List<I32>.push
 ```
 
 - Source name 을 *그대로* symbol 로
@@ -881,10 +881,10 @@ Object file symbol: _D.List<i32>.push
 
 ```
 my_func              → @"_D.my_func"
-my_func<i32>         → @"_D.my_func<i32>"
-List<i32>            → type
-List<i32>.push      → @"_D.List<i32>.push"
-BTreeList<i32, 8>.remove → @"_D.BTreeList<i32, 8>.remove"
+my_func<I32>         → @"_D.my_func<I32>"
+List<I32>            → type
+List<I32>.push      → @"_D.List<I32>.push"
+BTreeList<I32, 8>.remove → @"_D.BTreeList<I32, 8>.remove"
 ```
 
 **왜 단순한가:**
@@ -903,13 +903,13 @@ C 함수는 mangling 없음, plain symbol:
 
 ```
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: i64) -> ptr
+routine c_malloc(%size: I64) -> Ptr
 ```
 
 LLVM IR:
 
 ```llvm
-declare ptr @malloc(i64)         ; plain, C symbol
+declare Ptr @malloc(I64)         ; plain, C symbol
 ```
 
 `@symbol("malloc")` 이 *exact name*. C ABI 직접.
@@ -918,15 +918,15 @@ declare ptr @malloc(i64)         ; plain, C symbol
 
 ```
 @[export("my_func")]
-routine my_func(%x: i32) -> i32
+routine my_func(%x: I32) -> I32
     ; ...
 ```
 
 `@export` 가 *plain symbol* 추가:
 
 ```llvm
-define i32 @"_D.my_func"(i32 %x) { ... }
-@my_func = alias i32 (i32), ptr @"_D.my_func"
+define I32 @"_D.my_func"(I32 %x) { ... }
+@my_func = alias I32 (I32), Ptr @"_D.my_func"
 ```
 
 C 가 `my_func` 호출 가능 (plain name).
@@ -942,8 +942,8 @@ C 가 `my_func` 호출 가능 (plain name).
 Profiler / debugger 출력:
 
 ```
-99.5%  _D.List<i32>.push
-0.3%   _D.BTreeList<i32, 8>.remove
+99.5%  _D.List<I32>.push
+0.3%   _D.BTreeList<I32, 8>.remove
 ```
 
 *Disl source name 그대로*. Demangle 도구 *불필요*. 사용자가 바로 인식.
@@ -969,21 +969,21 @@ ELF (Linux), Mach-O (macOS), COFF (Windows) 모두 *임의 byte sequence symbol*
 
 ```
 struct Allocator
-    alloc_fn: callable<@callconv("c"), (ptr, i64), ptr>
-    realloc_fn: callable<@callconv("c"), (ptr, ptr, i64), ptr>
-    free_fn: callable<@callconv("c"), (ptr, ptr), void>
-    state: ptr
+    alloc_fn: callable<@callconv("c"), (Ptr, I64), Ptr>
+    realloc_fn: callable<@callconv("c"), (Ptr, Ptr, I64), Ptr>
+    free_fn: callable<@callconv("c"), (Ptr, Ptr), Void>
+    state: Ptr
 
-routine alloc<T>(#alloc: ptr<Allocator>, %count: i64) -> ptr<T>
+routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
     block entry:
-        %size: i64 = sizeof<T> * %count
-        %raw: ptr = #alloc.alloc_fn(#alloc.state, %size)
-        %typed: ptr<T> = bitcast<ptr, ptr<T>>(%raw)
+        %size: I64 = sizeof<T> * %count
+        %raw: Ptr = #alloc.alloc_fn(#alloc.state, %size)
+        %typed: Ptr<T> = bitcast<Ptr, Ptr<T>>(%raw)
         return %typed
 
-routine free<T>(#alloc: ptr<Allocator>, #ptr: ptr<T>) -> void
+routine free<T>(#alloc: Ptr<Allocator>, #Ptr: Ptr<T>) -> Void
     block entry:
-        %raw: ptr = bitcast<ptr<T>, ptr>(#ptr)
+        %raw: Ptr = bitcast<Ptr<T>, Ptr>(#Ptr)
         #alloc.free_fn(#alloc.state, %raw)
         return
 ```
@@ -1032,15 +1032,15 @@ associated routines that an `Ops` type must provide.
 
 ```disl
 concept Compare<T, Ops>
-    routine Ops.compare(%a: T, %b: T) -> i32
+    routine Ops.compare(%a: T, %b: T) -> I32
 
 concept LazySegmentOps<T, L, Ops>
     routine Ops.combine(%left: T, %right: T) -> T
-    routine Ops.apply(%value: T, %lazy: L, %length: i64) -> T
+    routine Ops.apply(%value: T, %lazy: L, %length: I64) -> T
     routine Ops.compose(%newer: L, %older: L) -> L
     routine Ops.identity_value() -> T
     routine Ops.identity_lazy() -> L
-    routine Ops.is_identity_lazy(%lazy: L) -> bool
+    routine Ops.is_identity_lazy(%lazy: L) -> Bool
 ```
 
 Rules:
@@ -1078,7 +1078,7 @@ Rules:
 
 - ❌ Comptime (Zig 스타일)
 - ❌ Macro 시스템 (v0.5+)
-- ❌ `byte` 별도 type — `i8` 또는 `char` 가 그 역할
+- ❌ `byte` 별도 type — `I8` 또는 `I8` 가 그 역할
 - ❌ 변수 mutation — SSA + pointer 패턴
 - ❌ `declare` 키워드 — `routine + @external` 로 통합
 
@@ -1092,38 +1092,38 @@ Rules:
 ; ============================================================
 
 @[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(%fmt: ptr<char>, %x: i64) -> i32
+routine c_printf(%fmt: Ptr<I8>, %x: I64) -> I32
 
 @[external("c"), callconv("c"), symbol("printf")]
-routine c_printf_str(%fmt: ptr<char>, %s: ptr<char>) -> i32
+routine c_printf_str(%fmt: Ptr<I8>, %s: Ptr<I8>) -> I32
 
 ; ============================================================
 ; Section 1: Binary Search
 ; ============================================================
 
-routine binary_search(#arr: ptr<i32>, %length: i64, %target: i32) -> i64
+routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
     block entry:
         jump loop(0, %length)
 
-    block loop(%lo: i64, %hi: i64):
-        %done: bool = sge(%lo, %hi)
+    block loop(%lo: I64, %hi: I64):
+        %done: Bool = sge(%lo, %hi)
         branch %done ? not_found() : check(%lo, %hi)
 
-    block check(%lo: i64, %hi: i64):
-        %diff: i64 = %hi - %lo
-        %half: i64 = sdiv(%diff, 2)
-        %mid: i64 = %lo + %half
-        %v: i32 := #arr[%mid]
+    block check(%lo: I64, %hi: I64):
+        %diff: I64 = %hi - %lo
+        %half: I64 = sdiv(%diff, 2)
+        %mid: I64 = %lo + %half
+        %v: I32 := #arr[%mid]
         select:
             %v == %target -> found(%mid)
             slt(%v, %target) -> loop_higher(%mid, %hi)
             _ -> loop(%lo, %mid)
 
-    block loop_higher(%mid: i64, %hi: i64):
-        %new_lo: i64 = %mid + 1
+    block loop_higher(%mid: I64, %hi: I64):
+        %new_lo: I64 = %mid + 1
         jump loop(%new_lo, %hi)
 
-    block found(%i: i64):
+    block found(%i: I64):
         return %i
 
     block not_found():
@@ -1133,36 +1133,36 @@ routine binary_search(#arr: ptr<i32>, %length: i64, %target: i32) -> i64
 ; Section 2: Caesar Cipher
 ; ============================================================
 
-routine caesar_shift(%c: char, %shift: i32) -> char
+routine caesar_shift(%c: I8, %shift: I32) -> I8
     block entry:
-        %is_upper_lo: bool = sge(%c, 'A')
-        %is_upper_hi: bool = sle(%c, 'Z')
-        %is_upper: bool = %is_upper_lo & %is_upper_hi
+        %is_upper_lo: Bool = sge(%c, 'A')
+        %is_upper_hi: Bool = sle(%c, 'Z')
+        %is_upper: Bool = %is_upper_lo & %is_upper_hi
         branch %is_upper ? shift_it() : keep_it()
 
     block shift_it():
-        %offset: i32 = sext<i8, i32>(%c - 'A')
-        %shifted: i32 = srem(%offset + %shift, 26)
-        %new_offset: i8 = trunc<i32, i8>(%shifted)
-        %new_c: char = bitcast<i8, char>(%new_offset) + 'A'
+        %offset: I32 = sext<I8, I32>(%c - 'A')
+        %shifted: I32 = srem(%offset + %shift, 26)
+        %new_offset: I8 = trunc<I32, I8>(%shifted)
+        %new_c: I8 = bitcast<I8, I8>(%new_offset) + 'A'
         return %new_c
 
     block keep_it():
         return %c
 
-routine caesar_encrypt(#text: ptr<char>, %length: i64, %shift: i32, #out: ptr<char>) -> void
+routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>) -> Void
     block entry:
         jump loop(0)
 
-    block loop(%i: i64):
-        %done: bool = sge(%i, %length)
+    block loop(%i: I64):
+        %done: Bool = sge(%i, %length)
         branch %done ? finish() : process(%i)
 
-    block process(%i: i64):
-        %c: char := #text[%i]
-        %new_c: char = caesar_shift(%c, %shift)
+    block process(%i: I64):
+        %c: I8 := #text[%i]
+        %new_c: I8 = caesar_shift(%c, %shift)
         #out[%i] = %new_c
-        %next: i64 = %i + 1
+        %next: I64 = %i + 1
         jump loop(%next)
 
     block finish():
@@ -1173,21 +1173,21 @@ routine caesar_encrypt(#text: ptr<char>, %length: i64, %shift: i32, #out: ptr<ch
 ; main
 ; ============================================================
 
-routine main() -> i32
+routine main() -> I32
     block entry:
         ; --- Binary search demo ---
-        #data: ptr<array<i32, 8>> = alloca<array<i32, 8>>([1, 3, 5, 7, 9, 11, 13, 15])
-        #arr: ptr<i32> = bitcast<ptr<array<i32, 8>>, ptr<i32>>(#data)
+        #data: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>([1, 3, 5, 7, 9, 11, 13, 15])
+        #arr: Ptr<I32> = bitcast<Ptr<Array<I32, 8>>, Ptr<I32>>(#data)
 
-        %idx: i64 = binary_search(#arr, 8, 7)
+        %idx: I64 = binary_search(#arr, 8, 7)
         c_printf("Found 7 at index: %d\n", %idx)
 
-        %idx2: i64 = binary_search(#arr, 8, 4)
+        %idx2: I64 = binary_search(#arr, 8, 4)
         c_printf("Found 4 at index: %d\n", %idx2)
 
         ; --- Caesar cipher demo ---
-        #buf: ptr<array<char, 16>> = alloca<array<char, 16>>
-        #out: ptr<char> = bitcast<ptr<array<char, 16>>, ptr<char>>(#buf)
+        #buf: Ptr<Array<I8, 16>> = alloca<Array<I8, 16>>
+        #out: Ptr<I8> = bitcast<Ptr<Array<I8, 16>>, Ptr<I8>>(#buf)
 
         caesar_encrypt("HELLO WORLD", 11, 3, #out)
         c_printf_str("Encrypted: %s\n", #out)
@@ -1236,11 +1236,11 @@ Encrypted: KHOOR ZRUOG
 ### 15.2. Memory
 
 ```
-alloc<T>(#alloc: ptr<Allocator>, %count: i64) -> ptr<T>
-free<T>(#alloc: ptr<Allocator>, #ptr: ptr<T>) -> void
-realloc<T>(#alloc: ptr<Allocator>, #ptr: ptr<T>, %new_count: i64) -> ptr<T>
-zero<T>(#ptr: ptr<T>, %count: i64) -> void
-copy<T>(#dst: ptr<T>, #src: ptr<T>, %count: i64) -> void
+alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
+free<T>(#alloc: Ptr<Allocator>, #Ptr: Ptr<T>) -> Void
+realloc<T>(#alloc: Ptr<Allocator>, #Ptr: Ptr<T>, %new_count: I64) -> Ptr<T>
+zero<T>(#Ptr: Ptr<T>, %count: I64) -> Void
+copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: I64) -> Void
 ```
 
 ### 15.3. Allocator
@@ -1252,13 +1252,13 @@ make_heap_allocator() -> Allocator       ; libc malloc/free 기반
 ### 15.4. List
 
 ```
-List<T>                                  ; dynamic array
+List<T>                                  ; dynamic Array
 list_new<T>(#alloc) -> List<T>
 list_push<T>(#list, %v, #alloc)
 list_pop<T>(#list) -> T
 list_get<T>(#list, %i) -> T
 list_set<T>(#list, %i, %v)
-list_length<T>(#list) -> i64
+list_length<T>(#list) -> I64
 list_free<T>(#list, #alloc)
 ```
 
@@ -1270,39 +1270,39 @@ string_new(#alloc) -> String
 string_from_literal(#data, %len, #alloc) -> String
 string_append(#str, %c, #alloc)
 string_concat(#a, #b, #alloc) -> String
-string_byte_at(#str, %i) -> char
-string_byte_length(#str) -> i64
+string_byte_at(#str, %i) -> I8
+string_byte_length(#str) -> I64
 string_free(#str, #alloc)
 ```
 
 ### 15.6. UTF-8 Helpers
 
 ```
-utf8_decode(#bytes: ptr<char>, %pos: i64) -> (u32, i64)    ; (codepoint, width)
-utf8_encode(%cp: u32, #out: ptr<char>) -> i64              ; bytes written
+utf8_decode(#bytes: Ptr<I8>, %pos: I64) -> (u32, I64)    ; (codepoint, width)
+utf8_encode(%cp: u32, #out: Ptr<I8>) -> I64              ; bytes written
 ```
 
-(주의: u32 는 prelude 가 i32 alias 또는 별도 declaration 으로 처리)
+(주의: u32 는 prelude 가 I32 alias 또는 별도 declaration 으로 처리)
 
-### 15.7. Char 분류
+### 15.7. I8 분류
 
 ```
-is_ascii_digit(%c: char) -> bool
-is_ascii_alpha(%c: char) -> bool
-is_ascii_space(%c: char) -> bool
-is_ascii_upper(%c: char) -> bool
-is_ascii_lower(%c: char) -> bool
-to_ascii_upper(%c: char) -> char
-to_ascii_lower(%c: char) -> char
+is_ascii_digit(%c: I8) -> Bool
+is_ascii_alpha(%c: I8) -> Bool
+is_ascii_space(%c: I8) -> Bool
+is_ascii_upper(%c: I8) -> Bool
+is_ascii_lower(%c: I8) -> Bool
+to_ascii_upper(%c: I8) -> I8
+to_ascii_lower(%c: I8) -> I8
 ```
 
 ### 15.8. I/O
 
 ```
-print(#str: ptr<char>, %len: i64)
-println(#str: ptr<char>, %len: i64)
-print_int(%n: i64)
-print_char(%c: char)
+print(#str: Ptr<I8>, %len: I64)
+println(#str: Ptr<I8>, %len: I64)
+print_int(%n: I64)
+print_char(%c: I8)
 ```
 
 ### 15.9. 수학
@@ -1482,7 +1482,7 @@ C 사용자 친화 (시스템 영역 익숙).
 ### v8 → v9 (이 문서)
 
 - **Mangling 단순화** — LLVM IR 의 quoted identifier 활용
-- Source name 그대로 symbol 로 (`@"_D.List<i32>.push"`)
+- Source name 그대로 symbol 로 (`@"_D.List<I32>.push"`)
 - C++ 의 복잡 mangling 회피 (역사적 제약)
 - 사용자 친화 (demangle 도구 불필요)
 - 컴파일러 작업 더 단순 (mangling 함수 trivial)
@@ -1500,7 +1500,7 @@ C 사용자 친화 (시스템 영역 익숙).
 ### v6 → v7
 
 - **Unsigned framing 정정** — type-level 제거, *operation-level 유지*
-- LLVM IR 모델 채택 — `i32` 가 비트 패턴, `slt`/`ult` 등이 의미 결정
+- LLVM IR 모델 채택 — `I32` 가 비트 패턴, `slt`/`ult` 등이 의미 결정
 - Prelude 에 `ult`, `ugt`, `ule`, `uge`, `udiv`, `urem` 추가
 
 ### v5 → v6
@@ -1515,7 +1515,7 @@ C 사용자 친화 (시스템 영역 익숙).
 ### v4 → v5
 
 - 입문 예제 추가 (binary search + caesar cipher)
-- Char/String 디자인 명확
+- I8/String 디자인 명확
 - Array literal sugar
 - `?:` value select
 - `unreachable`, `trap` 추가

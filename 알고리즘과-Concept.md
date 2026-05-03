@@ -1,4 +1,4 @@
-# 알고리즘과 Concept
+﻿# 알고리즘과 Concept
 
 ---
 
@@ -26,7 +26,7 @@ concept 이름<T, Ops>
 
 ```disl
 concept Equal<T, Ops>
-    routine Ops.equal(%a: T, %b: T) -> bool
+    routine Ops.equal(%a: T, %b: T) -> Bool
 ```
 
 ### `Compare<T, Ops>`
@@ -35,7 +35,7 @@ concept Equal<T, Ops>
 
 ```disl
 concept Compare<T, Ops>
-    routine Ops.compare(%a: T, %b: T) -> i32
+    routine Ops.compare(%a: T, %b: T) -> I32
     ; 반환값: 음수 = a < b, 0 = a == b, 양수 = a > b
 ```
 
@@ -45,7 +45,7 @@ concept Compare<T, Ops>
 
 ```disl
 concept Hash<T, Ops>
-    routine Ops.hash(%val: T) -> i64
+    routine Ops.hash(%val: T) -> I64
 ```
 
 ### `HashEqual<T, Ops>`
@@ -54,8 +54,8 @@ concept Hash<T, Ops>
 
 ```disl
 concept HashEqual<T, Ops>
-    routine Ops.hash(%val: T) -> i64
-    routine Ops.equal(%a: T, %b: T) -> bool
+    routine Ops.hash(%val: T) -> I64
+    routine Ops.equal(%a: T, %b: T) -> Bool
 ```
 
 ### `Priority<T, Ops>`
@@ -64,7 +64,7 @@ concept HashEqual<T, Ops>
 
 ```disl
 concept Priority<T, Ops>
-    routine Ops.higher_priority(%a: T, %b: T) -> bool
+    routine Ops.higher_priority(%a: T, %b: T) -> Bool
     ; true = a 가 b 보다 우선순위 높음
 ```
 
@@ -74,7 +74,7 @@ concept Priority<T, Ops>
 
 ```disl
 concept Iterator<T, Iter>
-    routine Iter.next(#iter: ptr<Iter>) -> Option<T>
+    routine Iter.next(#iter: Ptr<Iter>) -> Option<T>
 ```
 
 ---
@@ -86,14 +86,14 @@ concept Iterator<T, Iter>
 ```disl
 struct I32Cmp
 
-routine I32Cmp.compare(%a: i32, %b: i32) -> i32
+routine I32Cmp.compare(%a: I32, %b: I32) -> I32
     block entry:
-        %lt: bool = slt(%a, %b)
-        %gt: bool = sgt(%a, %b)
-        %result: i32 = %lt ? -1 : (%gt ? 1 : 0)
+        %lt: Bool = slt(%a, %b)
+        %gt: Bool = sgt(%a, %b)
+        %result: I32 = %lt ? -1 : (%gt ? 1 : 0)
         return %result
 
-; Compare<i32, I32Cmp> 자동 만족
+; Compare<I32, I32Cmp> 자동 만족
 ```
 
 ### 정수 해시 (I32Hash)
@@ -101,17 +101,17 @@ routine I32Cmp.compare(%a: i32, %b: i32) -> i32
 ```disl
 struct I32Hash
 
-routine I32Hash.hash(%val: i32) -> i64
+routine I32Hash.hash(%val: I32) -> I64
     block entry:
-        %wide: i64 = sext<i32, i64>(%val)
-        %mixed: i64 = %wide ^ lshr(%wide, 33)
+        %wide: I64 = sext<I32, I64>(%val)
+        %mixed: I64 = %wide ^ lshr(%wide, 33)
         return %mixed
 
-routine I32Hash.equal(%a: i32, %b: i32) -> bool
+routine I32Hash.equal(%a: I32, %b: I32) -> Bool
     block entry:
         return %a == %b
 
-; HashEqual<i32, I32Hash> 자동 만족
+; HashEqual<I32, I32Hash> 자동 만족
 ```
 
 ---
@@ -121,22 +121,22 @@ routine I32Hash.equal(%a: i32, %b: i32) -> bool
 ```disl
 ; generic 알고리즘에 concept 제약
 routine binary_search<T, Ops>(
-    #arr: ptr<T>,
-    %len: i64,
+    #arr: Ptr<T>,
+    %len: I64,
     %target: T
-) -> i64
+) -> I64
     require Compare<T, Ops>
     block entry:
         jump loop(0, %len)
 
-    block loop(%lo: i64, %hi: i64):
-        %done: bool = sge(%lo, %hi)
+    block loop(%lo: I64, %hi: I64):
+        %done: Bool = sge(%lo, %hi)
         branch %done ? not_found() : check(%lo, %hi)
 
-    block check(%lo: i64, %hi: i64):
-        %mid: i64 = %lo + sdiv(%hi - %lo, 2)
+    block check(%lo: I64, %hi: I64):
+        %mid: I64 = %lo + sdiv(%hi - %lo, 2)
         %v: T := #arr[%mid]
-        %cmp: i32 = Ops.compare(%v, %target)
+        %cmp: I32 = Ops.compare(%v, %target)
         select:
             %cmp == 0 -> found(%mid)
             slt(%cmp, 0) -> go_right(%mid, %hi)

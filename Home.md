@@ -1,4 +1,4 @@
-# Disl
+﻿# Disl
 
 **Disl** *(발음: "디젤")* — Dalmurii's IR Style Language.
 
@@ -9,34 +9,34 @@ LLVM IR 의 사람-친화 버전. 명시적 제어 흐름, 수동 메모리 관�
 
 ## 핵심 특징
 
-| 특징 | 설명 |
-|---|---|
-| **키워드 15개** | 한 번 학습으로 사양 전체 파악 |
-| **SSA 기반** | block parameter 로 phi 대체 |
-| **명시적 메모리** | load (`:=`), store (`=`), alloca |
-| **제네릭** | monomorphization, 런타임 비용 0 |
-| **C FFI** | `@external("c")` 로 직접 연결 |
-| **LLVM 백엔드** | IR 과 구조 1:1 매핑 |
+| 특징           | 설명                               |
+|--------------|----------------------------------|
+| **키워드 17개**  | 한 번 학습으로 사양 전체 파악                |
+| **SSA 기반**   | block parameter 로 phi 대체         |
+| **명시적 메모리**  | load (`:=`), store (`=`), alloca |
+| **제네릭**      | monomorphization, 런타임 비용 0       |
+| **C FFI**    | `@external("c")` 로 직접 연결         |
+| **LLVM 백엔드** | IR 과 구조 1:1 매핑                   |
 
 ---
 
 ## 간단한 예제
 
 ```disl
-routine sum(%n: i64) -> i64
+routine sum(%n: I64) -> I64
     block entry:
         jump loop(0, 0)
 
-    block loop(%i: i64, %acc: i64):
-        %done: bool = sge(%i, %n)
+    block loop(%i: I64, %acc: I64):
+        %done: Bool = sge(%i, %n)
         branch %done ? finish(%acc) : body(%i, %acc)
 
-    block body(%i: i64, %acc: i64):
-        %next_acc: i64 = %acc + %i
-        %next_i: i64 = %i + 1
+    block body(%i: I64, %acc: I64):
+        %next_acc: I64 = %acc + %i
+        %next_i: I64 = %i + 1
         jump loop(%next_i, %next_acc)
 
-    block finish(%result: i64):
+    block finish(%result: I64):
         return %result
 ```
 
