@@ -147,7 +147,7 @@ optimizer hint that emits no code) and is written without parentheses.
 ### 2.4. 구두점
 
 - 괄호: `(`, `)`, `[`, `]`, `{`, `}`
-- 분리: `,`, `:`, `;`, `::`
+- 분리: `,`, `:`, `;`, `.`
 - 접근: `.` (field, method)
 - Memory: `=`, `:=`
 - Branch: `?`, `<`, `>`, `->`, `_`
@@ -241,7 +241,7 @@ enum Color
 
 - Default underlying type `i32`, 명시 가능 (`enum Name: i8`)
 - Distinct type (정수와 자유 변환 거부, bitcast 명시)
-- Namespace: `Name::Variant`
+- Namespace: `Name.Variant`
 - `branch_table` 와 자연스러운 통합
 
 ### 3.6. Callable
@@ -734,15 +734,15 @@ routine name<T1, T2>(%a: T1, #b: ptr<T2>) -> T2
 struct BTreeList<T, N>
     ; ...
 
-routine BTreeList<T, N>::new(#alloc: ptr<Allocator>) -> BTreeList<T, N>
+routine BTreeList<T, N>.new(#alloc: ptr<Allocator>) -> BTreeList<T, N>
     ; ...
 
-routine BTreeList<T, N>::remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator>) -> T
+routine BTreeList<T, N>.remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator>) -> T
     ; Self = BTreeList<T, N>
     ; ...
 ```
 
-- `Type<...>::method` namespace
+- `Type<...>.method` namespace
 - `Self` keyword (type substitution)
 - 첫 인자가 `#self: ptr<Self>` 또는 `%self: Self` 면 *method call 가능*
 - 정적 dispatch (compile time resolution)
@@ -766,8 +766,8 @@ routine BTreeList<T, N>::remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator
 **Type-associated (명시적 namespace):**
 
 ```
-%list: BTreeList<i32, 8> = BTreeList<i32, 8>::new(#alloc)
-%v: i32 = BTreeList<i32, 8>::remove(#list_ptr, 0, #alloc)
+%list: BTreeList<i32, 8> = BTreeList<i32, 8>.new(#alloc)
+%v: i32 = BTreeList<i32, 8>.remove(#list_ptr, 0, #alloc)
 ```
 
 **Method call sugar:**
@@ -777,8 +777,8 @@ routine BTreeList<T, N>::remove(#self: ptr<Self>, %i: i64, #alloc: ptr<Allocator
 %magnitude: f32 = %vec.magnitude()           ; Self method (value)
 ```
 
-- `#obj.method(args)` → `Type::method(#obj, args)`
-- `%obj.method(args)` → `Type::method(%obj, args)`
+- `#obj.method(args)` → `Type.method(#obj, args)`
+- `%obj.method(args)` → `Type.method(%obj, args)`
 - Compile time resolution (정적 dispatch)
 - Type 추론 from `#obj` / `%obj`
 
@@ -867,24 +867,24 @@ identifier* 활용.
 **규칙:**
 
 ```
-Disl 이름: List<i32>::push
-LLVM IR symbol: @"_D::List<i32>::push"
-Object file symbol: _D::List<i32>::push
+Disl 이름: List<i32>.push
+LLVM IR symbol: @"_D.List<i32>.push"
+Object file symbol: _D.List<i32>.push
 ```
 
 - Source name 을 *그대로* symbol 로
 - LLVM IR 의 quoted identifier (`@"..."`) 사용
-- Prefix `_D::` 로 Disl symbol 식별
+- Prefix `_D.` 로 Disl symbol 식별
 - 모든 ASCII 문자 가능 (현대 linker, ELF/Mach-O/COFF 모두 지원)
 
 **예시:**
 
 ```
-my_func              → @"_D::my_func"
-my_func<i32>         → @"_D::my_func<i32>"
+my_func              → @"_D.my_func"
+my_func<i32>         → @"_D.my_func<i32>"
 List<i32>            → type
-List<i32>::push      → @"_D::List<i32>::push"
-BTreeList<i32, 8>::remove → @"_D::BTreeList<i32, 8>::remove"
+List<i32>.push      → @"_D.List<i32>.push"
+BTreeList<i32, 8>.remove → @"_D.BTreeList<i32, 8>.remove"
 ```
 
 **왜 단순한가:**
@@ -925,8 +925,8 @@ routine my_func(%x: i32) -> i32
 `@export` 가 *plain symbol* 추가:
 
 ```llvm
-define i32 @"_D::my_func"(i32 %x) { ... }
-@my_func = alias i32 (i32), ptr @"_D::my_func"
+define i32 @"_D.my_func"(i32 %x) { ... }
+@my_func = alias i32 (i32), ptr @"_D.my_func"
 ```
 
 C 가 `my_func` 호출 가능 (plain name).
@@ -934,7 +934,7 @@ C 가 `my_func` 호출 가능 (plain name).
 **규칙 명시적:**
 
 - `@external("c")` — plain symbol, C ABI
-- 일반 routine — `_D::` prefix + Disl name (quoted in LLVM IR)
+- 일반 routine — `_D.` prefix + Disl name (quoted in LLVM IR)
 - `@export("name")` — plain symbol 추가 (alias)
 
 **사용자 친화:**
@@ -942,8 +942,8 @@ C 가 `my_func` 호출 가능 (plain name).
 Profiler / debugger 출력:
 
 ```
-99.5%  _D::List<i32>::push
-0.3%   _D::BTreeList<i32, 8>::remove
+99.5%  _D.List<i32>.push
+0.3%   _D.BTreeList<i32, 8>.remove
 ```
 
 *Disl source name 그대로*. Demangle 도구 *불필요*. 사용자가 바로 인식.
@@ -1013,7 +1013,7 @@ routine free<T>(#alloc: ptr<Allocator>, #ptr: ptr<T>) -> void
 
 **도입한 것:**
 
-- `Type<T>::method` namespace
+- `Type<T>.method` namespace
 - `#obj.method()` 호출 sugar (정적, vtable 없음)
 - `Self` keyword
 - `concept` / `require` constraints for generic algorithms
@@ -1032,15 +1032,15 @@ associated routines that an `Ops` type must provide.
 
 ```disl
 concept Compare<T, Ops>
-    routine Ops::compare(%a: T, %b: T) -> i32
+    routine Ops.compare(%a: T, %b: T) -> i32
 
 concept LazySegmentOps<T, L, Ops>
-    routine Ops::combine(%left: T, %right: T) -> T
-    routine Ops::apply(%value: T, %lazy: L, %length: i64) -> T
-    routine Ops::compose(%newer: L, %older: L) -> L
-    routine Ops::identity_value() -> T
-    routine Ops::identity_lazy() -> L
-    routine Ops::is_identity_lazy(%lazy: L) -> bool
+    routine Ops.combine(%left: T, %right: T) -> T
+    routine Ops.apply(%value: T, %lazy: L, %length: i64) -> T
+    routine Ops.compose(%newer: L, %older: L) -> L
+    routine Ops.identity_value() -> T
+    routine Ops.identity_lazy() -> L
+    routine Ops.is_identity_lazy(%lazy: L) -> bool
 ```
 
 Rules:
@@ -1482,18 +1482,18 @@ C 사용자 친화 (시스템 영역 익숙).
 ### v8 → v9 (이 문서)
 
 - **Mangling 단순화** — LLVM IR 의 quoted identifier 활용
-- Source name 그대로 symbol 로 (`@"_D::List<i32>::push"`)
+- Source name 그대로 symbol 로 (`@"_D.List<i32>.push"`)
 - C++ 의 복잡 mangling 회피 (역사적 제약)
 - 사용자 친화 (demangle 도구 불필요)
 - 컴파일러 작업 더 단순 (mangling 함수 trivial)
 
 ### v7 → v8 (이 문서)
 
-- **Namespace + method call sugar 도입** (`Type<T>::method`, `#obj.method()`)
+- **Namespace + method call sugar 도입** (`Type<T>.method`, `#obj.method()`)
 - **`Self` keyword** (type substitution)
 - **정적 dispatch** — vtable 없음, compile time resolution
 - **OOP 메커니즘 거부 유지** — 가상 dispatch, 상속, 캡슐화 없음
-- Token 추가: `.`, `::`
+- Token 추가: `.`, `.`
 - **Name mangling 표준화** — `_D$` prefix, 명확한 규칙, cross-compiler 호환
 - **`@export` attribute** — unmangled name (C 호환)
 
