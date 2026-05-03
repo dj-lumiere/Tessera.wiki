@@ -2,11 +2,11 @@
 
 ## What is Disl?
 
-**Disl** *(Dalmurii's IR Style Language)* is a systems programming language targeting a human-friendly version of LLVM
-IR.
+**Disl** *(Dalmurii's IR Style Language)* is a human-readable, human-writable IR — a systems programming language
+where you write IR directly, with a small amount of modern-language sugar.
 
-LLVM IR is too low-level; Rust has rich abstractions. Disl sits between them — **keeping all IR values while adding a
-small amount of modern-language sugar**.
+LLVM IR is machine-targeted and hostile to write by hand; Rust has rich abstractions. Disl sits between them —
+**keeping all IR values while remaining readable and writable by humans**.
 
 ---
 
@@ -20,7 +20,7 @@ LLVM IR ──── Disl ──── C ──── Rust
 
 - **Similar territory to C, but more explicit** — control flow is explicit (block parameters, explicit jumps)
 - **More approachable than LLVM IR** — type system, generics, sugar
-- **Unique position:** "a human-friendly version of LLVM IR"
+- **Unique position:** "an IR you can actually read and write"
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Disl** *(pronunciation: "diesel")* — Dalmurii's IR Style Language.
 
-A human-friendly version of LLVM IR. Explicit control flow, manual memory management, small specification.
+A human-readable, human-writable IR. Explicit control flow, manual memory management, small specification.
 Designed for compiler backends, IR learning/research, and small system tools.
 
 ---
