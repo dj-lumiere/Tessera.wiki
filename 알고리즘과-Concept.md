@@ -77,41 +77,6 @@ concept Iterator<T, Iter>
     routine Iter.next(#iter: ptr<Iter>) -> Option<T>
 ```
 
-### `Monoid<T, Ops>`
-
-결합 법칙 + 항등원 (세그먼트 트리 등에 사용).
-
-```disl
-concept Monoid<T, Ops>
-    routine Ops.combine(%a: T, %b: T) -> T
-    routine Ops.identity() -> T
-```
-
-### `Group<T, Ops>`
-
-Monoid + 역원.
-
-```disl
-concept Group<T, Ops>
-    routine Ops.combine(%a: T, %b: T) -> T
-    routine Ops.identity() -> T
-    routine Ops.inverse(%a: T) -> T
-```
-
-### `LazySegmentOps<T, L, Ops>`
-
-Lazy propagation 세그먼트 트리용 — 가장 복잡한 concept.
-
-```disl
-concept LazySegmentOps<T, L, Ops>
-    routine Ops.combine(%left: T, %right: T) -> T
-    routine Ops.apply(%value: T, %lazy: L, %length: i64) -> T
-    routine Ops.compose(%newer: L, %older: L) -> L
-    routine Ops.identity_value() -> T
-    routine Ops.identity_lazy() -> L
-    routine Ops.is_identity_lazy(%lazy: L) -> bool
-```
-
 ---
 
 ## Ops 타입 구현 예제
@@ -149,22 +114,6 @@ routine I32Hash.equal(%a: i32, %b: i32) -> bool
 ; HashEqual<i32, I32Hash> 자동 만족
 ```
 
-### Sum Monoid
-
-```disl
-struct SumOps
-
-routine SumOps.combine(%a: i64, %b: i64) -> i64
-    block entry:
-        return %a + %b
-
-routine SumOps.identity() -> i64
-    block entry:
-        return 0
-
-; Monoid<i64, SumOps> 자동 만족
-```
-
 ---
 
 ## Concept 사용
@@ -200,11 +149,11 @@ routine binary_search<T, Ops>(
 
 ## 컬렉션별 필요 Concept
 
-| 컬렉션 | 필요 Concept |
-|---|---|
-| `HashMap<K, V, Ops>` | `HashEqual<K, Ops>` |
-| `HashSet<K, Ops>` | `HashEqual<K, Ops>` |
-| `BTreeMap<K, V, Ops>` | `Compare<K, Ops>` |
-| `BTreeSet<K, Ops>` | `Compare<K, Ops>` |
-| `BTreeList<T>` | 없음 (인덱스 기반) |
-| `PriorityQueue<T, Ops>` | `Priority<T, Ops>` |
+| 컬렉션                     | 필요 Concept          |
+|-------------------------|---------------------|
+| `HashMap<K, V, Ops>`    | `HashEqual<K, Ops>` |
+| `HashSet<K, Ops>`       | `HashEqual<K, Ops>` |
+| `BTreeMap<K, V, Ops>`   | `Compare<K, Ops>`   |
+| `BTreeSet<K, Ops>`      | `Compare<K, Ops>`   |
+| `BTreeList<T>`          | 없음 (인덱스 기반)         |
+| `PriorityQueue<T, Ops>` | `Priority<T, Ops>`  |
