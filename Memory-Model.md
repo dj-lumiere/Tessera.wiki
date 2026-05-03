@@ -97,9 +97,9 @@ These syntaxes are lowered to LLVM IR's `getelementptr` + load/store at compile 
 
 ```disl
 struct Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr, I64), Ptr>
-    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, I64), Ptr>
-    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
+    alloc_fn:   Callable<@callconv("c"), (Ptr<Void>, I64), Ptr<Void>>
+    realloc_fn: Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>, I64), Ptr<Void>>
+    free_fn:    Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>), Void>
     state: Ptr
 ```
 
@@ -157,12 +157,12 @@ routine push_item<T>(#list: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Vo
 
 ```disl
 ; add offset to Ptr<T> (stdlib Ptr<T> helper)
-%next: Ptr<I32> = Ptr<I32>.add(#p, %offset)
-%prev: Ptr<I32> = Ptr<I32>.sub(#p, %offset)
+#next: Ptr<I32> = Ptr<I32>.add(#p, %offset)
+#prev: Ptr<I32> = Ptr<I32>.sub(#p, %offset)
 
 ; raw bitcast (type conversion)
-%typed: Ptr<I32> = bitcast<Ptr, Ptr<I32>>(%raw)
-%raw: Ptr = bitcast<Ptr<I32>, Ptr>(%typed)
+#typed: Ptr<I32> = bitcast<Ptr<Void>, Ptr<I32>>(#raw)
+#raw: Ptr<Void> = bitcast<Ptr<I32>, Ptr<Void>>(#typed)
 ```
 
 ---
@@ -172,10 +172,10 @@ routine push_item<T>(#list: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Vo
 ```disl
 ; direct C library use
 @[external("c"), callconv("c"), symbol("memcpy")]
-routine c_memcpy(#dst: Ptr, #src: Ptr, %n: I64) -> Void
+routine c_memcpy(#dst: Ptr<Void>, #src: Ptr<Void>, %n: I64) -> Void
 
 @[external("c"), callconv("c"), symbol("memset")]
-routine c_memset(#ptr: Ptr, %val: I32, %n: I64) -> Void
+routine c_memset(#ptr: Ptr<Void>, %val: I32, %n: I64) -> Void
 
 ; or stdlib copy<T>, zero<T>
 copy<I32>(#dst, #src, %count)

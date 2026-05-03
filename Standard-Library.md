@@ -107,9 +107,9 @@ Imported into every program automatically — no `use` required.
 ```disl
 ; Allocator struct
 struct Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr, I64), Ptr>
-    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, I64), Ptr>
-    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
+    alloc_fn:   Callable<@callconv("c"), (Ptr<Void>, I64), Ptr<Void>>
+    realloc_fn: Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>, I64), Ptr<Void>>
+    free_fn:    Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>), Void>
     state: Ptr
 
 ; default heap allocator (backed by libc malloc/free)

@@ -29,7 +29,7 @@ Calling convention — string passed directly to LLVM.
 
 ```disl
 @[external("c"), callconv("c"), symbol("malloc")]
-routine c_malloc(%size: I64) -> Ptr
+routine c_malloc(%size: I64) -> Ptr<Void>
 ```
 
 ### `@variadic`
@@ -38,7 +38,7 @@ Variadic function (C printf style).
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic]
-routine c_printf(%fmt: Ptr<I8>) -> I32
+routine c_printf(#fmt: Ptr<I8>) -> I32
 ```
 
 ### `@zeroext` / `@signext`
@@ -153,7 +153,7 @@ Specifies the exact symbol name (for C linking or LLVM intrinsics).
 
 ```disl
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: I64) -> Ptr
+routine c_malloc(%size: I64) -> Ptr<Void>
 ```
 
 ### `@template`
@@ -200,7 +200,7 @@ define I32 @"_D.my_api_function"(I32 %x) { ... }
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic, nounwind]
-routine c_printf(%fmt: Ptr<I8>) -> I32
+routine c_printf(#fmt: Ptr<I8>) -> I32
 
 @[external("llvm"), template("{result} = sext {T1} {x} to {T2}"), pure, inline]
 routine sext<T1, T2>(%x: T1) -> T2

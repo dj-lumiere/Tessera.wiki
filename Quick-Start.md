@@ -59,7 +59,6 @@ routine add(%a: I32, %b: I32) -> I32
 %b: F64 = 3.14        ; 64-bit float
 %c: Bool = true       ; boolean
 %d: I8 = 'A'          ; ASCII character (1 byte)
-%n: IAddr = 0         ; pointer-sized integer
 
 #p: Ptr<I32> = alloca<I32>    ; typed pointer
 ```
@@ -208,7 +207,7 @@ switch %kind:
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(%fmt: Ptr<I8>, %x: I64) -> I32
+routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
 
 ; call
 c_printf("value: %d\n", %val)

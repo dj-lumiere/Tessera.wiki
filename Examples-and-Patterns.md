@@ -286,29 +286,29 @@ routine main() -> I32
 ```disl
 ; declarations
 @[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(%fmt: Ptr<I8>, %x: I64) -> I32
+routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
 
 @[external("c"), callconv("c"), symbol("fopen")]
-routine c_fopen(%path: Ptr<I8>, %mode: Ptr<I8>) -> Ptr
+routine c_fopen(#path: Ptr<I8>, #mode: Ptr<I8>) -> Ptr<Void>
 
 @[external("c"), callconv("c"), symbol("fclose")]
-routine c_fclose(%file: Ptr) -> I32
+routine c_fclose(#file: Ptr<Void>) -> I32
 
 ; usage
 routine main() -> I32
     block entry():
         c_printf("Hello, %lld!\n", 42)
 
-        %f: Ptr = c_fopen("data.txt", "r")
-        branch %f == null ? open_failed() : opened(%f)
+        #f: Ptr<Void> = c_fopen("data.txt", "r")
+        branch #f == null ? open_failed() : opened(#f)
 
     block open_failed():
         c_printf("Failed to open\n", 0)
         return(1)
 
-    block opened(%f: Ptr):
+    block opened(#f: Ptr<Void>):
         ; ... file processing
-        c_fclose(%f)
+        c_fclose(#f)
         return(0)
 ```
 

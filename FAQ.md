@@ -86,8 +86,8 @@ The cost would be hidden. When dynamic dispatch is needed, use a manual vtable (
 
 ```disl
 struct Handler
-    handle_fn: Callable<@callconv("c"), (Ptr, I32), Void>
-    state: Ptr
+    handle_fn: Callable<@callconv("c"), (Ptr<Void>, I32), Void>
+    state: Ptr<Void>
 ```
 
 This makes it visible in code that "this call goes through a function pointer."

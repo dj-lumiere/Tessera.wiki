@@ -220,13 +220,13 @@ routine sort<T, Ops>(#arr: Ptr<T>, %len: I64) -> Void
 
 ```disl
 @[external("c"), callconv("c"), symbol("malloc")]
-routine c_malloc(%size: I64) -> Ptr
+routine c_malloc(%size: I64) -> Ptr<Void>
 
 @[external("c"), callconv("c"), symbol("free")]
-routine c_free(#ptr: Ptr) -> Void
+routine c_free(#ptr: Ptr<Void>) -> Void
 
 @[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(%fmt: Ptr<I8>, %x: I64) -> I32
+routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
 ```
 
 ### LLVM Intrinsic
@@ -262,7 +262,7 @@ routine sext<T1, T2>(%x: T1) -> T2
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic]
-routine c_printf_va(%fmt: Ptr<I8>) -> I32
+routine c_printf_va(#fmt: Ptr<I8>) -> I32
 ```
 
 ---
@@ -329,8 +329,8 @@ No virtual dispatch means dynamic dispatch requires a struct + Callable.
 
 ```disl
 struct Animal
-    speak_fn: Callable<@callconv("c"), (Ptr,), Void>
-    state: Ptr
+    speak_fn: Callable<@callconv("c"), (Ptr<Void>,), Void>
+    state: Ptr<Void>
 
 routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():

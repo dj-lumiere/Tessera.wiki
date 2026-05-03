@@ -12,7 +12,6 @@
 | `I16`   | 2 bytes  | 16-bit integer                     |
 | `I32`   | 4 bytes  | 32-bit integer                     |
 | `I64`   | 8 bytes  | 64-bit integer                     |
-| `IAddr` | platform | pointer-sized integer (I32 or I64) |
 
 > **No type-level signedness:** unsigned types like `u8`, `u32` are not provided.
 > Integers are just bit patterns — signedness is determined by the operation (LLVM IR model).
@@ -39,10 +38,12 @@
 
 The type determines the sigil.
 
-| Sigil | Applies to           | Example                      |
-|-------|----------------------|------------------------------|
-| `%`   | value (SSA variable) | `%x: I32 = 42`               |
-| `#`   | pointer              | `#p: Ptr<I32> = alloca<I32>` |
+| Sigil | Applies to                  | Example                      |
+|-------|-----------------------------|------------------------------|
+| `%`   | non-pointer SSA value       | `%x: I32 = 42`               |
+| `#`   | pointer (`Ptr<T>` / `Ptr<Void>`) | `#p: Ptr<I32> = alloca<I32>` |
+
+`Ptr<T>` variables **must** use `#`. Using `%` with a pointer type is a compile error.
 
 ```disl
 %v: I32 = 42                   ; value
@@ -56,15 +57,15 @@ The type determines the sigil.
 ## Pointers
 
 ```disl
-Ptr          ; opaque pointer (raw memory, avoid when possible)
 Ptr<T>       ; typed pointer
+Ptr<Void>    ; opaque pointer (type-erased; must bitcast before use)
 null         ; typed null literal
 ```
 
 ```disl
 #p: Ptr<I32> = alloca<I32>
 #q: Ptr<F64> = alloca<F64>
-#raw: Ptr = null
+#raw: Ptr<Void> = null
 ```
 
 ---
@@ -208,9 +209,9 @@ Callable<@callconv("c"), (I32, I64), Bool>
 
 ```disl
 struct Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr, I64), Ptr>
-    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, I64), Ptr>
-    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
+    alloc_fn:   Callable<@callconv("c"), (Ptr<Void>, I64), Ptr<Void>>
+    realloc_fn: Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>, I64), Ptr<Void>>
+    free_fn:    Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>), Void>
     state: Ptr
 ```
 
@@ -313,7 +314,7 @@ Type conversions are always explicit via prelude functions.
 
 ; bit reinterpretation
 %f: F32 = bitcast<I32, F32>(%bits)
-%ptr: Ptr<I32> = bitcast<Ptr, Ptr<I32>>(%raw)
+#ptr: Ptr<I32> = bitcast<Ptr<Void>, Ptr<I32>>(#raw)
 
 ; float ↔ integer
 %n: I32 = fptosi<F32, I32>(%f)
