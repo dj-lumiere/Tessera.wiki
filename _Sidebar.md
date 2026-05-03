@@ -1,33 +1,33 @@
-## Disl 위키
+## Disl Wiki
 
-**[홈](Home)**
+**[Home](Home)**
 
 ---
 
-### 시작하기
+### Getting Started
 
-- [소개](소개)
-- [빠른 시작](빠른-시작)
+- [Introduction](Introduction)
+- [Quick Start](Quick-Start)
 
-### 언어 레퍼런스
+### Language Reference
 
-- [타입 시스템](타입-시스템)
-- [메모리 모델](메모리-모델)
-- [제어 흐름](제어-흐름)
-- [연산](연산)
-- [함수와 제네릭](함수와-제네릭)
-- [어트리뷰트](어트리뷰트)
-- [리터럴](리터럴)
+- [Type System](Type-System)
+- [Memory Model](Memory-Model)
+- [Control Flow](Control-Flow)
+- [Operations](Operations)
+- [Functions and Generics](Functions-and-Generics)
+- [Attributes](Attributes)
+- [Literals](Literals)
 
-### 표준 라이브러리
+### Standard Library
 
-- [표준 라이브러리 개요](표준-라이브러리)
-- [컬렉션](컬렉션)
-- [알고리즘과 Concept](알고리즘과-Concept)
+- [Standard Library Overview](Standard-Library)
+- [Collections](Collections)
+- [Algorithms and Concepts](Algorithms-and-Concepts)
 
-### 더 알아보기
+### Further Reading
 
-- [예제와 패턴](예제와-패턴)
-- [컴파일러 구조](컴파일러-구조)
-- [로드맵](로드맵)
+- [Examples and Patterns](Examples-and-Patterns)
+- [Compiler Architecture](Compiler-Architecture)
+- [Roadmap](Roadmap)
 - [FAQ](FAQ)

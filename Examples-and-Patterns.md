@@ -1,12 +1,12 @@
-﻿# 예제와 패턴
+# Examples and Patterns
 
 ---
 
-## 이진 탐색
+## Binary Search
 
 ```disl
 routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
-    block entry:
+    block entry():
         jump loop(0, %length)
 
     block loop(%lo: I64, %hi: I64):
@@ -28,25 +28,25 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
         jump loop(%new_lo, %hi)
 
     block found(%i: I64):
-        return %i
+        return(%i)
 
     block not_found():
-        return -1
+        return(-1)
 ```
 
-**핵심 패턴:**
+**Key patterns:**
 
-- 루프 = block parameter (`%lo`, `%hi` 전달)
-- 세 방향 조건 = `select`
-- Early exit = `not_found` 블록
+- Loop state via block parameters (`%lo`, `%hi`)
+- Three-way condition via `select`
+- Early exit via dedicated block
 
 ---
 
-## 카이사르 암호
+## Caesar Cipher
 
 ```disl
 routine caesar_shift(%c: I8, %shift: I32) -> I8
-    block entry:
+    block entry():
         %is_upper_lo: Bool = sge(%c, 'A')
         %is_upper_hi: Bool = sle(%c, 'Z')
         %is_upper: Bool = %is_upper_lo & %is_upper_hi
@@ -57,13 +57,13 @@ routine caesar_shift(%c: I8, %shift: I32) -> I8
         %shifted: I32 = srem(%offset + %shift, 26)
         %new_offset: I8 = trunc<I32, I8>(%shifted)
         %new_c: I8 = bitcast<I8, I8>(%new_offset) + 'A'
-        return %new_c
+        return(%new_c)
 
     block keep_it():
-        return %c
+        return(%c)
 
 routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>) -> Void
-    block entry:
+    block entry():
         jump loop(0)
 
     block loop(%i: I64):
@@ -79,18 +79,18 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
 
     block finish():
         #out[%length] = '\0'
-        return
+        return()
 ```
 
-**핵심 패턴:**
+**Key patterns:**
 
-- I8 산술: `%c - 'A'` → I8 결과
-- 명시적 타입 변환: `sext`, `trunc`, `bitcast`
-- 배열 순회 루프
+- I8 arithmetic: `%c - 'A'` → I8 result
+- Explicit type conversions: `sext`, `trunc`, `bitcast`
+- Array traversal loop
 
 ---
 
-## Dijkstra 최단 경로
+## Dijkstra's Shortest Path
 
 ```disl
 struct Edge
@@ -101,12 +101,12 @@ struct State
     dist: I32
     node: I64
 
-; Priority 비교 (거리가 작을수록 우선)
+; Priority comparison (smaller distance = higher priority)
 struct StatePriority
 
 routine StatePriority.higher_priority(%a: State, %b: State) -> Bool
-    block entry:
-        return slt(%a.dist, %b.dist)
+    block entry():
+        return(slt(%a.dist, %b.dist))
 
 routine dijkstra(
     #graph: Ptr<List<List<Edge>>>,
@@ -115,8 +115,8 @@ routine dijkstra(
     #dist_out: Ptr<I32>,
     #alloc: Ptr<Allocator>
 ) -> Void
-    block entry:
-        ; 거리 배열 초기화
+    block entry():
+        ; initialize distance array
         jump init_loop(0)
 
     block init_loop(%i: I64):
@@ -140,7 +140,7 @@ routine dijkstra(
     block process_top():
         %state: State = #pq.pop()
         %cur_dist: I32 := #dist_out[%state.node]
-        ; 낡은 항목 스킵
+        ; skip stale entries
         branch sgt(%state.dist, %cur_dist) ? pq_loop() : relax(%state)
 
     block relax(%state: State):
@@ -167,50 +167,56 @@ routine dijkstra(
 
     block done():
         #pq.free(#alloc)
-        return
+        return()
 ```
 
-**핵심 패턴:**
+**Key patterns:**
 
-- Priority queue 를 custom `Priority` Ops 로 사용
-- 낡은 항목 스킵: `branch sgt(...) ? pq_loop() : ...`
-- 중첩 루프: outer (PQ), inner (edge 순회)
+- PriorityQueue with custom `Priority` Ops
+- Stale entry skip: `branch sgt(...) ? pq_loop() : ...`
+- Nested loops: outer (PQ), inner (edge traversal)
 
 ---
 
-## Lazy Segment Tree 패턴
+## Lazy Segment Tree Pattern
 
 ```disl
 ; Range sum + range add
 struct SumOps
 
 routine SumOps.combine(%l: I64, %r: I64) -> I64
-    block entry: return %l + %r
+    block entry():
+        return(%l + %r)
 
 routine SumOps.apply(%val: I64, %lazy: I64, %len: I64) -> I64
-    block entry: return %val + %lazy * %len
+    block entry():
+        return(%val + %lazy * %len)
 
 routine SumOps.compose(%newer: I64, %older: I64) -> I64
-    block entry: return %newer + %older
+    block entry():
+        return(%newer + %older)
 
 routine SumOps.identity_value() -> I64
-    block entry: return 0
+    block entry():
+        return(0)
 
 routine SumOps.identity_lazy() -> I64
-    block entry: return 0
+    block entry():
+        return(0)
 
 routine SumOps.is_identity_lazy(%lazy: I64) -> Bool
-    block entry: return %lazy == 0
+    block entry():
+        return(%lazy == 0)
 ```
 
-세그먼트 트리 core 는 `LazySegmentOps<T, L, Ops>` concept 을 받아 generic 으로 구현됩니다.
+The segment tree core is implemented generically with a `LazySegmentOps<T, L, Ops>` concept.
 
 ---
 
-## Manual Union 패턴 (Result\<T, E>)
+## Manual Union Pattern (Result\<T, E>)
 
 ```disl
-; sizeof + alignof 로 크기/정렬 계산
+; compute size/alignment with sizeof + alignof
 const RESULT_SIZE: I64 = max(sizeof<I64>(), sizeof<I32>())
 const RESULT_ALIGN: I64 = max(alignof<I64>(), alignof<I32>())
 
@@ -220,34 +226,34 @@ struct ResultStorage
     tag: Bool    ; true = Ok, false = Err
 
 routine ResultStorage.set_ok(#self: Ptr<Self>, %val: I64) -> Void
-    block entry:
-        %Ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
-        #Ptr = %val
+    block entry():
+        #ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
+        #ptr = %val
         #self.tag = true
-        return
+        return()
 
 routine ResultStorage.get_ok(#self: Ptr<Self>) -> I64
-    block entry:
-        %Ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
-        %val: I64 := #Ptr
-        return %val
+    block entry():
+        #ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
+        %val: I64 := #ptr
+        return(%val)
 ```
 
-**핵심 패턴:**
+**Key patterns:**
 
-- `sizeof`, `alignof`, `max` 로 공용체 크기 계산
-- `bitcast` 로 같은 메모리를 다른 타입으로 해석
-- tag 필드로 어떤 variant 인지 추적
+- `sizeof`, `alignof`, `max` to compute union size
+- `bitcast` to reinterpret the same memory as a different type
+- tag field to track which variant is active
 
 ---
 
-## Allocator 패턴
+## Allocator Pattern
 
 ```disl
-; 힙 allocator 사용
+; using the heap allocator
 routine create_data(#alloc: Ptr<Allocator>) -> Ptr<I32>
-    block entry:
-        %p: Ptr<I32> = alloc<I32>(#alloc, 100)
+    block entry():
+        #p: Ptr<I32> = alloc<I32>(#alloc, 100)
         jump fill(0)
 
     block fill(%i: I64):
@@ -259,26 +265,26 @@ routine create_data(#alloc: Ptr<Allocator>) -> Ptr<I32>
         jump fill(%i + 1)
 
     block return_ptr():
-        return %p
+        return(#p)
 
-; 사용처에서 allocator 를 결정
+; caller decides the allocator
 routine main() -> I32
-    block entry:
+    block entry():
         %heap_alloc: Allocator = make_heap_allocator()
         #alloc: Ptr<Allocator> = alloca<Allocator>(%heap_alloc)
 
         #data: Ptr<I32> = create_data(#alloc)
-        ; ... 사용
+        ; ... use
         free<I32>(#alloc, #data)
-        return 0
+        return(0)
 ```
 
 ---
 
-## C FFI 패턴
+## C FFI Pattern
 
 ```disl
-; 선언
+; declarations
 @[external("c"), callconv("c"), symbol("printf")]
 routine c_printf(%fmt: Ptr<I8>, %x: I64) -> I32
 
@@ -288,9 +294,9 @@ routine c_fopen(%path: Ptr<I8>, %mode: Ptr<I8>) -> Ptr
 @[external("c"), callconv("c"), symbol("fclose")]
 routine c_fclose(%file: Ptr) -> I32
 
-; 사용
+; usage
 routine main() -> I32
-    block entry:
+    block entry():
         c_printf("Hello, %lld!\n", 42)
 
         %f: Ptr = c_fopen("data.txt", "r")
@@ -298,19 +304,19 @@ routine main() -> I32
 
     block open_failed():
         c_printf("Failed to open\n", 0)
-        return 1
+        return(1)
 
     block opened(%f: Ptr):
-        ; ... 파일 처리
+        ; ... file processing
         c_fclose(%f)
-        return 0
+        return(0)
 ```
 
 ---
 
-## 루프 패턴 모음
+## Loop Pattern Collection
 
-### while 패턴
+### while pattern
 
 ```disl
 ; while (cond) { body }
@@ -321,14 +327,14 @@ block loop():
     branch %cond ? body() : exit()
 
 block body():
-    ; 처리
+    ; process
     jump loop()
 
 block exit():
-    return
+    return()
 ```
 
-### for i 패턴
+### for i pattern
 
 ```disl
 ; for (i = 0; i < n; i++) { body(i) }
@@ -339,41 +345,41 @@ block loop(%i: I64):
     branch %done ? exit() : body(%i)
 
 block body(%i: I64):
-    ; %i 사용
+    ; use %i
     jump loop(%i + 1)
 
 block exit():
-    return
+    return()
 ```
 
-### do-while 패턴
+### do-while pattern
 
 ```disl
 ; do { body } while (cond)
 jump body()
 
 block body():
-    ; 처리
+    ; process
     %cond: Bool = ...
     branch %cond ? body() : exit()
 
 block exit():
-    return
+    return()
 ```
 
-### break 패턴
+### break pattern
 
 ```disl
-; loop 에서 조건부 탈출
+; conditional exit from loop
 block loop(%i: I64):
     %found: Bool = ...
     branch %found ? break_out(%i) : continue_loop(%i)
 
 block break_out(%i: I64):
-    ; 탈출 후 처리
-    return %i
+    ; post-exit processing
+    return(%i)
 
 block continue_loop(%i: I64):
-    ; 다음 반복
+    ; next iteration
     jump loop(%i + 1)
 ```

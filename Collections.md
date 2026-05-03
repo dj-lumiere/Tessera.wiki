@@ -1,12 +1,12 @@
-﻿# 컬렉션
+# Collections
 
-모든 컬렉션은 Allocator 를 명시적으로 받습니다.
+All collections take an explicit `Allocator`.
 
 ---
 
 ## Option\<T>
 
-Some/None 태그 합 타입 — iterator 반환값, 탐색 결과 등에 사용됩니다.
+Some/None tagged sum type — used for iterator return values, search results, etc.
 
 ```disl
 struct Option<T>
@@ -15,15 +15,15 @@ struct Option<T>
 ```
 
 ```disl
-; 생성
+; construction
 %some: Option<I32> = Option<I32>.some(42)
 %none: Option<I32> = Option<I32>.none()
 
-; 확인
+; predicates
 %is_some: Bool = %opt.is_some()
 %is_none: Bool = %opt.is_none()
 
-; 값 추출 (Some 임을 확인 후)
+; value extraction (verify Some first)
 %val: I32 = %opt.unwrap()
 ```
 
@@ -31,10 +31,11 @@ struct Option<T>
 
 ## List\<T>
 
-동적 배열 — capacity 자동 관리.
+Dynamic array — capacity managed automatically.
 
 ```disl
 struct List<T>
+    require T: typename
     data: Ptr<T>
     length: I64
     capacity: I64
@@ -42,24 +43,24 @@ struct List<T>
 ```
 
 ```disl
-; 생성
+; construction
 %list: List<I32> = List<I32>.new(#alloc)
 
-; 추가/제거
+; add/remove
 #list.push(%val, #alloc)
 %val: I32 = #list.pop()
 
-; 접근
+; access
 %elem: I32 = #list.get(%i)
 #list.set(%i, %val)
 
-; 정보
+; info
 %len: I64 = #list.length()
 
-; 예비 공간
+; reserve capacity
 #list.reserve(%capacity, #alloc)
 
-; 해제
+; free
 #list.free(#alloc)
 ```
 
@@ -67,7 +68,7 @@ struct List<T>
 
 ```disl
 %iter: ListIter<I32> = #list.iter()
-; Iterator<I32, ListIter<I32>> 만족
+; satisfies Iterator<I32, ListIter<I32>>
 %opt: Option<I32> = #iter.next()
 ```
 
@@ -75,13 +76,13 @@ struct List<T>
 
 ## Array\<T, N>
 
-고정 크기 배열 — 크기가 컴파일 타임 상수.
+Fixed-size array — size is a compile-time constant.
 
 ```disl
-; 생성
+; construction
 #arr: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>([1,2,3,4,5,6,7,8])
 
-; stdlib helper (Array<T, N>)
+; stdlib helpers (Array<T, N>)
 %len: I64 = Array<I32, 8>.length()    ; = 8
 %elem: I32 = Array<I32, 8>.get(#arr, %i)
 Array<I32, 8>.set(#arr, %i, %val)
@@ -91,7 +92,7 @@ Array<I32, 8>.set(#arr, %i, %val)
 
 ## Deque\<T>
 
-양방향 큐 — 앞/뒤 양쪽에서 O(1) 삽입/삭제.
+Double-ended queue — O(1) insert/remove at both ends.
 
 ```disl
 %deque: Deque<I32> = Deque<I32>.new(#alloc)
@@ -108,19 +109,19 @@ Array<I32, 8>.set(#arr, %i, %val)
 
 ## HashMap\<K, V>
 
-오픈 어드레싱 해시 맵 (linear probing). struct-of-arrays 레이아웃.
+Open-addressing hash map (linear probing), struct-of-arrays layout.
 
-- `HashEqual<K, Ops>` concept 필요
+- Requires `HashEqual<K, Ops>` concept
 
 ```disl
-%map: HashMap<I32, I64> = HashMap<I32, I64, I32Ops>.new(#alloc)
+%map: HashMap<I32, I64, I32Ops> = HashMap<I32, I64, I32Ops>.new(#alloc)
 
-; 삽입/조회/삭제
+; insert/lookup/remove
 #map.insert(%key, %val, #alloc)
 %opt: Option<I64> = #map.get(%key)
 %removed: Bool = #map.remove(%key)
 
-; 확인
+; predicates
 %has: Bool = #map.contains(%key)
 %len: I64 = #map.length()
 #map.free(#alloc)
@@ -130,10 +131,10 @@ Array<I32, 8>.set(#arr, %i, %val)
 
 ## HashSet\<K>
 
-오픈 어드레싱 해시 셋 — HashMap 기반.
+Open-addressing hash set — backed by HashMap.
 
 ```disl
-%set: HashSet<I32> = HashSet<I32, I32Ops>.new(#alloc)
+%set: HashSet<I32, I32Ops> = HashSet<I32, I32Ops>.new(#alloc)
 
 #set.insert(%key, #alloc)
 %has: Bool = #set.contains(%key)
@@ -146,22 +147,22 @@ Array<I32, 8>.set(#arr, %i, %val)
 
 ## BTreeMap\<K, V>
 
-정렬된 맵 — B-tree (NODE_KEYS=7). 순서 통계 지원.
+Sorted map — B-tree (NODE_KEYS=7). Supports order statistics.
 
-- `Compare<K, Ops>` concept 필요
+- Requires `Compare<K, Ops>` concept
 
 ```disl
-%map: BTreeMap<I32, I64> = BTreeMap<I32, I64, I32Cmp>.new(#alloc)
+%map: BTreeMap<I32, I64, I32Cmp> = BTreeMap<I32, I64, I32Cmp>.new(#alloc)
 
 #map.insert(%key, %val, #alloc)
 %opt: Option<I64> = #map.get(%key)
 %has: Bool = #map.contains(%key)
 %removed: Bool = #map.remove(%key, #alloc)
 
-; 순서
+; info
 %len: I64 = #map.length()
 
-; Iterator (정렬 순)
+; iterator (sorted order)
 %iter: BTreeMapIter<I32, I64> = #map.iter()
 %kv: Option<KVPair<I32, I64>> = #iter.next()
 #map.free(#alloc)
@@ -171,10 +172,10 @@ Array<I32, 8>.set(#arr, %i, %val)
 
 ## BTreeSet\<K>
 
-정렬된 셋 — BTreeMap 기반.
+Sorted set — backed by BTreeMap.
 
 ```disl
-%set: BTreeSet<I32> = BTreeSet<I32, I32Cmp>.new(#alloc)
+%set: BTreeSet<I32, I32Cmp> = BTreeSet<I32, I32Cmp>.new(#alloc)
 
 #set.insert(%key, #alloc)
 %has: Bool = #set.contains(%key)
@@ -187,7 +188,7 @@ Array<I32, 8>.set(#arr, %i, %val)
 
 ## BTreeList\<T>
 
-B-tree 기반 리스트 — 인덱스 접근 최적화.
+B-tree-based list — optimized for indexed access.
 
 ```disl
 %list: BTreeList<I32> = BTreeList<I32>.new(#alloc)
@@ -203,12 +204,12 @@ B-tree 기반 리스트 — 인덱스 접근 최적화.
 
 ## PriorityQueue\<T>
 
-Min-heap 기반 우선순위 큐 — comparator 커스텀 가능.
+Min-heap priority queue — comparator customizable.
 
-- `Priority<T, Ops>` concept 필요
+- Requires `Priority<T, Ops>` concept
 
 ```disl
-%pq: PriorityQueue<I32> = PriorityQueue<I32, I32Priority>.new(#alloc)
+%pq: PriorityQueue<I32, I32Priority> = PriorityQueue<I32, I32Priority>.new(#alloc)
 
 #pq.push(%val, #alloc)
 %min: I32 = #pq.peek()
@@ -220,9 +221,9 @@ Min-heap 기반 우선순위 큐 — comparator 커스텀 가능.
 
 ---
 
-## Iterator 패턴
+## Iterator Pattern
 
-모든 컬렉션이 `Iterator<T, Iter>` concept 을 만족하는 iterator 를 제공합니다.
+All collections provide an iterator satisfying `Iterator<T, Iter>`.
 
 ```disl
 concept Iterator<T, Iter>
@@ -230,7 +231,7 @@ concept Iterator<T, Iter>
 ```
 
 ```disl
-; List 순회 예제
+; List traversal example
 %iter: ListIter<I32> = #list.iter()
 jump iter_loop()
 
@@ -240,36 +241,39 @@ block iter_loop():
 
 block iter_body():
     %val: I32 = %opt.unwrap()
-    ; ... 처리
+    ; ... process
     jump iter_loop()
 
 block iter_done():
-    ; 완료
+    ; done
+    return()
 ```
 
 ---
 
 ## KVPair\<K, V>
 
-BTreeMap/HashMap iterator 가 반환하는 키-값 쌍.
+Key-value pair returned by BTreeMap/HashMap iterators.
 
 ```disl
 struct KVPair<K, V>
+    require K: typename
+    require V: typename
     key: K
     value: V
 ```
 
 ---
 
-## 복잡도 요약
+## Complexity Summary
 
-| 컬렉션           | 탐색        | 삽입             | 삭제       | 비고       |
-|---------------|-----------|----------------|----------|----------|
-| List          | O(n)      | O(1) amortized | O(n)     | 동적 배열    |
-| Deque         | O(n)      | O(1)           | O(1)     | 양끝       |
-| HashMap       | O(1) avg  | O(1) avg       | O(1) avg | 해시       |
-| HashSet       | O(1) avg  | O(1) avg       | O(1) avg | 해시       |
-| BTreeMap      | O(log n)  | O(log n)       | O(log n) | 정렬       |
-| BTreeSet      | O(log n)  | O(log n)       | O(log n) | 정렬       |
-| BTreeList     | O(log n)  | O(log n)       | O(log n) | 인덱스      |
-| PriorityQueue | O(1) peek | O(log n)       | O(log n) | min-heap |
+| Collection    | Lookup    | Insert         | Delete   | Notes         |
+|---------------|-----------|----------------|----------|---------------|
+| List          | O(n)      | O(1) amortized | O(n)     | dynamic array |
+| Deque         | O(n)      | O(1)           | O(1)     | both ends     |
+| HashMap       | O(1) avg  | O(1) avg       | O(1) avg | hash          |
+| HashSet       | O(1) avg  | O(1) avg       | O(1) avg | hash          |
+| BTreeMap      | O(log n)  | O(log n)       | O(log n) | sorted        |
+| BTreeSet      | O(log n)  | O(log n)       | O(log n) | sorted        |
+| BTreeList     | O(log n)  | O(log n)       | O(log n) | indexed       |
+| PriorityQueue | O(1) peek | O(log n)       | O(log n) | min-heap      |

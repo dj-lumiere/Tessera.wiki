@@ -1,30 +1,30 @@
-﻿# Disl
+# Disl
 
-**Disl** *(발음: "디젤")* — Dalmurii's IR Style Language.
+**Disl** *(pronunciation: "diesel")* — Dalmurii's IR Style Language.
 
-LLVM IR 의 사람-친화 버전. 명시적 제어 흐름, 수동 메모리 관리, 작은 사양.
-컴파일러 백엔드, IR 학습/연구, 작은 시스템 도구를 위해 설계되었습니다.
-
----
-
-## 핵심 특징
-
-| 특징           | 설명                               |
-|--------------|----------------------------------|
-| **키워드 17개**  | 한 번 학습으로 사양 전체 파악                |
-| **SSA 기반**   | block parameter 로 phi 대체         |
-| **명시적 메모리**  | load (`:=`), store (`=`), alloca |
-| **제네릭**      | monomorphization, 런타임 비용 0       |
-| **C FFI**    | `@external("c")` 로 직접 연결         |
-| **LLVM 백엔드** | IR 과 구조 1:1 매핑                   |
+A human-friendly version of LLVM IR. Explicit control flow, manual memory management, small specification.
+Designed for compiler backends, IR learning/research, and small system tools.
 
 ---
 
-## 간단한 예제
+## Core Features
+
+| Feature             | Description                         |
+|---------------------|-------------------------------------|
+| **17 keywords**     | Learn once, know the entire spec    |
+| **SSA-based**       | Block parameters replace phi nodes  |
+| **Explicit memory** | load (`:=`), store (`=`), alloca    |
+| **Generics**        | Monomorphization, zero runtime cost |
+| **C FFI**           | `@external("c")` for direct binding |
+| **LLVM backend**    | 1:1 structural mapping to IR        |
+
+---
+
+## Quick Example
 
 ```disl
 routine sum(%n: I64) -> I64
-    block entry:
+    block entry():
         jump loop(0, 0)
 
     block loop(%i: I64, %acc: I64):
@@ -37,13 +37,13 @@ routine sum(%n: I64) -> I64
         jump loop(%next_i, %next_acc)
 
     block finish(%result: I64):
-        return %result
+        return(%result)
 ```
 
 ---
 
-## 시작하기
+## Getting Started
 
-- [소개](소개) — Disl 의 철학과 위치
-- [빠른 시작](빠른-시작) — 핵심 문법 한눈에 보기
-- [로드맵](로드맵) — v0.1 목표 및 개발 계획
+- [Introduction](Introduction) — Philosophy and positioning of Disl
+- [Quick Start](Quick-Start) — Core syntax at a glance
+- [Roadmap](Roadmap) — v0.1 goals and development plan

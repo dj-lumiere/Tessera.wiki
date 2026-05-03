@@ -1,28 +1,28 @@
-﻿# 알고리즘과 Concept
+# Algorithms and Concepts
 
 ---
 
-## Concept 이란?
+## What is a Concept?
 
-Concept 은 **컴파일 타임 계약** — 타입이 갖춰야 할 routine 집합을 정의합니다.
+A Concept is a **compile-time contract** — it defines the set of routines a type must provide.
 
-- Runtime interface 아님 — vtable, boxing 없음
-- Structural (구조적) — 필요한 routine 이 있으면 자동 만족
-- `impl` 블록 없음 — opt-in 불필요
-- 컴파일 타임에 검사, runtime overhead 없음
+- Not a runtime interface — no vtable, no boxing
+- Structural — a type satisfies a concept automatically if it has the required routines
+- No `impl` blocks — no explicit opt-in
+- Checked at compile time, zero runtime overhead
 
 ```disl
-concept 이름<T, Ops>
+concept Name<T, Ops>
     routine Ops.required_method(...) -> ...
 ```
 
 ---
 
-## 정의된 Concept 목록
+## Defined Concepts
 
 ### `Equal<T, Ops>`
 
-동등 비교.
+Equality comparison.
 
 ```disl
 concept Equal<T, Ops>
@@ -31,17 +31,17 @@ concept Equal<T, Ops>
 
 ### `Compare<T, Ops>`
 
-세-방향 비교 — BTreeMap, BTreeSet, BTreeList 에 사용.
+Three-way comparison — used by BTreeMap, BTreeSet, BTreeList.
 
 ```disl
 concept Compare<T, Ops>
     routine Ops.compare(%a: T, %b: T) -> I32
-    ; 반환값: 음수 = a < b, 0 = a == b, 양수 = a > b
+    ; return: negative = a < b, 0 = a == b, positive = a > b
 ```
 
 ### `Hash<T, Ops>`
 
-해시값 계산.
+Hash value computation.
 
 ```disl
 concept Hash<T, Ops>
@@ -50,7 +50,7 @@ concept Hash<T, Ops>
 
 ### `HashEqual<T, Ops>`
 
-해시 + 동등 비교 — HashMap, HashSet 에 사용.
+Hash + equality — used by HashMap, HashSet.
 
 ```disl
 concept HashEqual<T, Ops>
@@ -60,17 +60,17 @@ concept HashEqual<T, Ops>
 
 ### `Priority<T, Ops>`
 
-우선순위 비교 — PriorityQueue 에 사용.
+Priority comparison — used by PriorityQueue.
 
 ```disl
 concept Priority<T, Ops>
     routine Ops.higher_priority(%a: T, %b: T) -> Bool
-    ; true = a 가 b 보다 우선순위 높음
+    ; true = a has higher priority than b
 ```
 
 ### `Iterator<T, Iter>`
 
-순회 — 모든 컬렉션의 iterator 가 만족.
+Traversal — all collection iterators satisfy this.
 
 ```disl
 concept Iterator<T, Iter>
@@ -79,54 +79,54 @@ concept Iterator<T, Iter>
 
 ---
 
-## Ops 타입 구현 예제
+## Ops Type Implementation Examples
 
-### 정수 비교 (I32Cmp)
+### Integer Comparison (I32Cmp)
 
 ```disl
 struct I32Cmp
 
 routine I32Cmp.compare(%a: I32, %b: I32) -> I32
-    block entry:
+    block entry():
         %lt: Bool = slt(%a, %b)
         %gt: Bool = sgt(%a, %b)
         %result: I32 = %lt ? -1 : (%gt ? 1 : 0)
-        return %result
+        return(%result)
 
-; Compare<I32, I32Cmp> 자동 만족
+; Compare<I32, I32Cmp> satisfied automatically
 ```
 
-### 정수 해시 (I32Hash)
+### Integer Hash (I32Hash)
 
 ```disl
 struct I32Hash
 
 routine I32Hash.hash(%val: I32) -> I64
-    block entry:
+    block entry():
         %wide: I64 = sext<I32, I64>(%val)
         %mixed: I64 = %wide ^ lshr(%wide, 33)
-        return %mixed
+        return(%mixed)
 
 routine I32Hash.equal(%a: I32, %b: I32) -> Bool
-    block entry:
-        return %a == %b
+    block entry():
+        return(%a == %b)
 
-; HashEqual<I32, I32Hash> 자동 만족
+; HashEqual<I32, I32Hash> satisfied automatically
 ```
 
 ---
 
-## Concept 사용
+## Concept Usage
 
 ```disl
-; generic 알고리즘에 concept 제약
+; generic algorithm with concept constraint
 routine binary_search<T, Ops>(
     #arr: Ptr<T>,
     %len: I64,
     %target: T
 ) -> I64
     require Compare<T, Ops>
-    block entry:
+    block entry():
         jump loop(0, %len)
 
     block loop(%lo: I64, %hi: I64):
@@ -142,18 +142,25 @@ routine binary_search<T, Ops>(
             slt(%cmp, 0) -> go_right(%mid, %hi)
             _ -> loop(%lo, %mid)
 
-    ; ...
+    block go_right(%mid: I64, %hi: I64):
+        jump loop(%mid + 1, %hi)
+
+    block found(%i: I64):
+        return(%i)
+
+    block not_found():
+        return(-1)
 ```
 
 ---
 
-## 컬렉션별 필요 Concept
+## Required Concepts per Collection
 
-| 컬렉션                     | 필요 Concept          |
+| Collection              | Required Concept    |
 |-------------------------|---------------------|
 | `HashMap<K, V, Ops>`    | `HashEqual<K, Ops>` |
 | `HashSet<K, Ops>`       | `HashEqual<K, Ops>` |
 | `BTreeMap<K, V, Ops>`   | `Compare<K, Ops>`   |
 | `BTreeSet<K, Ops>`      | `Compare<K, Ops>`   |
-| `BTreeList<T>`          | 없음 (인덱스 기반)         |
+| `BTreeList<T>`          | none (index-based)  |
 | `PriorityQueue<T, Ops>` | `Priority<T, Ops>`  |

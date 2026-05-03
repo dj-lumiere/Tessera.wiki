@@ -1,30 +1,30 @@
-﻿# 어트리뷰트
+# Attributes
 
-어트리뷰트는 `@` sigil 로 시작하며 함수, 구조체, 인자에 메타데이터를 붙입니다.
+Attributes start with the `@` sigil and attach metadata to functions, structs, and arguments.
 
 ---
 
-## 문법
+## Syntax
 
 ```disl
-@name                    ; 단독
-@name(인자)              ; 인자 있음
-@[a, b, c]               ; 여러 개 묶기
-@[a(x), b, c(y)]         ; 묶기 + 인자
+@name                    ; standalone
+@name(arg)               ; with argument
+@[a, b, c]               ; multiple grouped
+@[a(x), b, c(y)]         ; grouped with arguments
 ```
 
 ---
 
-## ABI 어트리뷰트
+## ABI Attributes
 
 ### `@callconv`
 
-Calling convention 지정 — 문자열로 LLVM 에 직접 전달됩니다.
+Calling convention — string passed directly to LLVM.
 
 ```disl
-@callconv("c")      ; C ABI (기본)
+@callconv("c")      ; C ABI (default)
 @callconv("fast")   ; LLVM fastcc
-@callconv("cold")   ; 드물게 호출
+@callconv("cold")   ; rarely called
 ```
 
 ```disl
@@ -34,7 +34,7 @@ routine c_malloc(%size: I64) -> Ptr
 
 ### `@variadic`
 
-Variadic function (C printf 스타일).
+Variadic function (C printf style).
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic]
@@ -43,7 +43,7 @@ routine c_printf(%fmt: Ptr<I8>) -> I32
 
 ### `@zeroext` / `@signext`
 
-인자 extension 방식 지정.
+Argument extension mode.
 
 ```disl
 routine foo(@zeroext %x: I8) -> Void
@@ -52,7 +52,7 @@ routine bar(@signext %y: I16) -> Void
 
 ### `@aligned`
 
-Alignment 지정.
+Alignment specification.
 
 ```disl
 @aligned(16)
@@ -60,7 +60,7 @@ struct SimdVec
     data: Array<F32, 4>
 ```
 
-const 와 함께:
+With a const:
 
 ```disl
 const MY_ALIGN: I64 = 32
@@ -71,12 +71,12 @@ struct AlignedBuffer
 
 ---
 
-## 동작 어트리뷰트
+## Behavioral Attributes
 
 ### `@noreturn`
 
-함수가 절대 반환하지 않음을 표시합니다.
-이 어트리뷰트가 있으면 `branch`, `select`, `branch_table` 의 inline target 자리에 사용할 수 있습니다.
+Marks a function that never returns.
+Functions with this attribute can be used as inline targets in `branch`, `select`, and `switch`.
 
 ```disl
 @noreturn
@@ -87,7 +87,7 @@ routine exit(%code: I32) -> Void
 ```
 
 ```disl
-; @noreturn 이라 inline target 으로 사용 가능
+; usable as inline target because @noreturn
 branch %valid ? process() : trap()
 select:
     %is_fatal -> trap()
@@ -96,18 +96,18 @@ select:
 
 ### `@nounwind`
 
-예외를 발생시키지 않음 (LLVM `nounwind` attribute).
+Function does not throw exceptions (LLVM `nounwind` attribute).
 
 ```disl
 @nounwind
 routine safe_add(%a: I32, %b: I32) -> I32
-    block entry:
-        return %a + %b
+    block entry():
+        return(%a + %b)
 ```
 
 ### `@pure`
 
-Side effect 없음, 동일 인자 → 동일 결과 (옵티마이저 hint).
+No side effects, same arguments always produce the same result (optimizer hint).
 
 ```disl
 @pure
@@ -116,7 +116,7 @@ routine hash_value(%x: I32) -> I64
 
 ### `@readonly`
 
-메모리 읽기는 하지만 쓰기 없음.
+Reads memory but does not write.
 
 ```disl
 @readonly
@@ -130,26 +130,26 @@ Inlining hint.
 ```disl
 @inline
 routine min(%a: I32, %b: I32) -> I32
-    block entry:
-        return slt(%a, %b) ? %a : %b
+    block entry():
+        return(slt(%a, %b) ? %a : %b)
 ```
 
 ---
 
-## External 어트리뷰트
+## External Attributes
 
 ### `@external`
 
-외부 구현 함수 선언.
+Declares a function with an external implementation.
 
 ```disl
-@external("c")     ; C 라이브러리 함수
+@external("c")     ; C library function
 @external("llvm")  ; LLVM intrinsic
 ```
 
 ### `@symbol`
 
-정확한 symbol 이름 지정 (C 링킹용).
+Specifies the exact symbol name (for C linking or LLVM intrinsics).
 
 ```disl
 @[external("c"), symbol("malloc")]
@@ -158,36 +158,36 @@ routine c_malloc(%size: I64) -> Ptr
 
 ### `@template`
 
-LLVM IR 코드 template — generic 인자와 함께 substitution 됩니다.
+LLVM IR code template — substituted with generic arguments.
 
 ```disl
-@[external("llvm"), template("{result} = icmp slt {T} {a}, {b}")]
-routine slt<T>(%a: T, %b: T) -> Bool
+@[external("llvm"), template("{result} = sext {T1} {x} to {T2}")]
+routine sext<T1, T2>(%x: T1) -> T2
 
 @[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {x})")]
 routine popcount<T>(%x: T) -> T
 ```
 
-**Template 변수:**
+**Template variables:**
 
-| 변수                    | 의미                |
-|-----------------------|-------------------|
-| `{result}`            | 출력 value 이름       |
-| `{T}`, `{T1}`, `{T2}` | generic 타입 매개변수   |
-| `{x}`, `{a}`, `{b}`   | 인자 이름 (인자 이름 그대로) |
+| Variable              | Meaning                 |
+|-----------------------|-------------------------|
+| `{result}`            | output value name       |
+| `{T}`, `{T1}`, `{T2}` | generic type parameters |
+| `{x}`, `{a}`, `{b}`   | argument names (as-is)  |
 
 ### `@export`
 
-C 가 호출할 수 있도록 plain symbol 추가 (alias 생성).
+Adds a plain symbol alias so C can call the function.
 
 ```disl
 @[export("my_api_function")]
 routine my_api_function(%x: I32) -> I32
-    block entry:
-        return %x * 2
+    block entry():
+        return(%x * 2)
 ```
 
-생성되는 LLVM IR:
+Generated LLVM IR:
 
 ```llvm
 define I32 @"_D.my_api_function"(I32 %x) { ... }
@@ -196,7 +196,7 @@ define I32 @"_D.my_api_function"(I32 %x) { ... }
 
 ---
 
-## 여러 어트리뷰트 조합
+## Combining Attributes
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic, nounwind]
@@ -208,10 +208,10 @@ routine sext<T1, T2>(%x: T1) -> T2
 
 ---
 
-## 정리
+## Summary
 
-| 카테고리     | 어트리뷰트                                                        |
+| Category | Attributes                                                   |
 |----------|--------------------------------------------------------------|
 | ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned` |
-| 동작       | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`    |
+| Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`    |
 | External | `@external`, `@symbol`, `@template`, `@export`               |

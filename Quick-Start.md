@@ -1,34 +1,34 @@
-﻿# 빠른 시작
+# Quick Start
 
-Disl 의 핵심 문법을 한눈에 봅니다.
+A concise overview of Disl's core syntax.
 
 ---
 
-## 토큰 세트 요약
+## Token Set Summary
 
-### 키워드 (17개)
+### Keywords (17)
 
-**Block 수준 (14):**
+**Block-level (14):**
 `routine`, `block`, `struct`, `enum`, `const`,
-`jump`, `branch`, `select`, `branch_table`, `return`,
+`jump`, `branch`, `select`, `switch`, `return`,
 `unreachable`, `alloca`, `require`, `typename`
 
-**리터럴 (3):**
+**Literals (3):**
 `true`, `false`, `null`
 
-> `trap` 은 키워드가 아닌 prelude 의 `@noreturn` routine 입니다.
+> `trap` is not a keyword — it is a `@noreturn` routine in the prelude.
 
-### 연산자 (9개)
+### Operators (9)
 
-| 분류 | 연산자                 |
-|----|---------------------|
-| 산술 | `+`, `-`, `*`       |
-| 비트 | `&`, `\|`, `^`, `~` |
-| 비교 | `==`, `!=`          |
+| Category   | Operators           |
+|------------|---------------------|
+| Arithmetic | `+`, `-`, `*`       |
+| Bitwise    | `&`, `\|`, `^`, `~` |
+| Comparison | `==`, `!=`          |
 
-### Sigil (3개)
+### Sigils (3)
 
-| Sigil | 의미        |
+| Sigil | Meaning   |
 |-------|-----------|
 | `%`   | SSA value |
 | `#`   | pointer   |
@@ -36,65 +36,65 @@ Disl 의 핵심 문법을 한눈에 봅니다.
 
 ---
 
-## 기본 구조
+## Basic Structure
 
 ```disl
 routine add(%a: I32, %b: I32) -> I32
-    block entry:
+    block entry():
         %result: I32 = %a + %b
-        return %result
+        return(%result)
 ```
 
-- `routine` — 함수 정의
-- `block entry:` — 진입 블록 (첫 블록은 항상 `entry`)
-- `%` — SSA value 앞에 붙는 sigil
-- `#` — pointer 앞에 붙는 sigil
+- `routine` — function definition
+- `block entry():` — entry block (first block is always `entry`)
+- `%` — sigil for SSA values
+- `#` — sigil for pointers
 
 ---
 
-## 타입
+## Types
 
 ```disl
-%a: I32 = 42          ; 32비트 정수
-%b: F64 = 3.14        ; 64비트 float
+%a: I32 = 42          ; 32-bit integer
+%b: F64 = 3.14        ; 64-bit float
 %c: Bool = true       ; boolean
-%d: I8 = 'A'        ; ASCII 문자 (1 byte)
-%n: IAddr = 0         ; 포인터 크기 정수
+%d: I8 = 'A'          ; ASCII character (1 byte)
+%n: IAddr = 0         ; pointer-sized integer
 
-#p: Ptr<I32> = alloca<I32>    ; 타입 포인터
+#p: Ptr<I32> = alloca<I32>    ; typed pointer
 ```
 
 ---
 
-## 메모리 연산
+## Memory Operations
 
 ```disl
-; 스택 할당
+; stack allocation
 #x: Ptr<I32> = alloca<I32>
 
-; 저장 (store)
+; store
 #x = 42
 
-; 불러오기 (load)
+; load
 %v: I32 := #x
 
-; 배열 할당
+; array allocation
 #arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
 
-; 인덱스 접근
+; index access
 %elem: I32 := #arr[2]
 #arr[0] = 99
 ```
 
 ---
 
-## 제어 흐름
+## Control Flow
 
-### 루프 (block parameter 사용)
+### Loop (using block parameters)
 
 ```disl
 routine count_to(%n: I64) -> Void
-    block entry:
+    block entry():
         jump loop(0)
 
     block loop(%i: I64):
@@ -102,25 +102,25 @@ routine count_to(%n: I64) -> Void
         branch %done ? finish() : body(%i)
 
     block body(%i: I64):
-        ; ... 여기서 %i 사용
+        ; ... use %i here
         %next: I64 = %i + 1
         jump loop(%next)
 
     block finish():
-        return
+        return()
 ```
 
-### 조건 분기
+### Conditional Branch
 
 ```disl
 branch %cond ? then_block() : else_block()
 
 ; inline terminator
 branch %is_valid ? process() : trap()
-branch %is_done ? return 0 : continue(%i)
+branch %is_done ? return(0) : continue(%i)
 ```
 
-### Select (다중 조건)
+### Select (multiple conditions)
 
 ```disl
 select:
@@ -129,17 +129,17 @@ select:
     _ -> handle_pos()
 ```
 
-### Branch Table (값 기반)
+### Branch Table (value-based)
 
 ```disl
-branch_table %op:
+switch %op:
     0 -> op_add()
     1 -> op_sub()
     2 -> op_mul()
     _ -> unknown()
 ```
 
-### Value Select (삼항 연산)
+### Value Select (ternary)
 
 ```disl
 %abs: I32 = slt(%x, 0) ? neg(%x) : %x
@@ -147,7 +147,7 @@ branch_table %op:
 
 ---
 
-## 함수 호출
+## Function Calls
 
 ```disl
 ; free function
@@ -160,32 +160,32 @@ branch_table %op:
 %len: I64 = #list.length()
 #list.push(%val, #alloc)
 
-; type-associated (명시적)
+; type-associated (explicit)
 %list: List<I32> = List<I32>.new(#alloc)
 ```
 
 ---
 
-## 구조체
+## Structs
 
 ```disl
 struct Point
     x: F32
     y: F32
 
-; 생성
+; construction
 %p: Point = Point { x = 1.0, y = 2.0 }
 
-; 필드 접근
+; field access
 %px: F32 = %p.x
 
-; 포인터 필드 접근
-%px2: F32 := #Ptr.x
+; pointer field access
+%px2: F32 := #ptr.x
 ```
 
 ---
 
-## Enum
+## Enums
 
 ```disl
 enum TokenKind: I32
@@ -193,10 +193,10 @@ enum TokenKind: I32
     NUMBER = 1
     PLUS = 2
 
-; 사용
+; usage
 %kind: TokenKind = TokenKind.NUMBER
 
-branch_table %kind:
+switch %kind:
     TokenKind.NUMBER -> read_num()
     TokenKind.PLUS -> read_plus()
     _ -> unknown()
@@ -210,44 +210,44 @@ branch_table %kind:
 @[external("c"), callconv("c"), symbol("printf")]
 routine c_printf(%fmt: Ptr<I8>, %x: I64) -> I32
 
-; 호출
+; call
 c_printf("value: %d\n", %val)
 ```
 
 ---
 
-## 제네릭
+## Generics
 
-Generic 파라미터는 `require` 로 종류를 선언합니다.
+Generic parameters are declared with `require`.
 
 ```disl
 struct Pair<A, B>
-    require A: typename    ; A 는 타입 파라미터
-    require B: typename    ; B 는 타입 파라미터
+    require A: typename    ; A is a type parameter
+    require B: typename    ; B is a type parameter
     first: A
     second: B
 
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
     require T: typename
-    block entry:
+    block entry():
         %va: T := #a
         %vb: T := #b
         #a = %vb
         #b = %va
-        return
+        return()
 
-; type-associated routine — struct 에서 파라미터 상속, require 불필요
+; type-associated routine — inherits parameters from Pair<A, B>, no require needed
 routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
-    block entry:
+    block entry():
         %p: Pair<A, B> = Pair<A, B> { first = %a, second = %b }
-        return %p
+        return(%p)
 ```
 
 ---
 
-## 다음 단계
+## Next Steps
 
-- [타입 시스템](타입-시스템) — 모든 타입 상세
-- [메모리 모델](메모리-모델) — alloca, load, store 심화
-- [제어 흐름](제어-흐름) — 모든 terminator 상세
-- [연산](연산) — prelude 함수 목록
+- [Type System](Type-System) — all types in detail
+- [Memory Model](Memory-Model) — alloca, load, store in depth
+- [Control Flow](Control-Flow) — all terminators in detail
+- [Operations](Operations) — prelude function list
