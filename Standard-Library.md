@@ -117,15 +117,15 @@ routine make_heap_allocator() -> Allocator
 
 ; generic helpers
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
-    require T: typename
+require T: typename
 routine realloc<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>, %new_count: I64) -> Ptr<T>
-    require T: typename
+require T: typename
 routine free<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>) -> Void
-    require T: typename
+require T: typename
 routine zero<T>(#ptr: Ptr<T>, %count: I64) -> Void
-    require T: typename
+require T: typename
 routine copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: I64) -> Void
-    require T: typename
+require T: typename
 ```
 
 ---
@@ -148,18 +148,18 @@ All math routines are generic over their numeric type.
 
 ```disl
 routine abs_int<T>(%x: T) -> T
-    require T: typename
+require T: typename
 routine min_int<T>(%a: T, %b: T) -> T
-    require T: typename
+require T: typename
 routine max_int<T>(%a: T, %b: T) -> T
-    require T: typename
+require T: typename
 
 routine abs_float<T>(%x: T) -> T
-    require T: typename
+require T: typename
 routine min_float<T>(%a: T, %b: T) -> T
-    require T: typename
+require T: typename
 routine max_float<T>(%a: T, %b: T) -> T
-    require T: typename
+require T: typename
 ```
 
 ---

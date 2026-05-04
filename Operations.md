@@ -56,7 +56,7 @@ All implemented as external LLVM functions (using `@symbol`):
 ```disl
 @[external("llvm"), symbol("icmp slt")]
 routine slt<T>(%a: T, %b: T) -> Bool
-    require T: typename
+require T: typename
 ```
 
 ### Comparison — Signed

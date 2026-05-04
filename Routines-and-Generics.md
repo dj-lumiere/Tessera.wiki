@@ -20,7 +20,7 @@ routine add(%a: I32, %b: I32) -> I32
         return(%result)
 
 routine identity<T>(%x: T) -> T
-    require T: typename
+require T: typename
     block entry():
         return(%x)
 ```
@@ -113,13 +113,13 @@ first `block`).
 ```disl
 ; free routine — require needed
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
-    require T: typename
+require T: typename
     block entry():
         ; ...
 
 ; struct — require needed
 struct Array<T, N>
-    require T: typename
+require T: typename
     require N: I64
     ; ...
 
@@ -133,7 +133,7 @@ routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Vo
 
 ```disl
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
-    require T: typename
+require T: typename
     block entry():
         %va: T := #a
         %vb: T := #b
@@ -142,7 +142,7 @@ routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
         return()
 
 struct Stack<T>
-    require T: typename
+require T: typename
     data: Ptr<T>
     top: I64
 ```
@@ -232,11 +232,11 @@ routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
 ```disl
 @[external("llvm"), symbol("icmp slt")]
 routine slt<T>(%a: T, %b: T) -> Bool
-    require T: typename
+require T: typename
 
 @[external("llvm"), symbol("llvm.ctpop")]
 routine popcount<T>(%x: T) -> T
-    require T: typename
+require T: typename
 ```
 
 ### Template Substitution

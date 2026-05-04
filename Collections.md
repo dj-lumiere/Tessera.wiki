@@ -35,7 +35,7 @@ Dynamic array — capacity managed automatically.
 
 ```disl
 struct List<T>
-    require T: typename
+require T: typename
     data: Ptr<T>
     length: I64
     capacity: I64
@@ -257,8 +257,7 @@ Key-value pair returned by BTreeMap/HashMap iterators.
 
 ```disl
 struct KVPair<K, V>
-    require K: typename
-    require V: typename
+require K: typename, V: typename
     key: K
     value: V
 ```

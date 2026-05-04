@@ -139,13 +139,13 @@ visibility.
 
 ```disl
 routine create_list<T>(#alloc: Ptr<Allocator>) -> List<T>
-    require T: typename
+require T: typename
     block entry():
         %list: List<T> = List<T>.new(#alloc)
         return(%list)
 
 routine push_item<T>(#list: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
-    require T: typename
+require T: typename
     block entry():
         #list.push(%val, #alloc)
         return()

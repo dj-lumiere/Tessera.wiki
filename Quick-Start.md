@@ -227,7 +227,7 @@ struct Pair<A, B>
     second: B
 
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
-    require T: typename
+require T: typename
     block entry():
         %va: T := #a
         %vb: T := #b

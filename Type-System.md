@@ -118,7 +118,7 @@ Generic parameters declare their kind with `require`.
 
 ```disl
 struct List<T>
-    require T: typename
+require T: typename
     data: Ptr<T>
     length: I64
     capacity: I64
@@ -131,7 +131,7 @@ struct Pair<A, B>
     second: B
 
 struct Array<T, N>
-    require T: typename
+require T: typename
     require N: I64
     ; fixed-size array of N elements of type T
 ```
@@ -252,7 +252,7 @@ require N: I64         ; N is an I64 value parameter (compile-time constant)
 ```disl
 ; free routine — require needed
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
-    require T: typename
+require T: typename
     block entry():
         ; ...
 
