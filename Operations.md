@@ -32,6 +32,23 @@ Operators the compiler knows directly — signedness-agnostic.
 %ne: Bool = %a != %b    ; not equal
 ```
 
+### No Chaining
+
+Each operator expression must be the sole operation on its right-hand side. Using the result of one operation as an operand to another in the same expression — chaining — is a compile error.
+
+```disl
+; ERROR — chained operators
+%valid: Bool = (%a & %b) & %c
+%cp: I32 = (%hi | %mid) | %lo
+
+; CORRECT — use intermediate variables
+%ab:    Bool = %a & %b
+%valid: Bool = %ab & %c
+
+%hm: I32 = %hi | %mid
+%cp: I32 = %hm | %lo
+```
+
 ---
 
 ## Rejected Sugar
