@@ -15,7 +15,7 @@
 - [Memory Model](Memory-Model)
 - [Control Flow](Control-Flow)
 - [Operations](Operations)
-- [Functions and Generics](Functions-and-Generics)
+- [Routines and Generics](Routines-and-Generics)
 - [Attributes](Attributes)
 - [Literals](Literals)
 

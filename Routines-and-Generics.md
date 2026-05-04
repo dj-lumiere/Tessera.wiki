@@ -1,10 +1,10 @@
-# Functions and Generics
+# Routines and Generics
 
 ---
 
-## Function Definition
+## Routine Definition
 
-### Free Function
+### Free Routine
 
 ```disl
 routine name<T1, T2>(%arg: T1, #arg: Ptr<T2>) -> ReturnType
@@ -39,12 +39,11 @@ routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
     block entry():
         ; ...
 
-; Self = List<T> (type substitution)
-routine List<T>.push(#self: Ptr<Self>, %val: T, #alloc: Ptr<Allocator>) -> Void
+routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
     block entry():
         ; ...
 
-routine List<T>.length(%self: Self) -> I64
+routine List<T>.length(%self: List<T>) -> I64
     block entry():
         return(%self.length)
 ```
@@ -52,17 +51,16 @@ routine List<T>.length(%self: Self) -> I64
 **Rules:**
 
 - `Type<T>.method` namespace
-- `Self` keyword — substitutes for the current type
-- First argument `#self: Ptr<Self>` or `%self: Self` enables method call sugar
+- First argument `#self: Ptr<T>` or `%self: T` enables method call sugar
 - Static dispatch (compile-time resolution)
 - No inheritance, no encapsulation, no virtual dispatch
 - Generic parameters inherited from the type — no `require` needed
 
 ---
 
-## Function Calls
+## Routine Calls
 
-### Free Function
+### Free Routine
 
 ```disl
 %result: I32 = add(%a, %b)
@@ -113,7 +111,7 @@ first `block`).
 | `require N: I64`      | N is an I64 value parameter (compile-time constant) |
 
 ```disl
-; free function — require needed
+; free routine — require needed
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
     require T: typename
     block entry():
@@ -126,7 +124,7 @@ struct Array<T, N>
     ; ...
 
 ; type-associated routine — inherits parameters from type, no require needed
-routine List<T>.push(#self: Ptr<Self>, %val: T, #alloc: Ptr<Allocator>) -> Void
+routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
     block entry():
         ; ...
 ```
@@ -214,7 +212,7 @@ routine sort<T, Ops>(#arr: Ptr<T>, %len: I64) -> Void
 
 ---
 
-## External Functions (FFI)
+## External Routines (FFI)
 
 ### C FFI
 
@@ -258,7 +256,7 @@ routine sext<T1, T2>(%x: T1) -> T2
 - `{T}`, `{T1}`, `{T2}` — generic type parameters
 - `{x}`, `{a}`, `{b}` — argument names
 
-### Variadic Functions
+### Variadic Routines
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic]
@@ -272,7 +270,7 @@ routine c_printf_va(#fmt: Ptr<I8>) -> I32
 ```disl
 @callconv("c")      ; C ABI (default)
 @callconv("fast")   ; LLVM fastcc
-@callconv("cold")   ; rarely-called function
+@callconv("cold")   ; rarely-called routine
 ```
 
 String-based — passed directly to LLVM.
@@ -311,18 +309,6 @@ define I32 @"_D.my_func"(I32 %x) { ... }
 
 ---
 
-## Self
-
-`Self` substitutes for the type in whose namespace the type-associated routine is defined.
-
-```disl
-routine BTreeMap<K, V>.insert(#self: Ptr<Self>, ...) -> Void
-; Self = BTreeMap<K, V>
-; #self: Ptr<BTreeMap<K, V>>
-```
-
----
-
 ## Pattern: Manual Vtable
 
 No virtual dispatch means dynamic dispatch requires a struct + Callable.
@@ -332,7 +318,7 @@ struct Animal
     speak_fn: Callable<@callconv("c"), (Ptr<Void>,), Void>
     state: Ptr<Void>
 
-routine Animal.speak(#self: Ptr<Self>) -> Void
+routine Animal.speak(#self: Ptr<Animal>) -> Void
     block entry():
         #self.speak_fn(#self.state)
         return()

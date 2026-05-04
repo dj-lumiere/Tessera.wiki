@@ -1,6 +1,6 @@
 # Attributes
 
-Attributes start with the `@` sigil and attach metadata to functions, structs, and arguments.
+Attributes start with the `@` sigil and attach metadata to routines, structs, and arguments.
 
 ---
 
@@ -34,7 +34,7 @@ routine c_malloc(%size: I64) -> Ptr<Void>
 
 ### `@variadic`
 
-Variadic function (C printf style).
+Variadic routine (C printf style).
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic]
@@ -75,8 +75,8 @@ struct AlignedBuffer
 
 ### `@noreturn`
 
-Marks a function that never returns.
-Functions with this attribute can be used as inline targets in `branch`, `select`, and `switch`.
+Marks a routine that never returns.
+Routines with this attribute can be used as inline targets in `branch`, `select`, and `switch`.
 
 ```disl
 @noreturn
@@ -96,7 +96,7 @@ select:
 
 ### `@nounwind`
 
-Function does not throw exceptions (LLVM `nounwind` attribute).
+Routine does not throw exceptions (LLVM `nounwind` attribute).
 
 ```disl
 @nounwind
@@ -140,7 +140,7 @@ routine min(%a: I32, %b: I32) -> I32
 
 ### `@external`
 
-Declares a function with an external implementation.
+Declares a routine with an external implementation.
 
 ```disl
 @external("c")     ; C library function
@@ -178,7 +178,7 @@ routine popcount<T>(%x: T) -> T
 
 ### `@export`
 
-Adds a plain symbol alias so C can call the function.
+Adds a plain symbol alias so C can call the routine.
 
 ```disl
 @[export("my_api_function")]

@@ -196,7 +196,7 @@ switch %kind:
 
 ---
 
-## Callable (function pointer type)
+## Callable (routine pointer type)
 
 ```disl
 Callable<@callconv("c"), (I32, I64), Bool>
@@ -223,14 +223,13 @@ struct Allocator
 struct Container<T>
     value: T
 
-routine Container<T>.get(%self: Self) -> T
+routine Container<T>.get(%self: Container<T>) -> T
     block entry():
         return(%self.value)
 ```
 
 - `<T1, T2>` — type parameters
 - Monomorphization (compile-time instantiation, zero runtime cost)
-- `Self` keyword — substitutes for the current type
 
 ---
 
@@ -251,14 +250,14 @@ require N: I64         ; N is an I64 value parameter (compile-time constant)
 - Type-associated routines (`Type<T>.method`) inherit parameters from their type — no `require` needed
 
 ```disl
-; free function — require needed
+; free routine — require needed
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
     require T: typename
     block entry():
         ; ...
 
 ; type-associated routine — inherits T from List<T>, no require needed
-routine List<T>.push(#self: Ptr<Self>, %val: T, #alloc: Ptr<Allocator>) -> Void
+routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
     block entry():
         ; ...
 ```

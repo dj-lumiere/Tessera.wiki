@@ -57,7 +57,7 @@ Imported into every program automatically — no `use` required.
 
 ### Comparisons
 
-| Functions                                | Description      |
+| Routines                                 | Description      |
 |------------------------------------------|------------------|
 | `slt`, `sgt`, `sle`, `sge`               | Signed compare   |
 | `ult`, `ugt`, `ule`, `uge`               | Unsigned compare |
@@ -65,14 +65,14 @@ Imported into every program automatically — no `use` required.
 
 ### Division
 
-| Functions      | Description                 |
+| Routines       | Description                 |
 |----------------|-----------------------------|
 | `sdiv`, `srem` | Signed quotient/remainder   |
 | `udiv`, `urem` | Unsigned quotient/remainder |
 
 ### Shift
 
-| Function | Description                     |
+| Routine  | Description                     |
 |----------|---------------------------------|
 | `shl`    | left shift                      |
 | `ashr`   | arithmetic right shift (signed) |

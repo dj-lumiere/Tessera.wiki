@@ -225,14 +225,14 @@ struct ResultStorage
     data: Array<I8, RESULT_SIZE>
     tag: Bool    ; true = Ok, false = Err
 
-routine ResultStorage.set_ok(#self: Ptr<Self>, %val: I64) -> Void
+routine ResultStorage.set_ok(#self: Ptr<ResultStorage>, %val: I64) -> Void
     block entry():
         #ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
         #ptr = %val
         #self.tag = true
         return()
 
-routine ResultStorage.get_ok(#self: Ptr<Self>) -> I64
+routine ResultStorage.get_ok(#self: Ptr<ResultStorage>) -> I64
     block entry():
         #ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
         %val: I64 := #ptr

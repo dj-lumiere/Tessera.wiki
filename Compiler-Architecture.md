@@ -46,7 +46,7 @@ Key syntax:
 - `block` and block parameters
 - All terminators (`jump`, `branch`, `select`, `switch`, `return`, `unreachable`)
 - Inline terminators
-- Expressions (sugar operators, function calls, method calls, value select)
+- Expressions (sugar operators, routine calls, method calls, value select)
 - Type expressions (`Ptr<T>`, `Array<T, N>`, `Callable<...>`)
 - Struct/enum definitions
 
@@ -57,7 +57,7 @@ Key syntax:
 - Type checking (sigil consistency, argument type matching)
 - Generic instantiation (monomorphization)
 - Concept satisfaction checking (`require` clauses)
-- Symbol resolution (namespace, `Self` substitution)
+- Symbol resolution (namespace)
 - `const` expression compile-time evaluation
 
 **Estimated effort:** 1–2 weeks

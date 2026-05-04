@@ -38,7 +38,7 @@ Each block must end with exactly one of these.
 | `branch %cond ? then : else` | Two-way branch         |
 | `select: ...`                | Multi-condition branch |
 | `switch %val: ...`     | Value-based jump table |
-| `return([value])`            | Function return        |
+| `return([value])`            | Routine return         |
 | `unreachable`                | Mark unreachable       |
 
 ---
@@ -156,7 +156,7 @@ switch %kind:
 
 ## return
 
-Function exit.
+Routine exit.
 
 ```disl
 return(%result)    ; return a value
@@ -188,7 +188,7 @@ branch %known_true ? continue() : unreachable
 ## trap()
 
 Intentional crash — a `@noreturn` routine in the prelude (lowered to `llvm.trap`).
-It is a function, not a keyword.
+It is a routine, not a keyword.
 
 ```disl
 ; standalone

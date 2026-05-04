@@ -134,7 +134,7 @@ copy<T>(#dst, #src, %count)
 
 ### Usage Pattern
 
-Every function that performs dynamic allocation **takes an allocator as an argument**. This is the core of cost
+Every routine that performs dynamic allocation **takes an allocator as an argument**. This is the core of cost
 visibility.
 
 ```disl

@@ -37,7 +37,7 @@ The core of Disl is preserving **IR values**.
 | **SSA**                              | Implemented via block parameters |
 | **Block + branch + jump**            | Explicit control flow            |
 | **Load (`:=`), store (`=`), alloca** | Explicit memory                  |
-| **All function calls visible**       | Cost is explicit                 |
+| **All routine calls visible**        | Cost is explicit                 |
 | **Sigil** (`%`, `#`)                 | Visual classification            |
 
 ### Features that don't break IR values (zero compile-time / runtime cost)
@@ -47,7 +47,6 @@ The core of Disl is preserving **IR values**.
 | **Generics**            | Monomorphization           |
 | **Method call sugar**   | Static dispatch            |
 | **Namespace**           | Name organization          |
-| **Self keyword**        | Type substitution          |
 | **Inline terminator**   | Avoids block boilerplate   |
 | **Array literal sugar** | Initialization convenience |
 
@@ -60,7 +59,7 @@ The core of Disl is preserving **IR values**.
 | ❌ Defer                | Hides automatic cleanup cost |
 | ❌ Exception            | Hides control flow           |
 | ❌ Virtual dispatch     | Hides cost                   |
-| ❌ Operator overloading | Hides function call cost     |
+| ❌ Operator overloading | Hides routine call cost      |
 | ❌ Closure              | Hides capture mechanism      |
 | ❌ Async                | Hides state machine          |
 | ❌ Macro                | Hides code generation        |
@@ -89,7 +88,7 @@ The core of Disl is preserving **IR values**.
 
 1. **Explicitness first** — all control flow, memory, and conversions are visible
 2. **Small specification** — ~17 core keywords, learn once to know everything
-3. **Cost visibility** — all function calls, allocations, and dispatches are explicit
+3. **Cost visibility** — all routine calls, allocations, and dispatches are explicit
 4. **Single-threaded v0.1** — multithreading in v0.5+
 5. **Minimal compiler core** — operations defined in stdlib prelude
 

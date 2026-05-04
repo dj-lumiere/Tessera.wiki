@@ -45,7 +45,7 @@ routine add(%a: I32, %b: I32) -> I32
         return(%result)
 ```
 
-- `routine` — function definition
+- `routine` — routine definition
 - `block entry():` — entry block (first block is always `entry`)
 - `%` — sigil for SSA values
 - `#` — sigil for pointers
@@ -146,13 +146,13 @@ switch %op:
 
 ---
 
-## Function Calls
+## Routine Calls
 
 ```disl
-; free function
+; free routine
 %result: I32 = add(%a, %b)
 
-; generic function
+; generic routine
 %sorted: Bool = slt<I32>(%a, %b)
 
 ; method call sugar
@@ -249,4 +249,4 @@ routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
 - [Type System](Type-System) — all types in detail
 - [Memory Model](Memory-Model) — alloca, load, store in depth
 - [Control Flow](Control-Flow) — all terminators in detail
-- [Operations](Operations) — prelude function list
+- [Operations](Operations) — prelude routine list
