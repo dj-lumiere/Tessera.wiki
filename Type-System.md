@@ -118,6 +118,29 @@ null         ; typed null literal
 #raw: Ptr<Void> = null
 ```
 
+### `Ptr<T>` and T's API
+
+**Method dispatch** through a pointer works — calling a method on `#p: Ptr<T>` dispatches to T's routine with the pointer as receiver:
+
+```disl
+#list: Ptr<List<I32>> = ...
+%len: I64 = #list.length()   ; calls List<I32>.length(#list)
+```
+
+**Concept conformance does not carry over.** `Ptr<T>` does not automatically conform to `Equal<Ptr<T>>`, `Hash<Ptr<T>>`, or any other concept that T satisfies. Pointer equality is always **address equality** — two pointers are equal when they point to the same location, not when their referents are equal values.
+
+```disl
+; address equality — are these the same allocation?
+%same: Bool = #a == #b
+
+; value equality — do they point to equal content? (explicit load required)
+%va: T := #a
+%vb: T := #b
+%eq: Bool = T.equals(%va, %vb)
+```
+
+This distinction matters for aliasing detection, using pointers as hash map keys by identity, and any case where you need to ask "same object?" vs "same value?". Silently delegating `Ptr<T>` equality to T would make those cases impossible to express.
+
 ---
 
 ## Array
