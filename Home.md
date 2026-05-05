@@ -28,12 +28,12 @@ routine sum(%n: I64) -> I64
         jump loop(0, 0)
 
     block loop(%i: I64, %acc: I64):
-        %done: Bool = sge(%i, %n)
+        %done: Bool = %i.sge(%n)
         branch %done ? finish(%acc) : body(%i, %acc)
 
     block body(%i: I64, %acc: I64):
-        %next_acc: I64 = %acc + %i
-        %next_i: I64 = %i + 1
+        %next_acc: I64 = %acc.add(%i)
+        %next_i: I64 = %i.add(1)
         jump loop(%next_i, %next_acc)
 
     block finish(%result: I64):

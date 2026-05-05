@@ -56,7 +56,7 @@ Equality comparison.
 
 ```disl
 concept Equal<T>
-    routine T.equals(%self: T, %other: T) -> Bool
+    routine T.eq(%a: T, %b: T) -> Bool
 ```
 
 ### `Compare<T>`
@@ -117,18 +117,18 @@ concept Iterator<T, Iter>
 struct I32
 conform Equal<I32>, Compare<I32>, Hash<I32>
 
-routine I32.equals(%self: I32, %other: I32) -> Bool
+routine I32.eq(%self: I32, %other: I32) -> Bool
     block entry():
-        %r: Bool = %self == %other
+        %r: Bool = %self.ieq(%other)
         return(%r)
 
 routine I32.compare(%self: I32, %other: I32) -> I32
     block entry():
-        %lt: Bool = slt<I32>(%self, %other)
+        %lt: Bool = %self.slt(%other)
         branch %lt ? return(-1) : maybe_gt(%self, %other)
 
     block maybe_gt(%self: I32, %other: I32):
-        %gt: Bool = sgt<I32>(%self, %other)
+        %gt: Bool = %self.sgt(%other)
         branch %gt ? return(1) : return(0)
 
 routine I32.hash(%self: I32) -> I64
@@ -145,7 +145,7 @@ struct List<T>
 conform Equal<List<T>>
 require T: typename, Equal<T>
 
-routine List<T>.equals(%self: List<T>, %other: List<T>) -> Bool
+routine List<T>.eq(%self: List<T>, %other: List<T>) -> Bool
 require T: typename, Equal<T>
     ; ... element-wise comparison
 ```
@@ -166,17 +166,18 @@ require T: typename, Compare<T>
         jump loop(0, %len)
 
     block loop(%lo: I64, %hi: I64):
-        %done: Bool = sge(%lo, %hi)
+        %done: Bool = %lo.sge(%hi)
         branch %done ? return(-1) : check(%lo, %hi)
 
     block check(%lo: I64, %hi: I64):
-        %half: I64 = %hi - %lo
-        %mid: I64 = %lo + %half.sdiv(2)
+        %diff: I64 = %hi.sub(%lo)
+        %half: I64 = %diff.sdiv(2)
+        %mid: I64 = %lo.add(%half)
         %v: T := #arr[%mid]
-        %cmp: I32 = T.compare(%v, %target)
-        %found: Bool = %cmp == 0
-        %less: Bool = slt(%cmp, 0)
-        %mid_next: I64 = %mid + 1
+        %cmp: I32 = %v.compare(%target)
+        %found: Bool = %cmp.eq(0)
+        %less: Bool = %cmp.slt(0)
+        %mid_next: I64 = %mid.add(1)
         branch %found ? return(%mid) : check_less(%less, %lo, %hi, %mid, %mid_next)
 
     block check_less(%less: Bool, %lo: I64, %hi: I64, %mid: I64, %mid_next: I64):
@@ -193,8 +194,8 @@ require T: typename, Compare<T>
 | `HashSet<T>`       | `HashEqual<T>`                | `Equal<HashSet<T>>`          |
 | `BTreeMap<K, V>`   | `Compare<K>`, `Equal<V>`      | `Equal<BTreeMap<K, V>>`      |
 | `BTreeSet<T>`      | `Compare<T>`                  | `Equal<BTreeSet<T>>`         |
-| `BTreeList<T>`     | `Equal<T>` (for equals only)  | `Equal<BTreeList<T>>`        |
-| `List<T>`          | `Equal<T>` (for equals only)  | `Equal<List<T>>`             |
-| `Deque<T>`         | `Equal<T>` (for equals only)  | `Equal<Deque<T>>`            |
-| `Array<T, N>`      | `Equal<T>` (for equals only)  | `Equal<Array<T, N>>`         |
+| `BTreeList<T>`     | `Equal<T>` (for eq only)      | `Equal<BTreeList<T>>`        |
+| `List<T>`          | `Equal<T>` (for eq only)      | `Equal<List<T>>`             |
+| `Deque<T>`         | `Equal<T>` (for eq only)      | `Equal<Deque<T>>`            |
+| `Array<T, N>`      | `Equal<T>` (for eq only)      | `Equal<Array<T, N>>`         |
 | `PriorityQueue<T>` | `Priority<T>`                 | —                            |

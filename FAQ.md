@@ -73,10 +73,11 @@ The semantics are identical; they are lowered to phi nodes during code generatio
 
 ---
 
-## Why no operator overloading?
+## Why no operators or operator overloading?
 
-Because it hides routine call cost. `%a + %b` is always primitive addition — no hidden method call. For complex type
-addition, write `Vec3.add(%a, %b)` explicitly.
+Because operators hide what operation is happening and on what types. `%a.add(%b)` is unambiguously integer addition;
+a hypothetical `%a + %b` would require the reader to look up what `+` means for the type in scope. Explicit named
+method calls make signedness, semantics, and cost visible at every use site.
 
 ---
 

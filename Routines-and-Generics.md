@@ -16,7 +16,7 @@ routine name<T1, T2>(%arg: T1, #arg: Ptr<T2>) -> ReturnType
 ```disl
 routine add(%a: I32, %b: I32) -> I32
     block entry():
-        %result: I32 = %a + %b
+        %result: I32 = %a.add(%b)
         return(%result)
 
 routine identity<T>(%x: T) -> T
@@ -248,12 +248,12 @@ routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
 ### LLVM Intrinsic
 
 ```disl
-@[external("llvm"), symbol("icmp slt")]
+@[external("llvm"), template("{result} = icmp slt {T} {%a}, {%b}")]
 routine slt<T>(%a: T, %b: T) -> Bool
 require T: typename
 
-@[external("llvm"), symbol("llvm.ctpop")]
-routine popcount<T>(%x: T) -> T
+@[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {%val})")]
+routine popcount<T>(%val: T) -> T
 require T: typename
 ```
 
@@ -262,7 +262,7 @@ require T: typename
 For intrinsics that need inline IR snippets:
 
 ```disl
-@[external("llvm"), template("{result} = sext {T1} {x} to {T2}")]
+@[external("llvm"), template("{result} = sext {T1} {%x} to {T2}")]
 routine sext<T1, T2>(%x: T1) -> T2
     require T1: typename
     require T2: typename
@@ -272,7 +272,7 @@ routine sext<T1, T2>(%x: T1) -> T2
 
 - `{result}` — output value name
 - `{T}`, `{T1}`, `{T2}` — generic type parameters
-- `{x}`, `{a}`, `{b}` — argument names
+- `{%x}`, `{%a}`, `{%b}` — argument names with sigils
 
 ### Variadic Routines
 
@@ -315,7 +315,8 @@ object file symbol: _D.List<I32>.push
 @[export("my_func")]
 routine my_func(%x: I32) -> I32
     block entry():
-        return(%x * 2)
+        %r: I32 = %x.mul(2)
+        return(%r)
 ```
 
 `@export` adds a plain symbol alias (callable as `my_func` from C):

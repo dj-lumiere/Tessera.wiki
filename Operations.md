@@ -1,88 +1,78 @@
 # Operations
 
-Disl provides 9 sugar operators and all other operations as prelude functions.
+Disl has no infix or prefix operator sugar. Every operation is a named method call, which makes signedness and semantics explicit at every use site.
 
 ---
 
-## Sugar Operators (9)
+## No Sugar
 
-Operators the compiler knows directly — signedness-agnostic.
+The following operators do **not** exist in Disl:
 
-### Arithmetic
-
-```disl
-%c: I32 = %a + %b    ; addition
-%c: I32 = %a - %b    ; subtraction
-%c: I32 = %a * %b    ; multiplication
-```
-
-### Bitwise
-
-```disl
-%c: I32 = %a & %b    ; AND
-%c: I32 = %a | %b    ; OR
-%c: I32 = %a ^ %b    ; XOR
-%c: I32 = ~%a        ; NOT
-```
-
-### Comparison
-
-```disl
-%eq: Bool = %a == %b    ; equal
-%ne: Bool = %a != %b    ; not equal
-```
-
-### No Chaining
-
-Each operator expression must be the sole operation on its right-hand side. Using the result of one operation as an operand to another in the same expression — chaining — is a compile error.
-
-```disl
-; ERROR — chained operators
-%valid: Bool = (%a & %b) & %c
-%cp: I32 = (%hi | %mid) | %lo
-
-; CORRECT — use intermediate variables
-%ab:    Bool = %a & %b
-%valid: Bool = %ab & %c
-
-%hm: I32 = %hi | %mid
-%cp: I32 = %hm | %lo
-```
-
----
-
-## Rejected Sugar
-
-The following operators are not in Disl. Use prelude functions instead.
-
-| Missing operator     | Use instead                    | Reason                              |
-|----------------------|--------------------------------|-------------------------------------|
-| `/`, `%`             | `sdiv`, `srem`, `udiv`, `urem` | Signedness must be explicit         |
-| `<`, `>`, `<=`, `>=` | `slt`, `sgt`, `sle`, `sge`     | Signedness must be explicit         |
-| `<<`, `>>`           | `shl`, `ashr`, `lshr`          | Conflicts with `<` `>` and generics |
-| `&&`, `\|\|`         | explicit branch                | Short-circuit complexity (v0.5+)    |
+| Absent syntax | Use instead                          |
+|---------------|--------------------------------------|
+| `+`           | `%a.add(%b)`                         |
+| `-`           | `%a.sub(%b)`                         |
+| `*`           | `%a.mul(%b)`                         |
+| `&`           | `%a.bitand(%b)`                      |
+| `\|`          | `%a.bitor(%b)`                       |
+| `^`           | `%a.bitxor(%b)`                      |
+| `~`           | `%a.bitnot()`                        |
+| `==`          | `%a.eq(%b)`                          |
+| `!=`          | `%a.ne(%b)`                          |
+| `/`, `%`      | `%a.sdiv(%b)`, `%a.srem(%b)`, …      |
+| `<`, `>`, …   | `%a.slt(%b)`, `%a.sgt(%b)`, …        |
+| `<<`, `>>`    | `%a.shl(%b)`, `%a.ashr(%b)`, …       |
+| `&&`, `\|\|`  | explicit `branch`                    |
 
 ---
 
 ## Prelude Functions
 
-Auto-imported — no `use` required.
-
-All implemented as external LLVM functions (using `@symbol`):
+Auto-imported into every translation unit. All map directly to LLVM IR instructions via `template`:
 
 ```disl
-@[external("llvm"), symbol("icmp slt")]
+@[external("llvm"), template("{result} = icmp slt {T} {%a}, {%b}")]
 routine slt<T>(%a: T, %b: T) -> Bool
 require T: typename
 ```
 
+Called as member methods — `%a.slt(%b)`, `%val.bnot()`, etc.
+
+---
+
+### Integer Arithmetic
+
+```disl
+%c: I32 = %a.add(%b)   ; +
+%c: I32 = %a.sub(%b)   ; -
+%c: I32 = %a.mul(%b)   ; *
+```
+
+### Integer Bitwise
+
+```disl
+%c: I32 = %a.bitand(%b)   ; &
+%c: I32 = %a.bitor(%b)    ; |
+%c: I32 = %a.bitxor(%b)   ; ^
+%c: I32 = %a.bitnot()     ; ~
+```
+
+### Integer Equality
+
+```disl
+%eq: Bool = %a.eq(%b)   ; ==  (also works for Bool)
+%ne: Bool = %a.ne(%b)   ; !=
+```
+
+Implemented via `ieq<T>` / `ine<T>` in the prelude.
+
 ### Comparison — Signed
 
 ```disl
-slt(%a, %b)    ; a < b  (signed less than)
-sgt(%a, %b)    ; a > b  (signed greater than)
-sle(%a, %b)    ; a <= b (signed less or equal)
-sge(%a, %b)    ; a >= b (signed greater or equal)
+%r: Bool = %a.slt(%b)   ; a < b
+%r: Bool = %a.sgt(%b)   ; a > b
+%r: Bool = %a.sle(%b)   ; a <= b
+%r: Bool = %a.sge(%b)   ; a >= b
 ```
 
 ### Comparison — Unsigned
@@ -90,104 +80,99 @@ sge(%a, %b)    ; a >= b (signed greater or equal)
 Applies unsigned semantics to the same bit pattern.
 
 ```disl
-ult(%a, %b)    ; a < b  (unsigned)
-ugt(%a, %b)    ; a > b  (unsigned)
-ule(%a, %b)    ; a <= b (unsigned)
-uge(%a, %b)    ; a >= b (unsigned)
+%r: Bool = %a.ult(%b)   ; a < b  (unsigned)
+%r: Bool = %a.ugt(%b)   ; a > b  (unsigned)
+%r: Bool = %a.ule(%b)   ; a <= b (unsigned)
+%r: Bool = %a.uge(%b)   ; a >= b (unsigned)
 ```
 
-### Comparison — Float
+### Division and Remainder
+
+Signedness must be explicit.
 
 ```disl
-feq(%a, %b)    ; a == b (float, ordered)
-fne(%a, %b)    ; a != b (float, ordered)
-flt(%a, %b)    ; a < b  (float, ordered)
-fgt(%a, %b)    ; a > b  (float, ordered)
-fle(%a, %b)    ; a <= b (float, ordered)
-fge(%a, %b)    ; a >= b (float, ordered)
+%q: I32 = %a.sdiv(%b)   ; quotient  (signed)
+%r: I32 = %a.srem(%b)   ; remainder (signed)
+%q: I32 = %a.udiv(%b)   ; quotient  (unsigned)
+%r: I32 = %a.urem(%b)   ; remainder (unsigned)
 ```
 
-### Division — Signed
+### Shifts
 
 ```disl
-sdiv(%a, %b)   ; quotient (signed)
-srem(%a, %b)   ; remainder (signed)
-```
-
-### Division — Unsigned
-
-```disl
-udiv(%a, %b)   ; quotient (unsigned)
-urem(%a, %b)   ; remainder (unsigned)
-```
-
-### Shift
-
-```disl
-shl(%val, %amt)    ; left shift (<<)
-ashr(%val, %amt)   ; arithmetic right shift (>> signed)
-lshr(%val, %amt)   ; logical right shift (>> unsigned)
+%r: I32 = %val.shl(%amt)    ; left shift
+%r: I32 = %val.ashr(%amt)   ; arithmetic right shift (sign-extends)
+%r: I32 = %val.lshr(%amt)   ; logical right shift (zero-fills)
 ```
 
 ### Float Arithmetic
 
 ```disl
-fadd(%a, %b)   ; +
-fsub(%a, %b)   ; -
-fmul(%a, %b)   ; *
-fdiv(%a, %b)   ; /
+%c: F64 = %a.fadd(%b)   ; +
+%c: F64 = %a.fsub(%b)   ; -
+%c: F64 = %a.fmul(%b)   ; *
+%c: F64 = %a.fdiv(%b)   ; /
+```
+
+### Float Comparison (ordered — false if either operand is NaN)
+
+```disl
+%r: Bool = %a.feq(%b)   ; ==
+%r: Bool = %a.fne(%b)   ; !=
+%r: Bool = %a.flt(%b)   ; <
+%r: Bool = %a.fgt(%b)   ; >
+%r: Bool = %a.fle(%b)   ; <=
+%r: Bool = %a.fge(%b)   ; >=
 ```
 
 ### Type Conversions
 
+Called as member methods with an explicit destination type parameter.
+
 ```disl
-sext<From, To>(%x)       ; signed extension  (I32 → I64)
-zext<From, To>(%x)       ; zero extension    (I32 → I64)
-trunc<From, To>(%x)      ; truncation        (I64 → I32)
-bitcast<From, To>(%x)    ; bit reinterpretation
-fptosi<From, To>(%x)     ; float → integer
-sitofp<From, To>(%x)     ; integer → float (signed)
-uitofp<From, To>(%x)     ; integer → float (unsigned)
-fpext<From, To>(%x)      ; float extension   (F32 → F64)
-fptrunc<From, To>(%x)    ; float truncation  (F64 → F32)
+%y: I64 = %x.sext<I64>()      ; signed extension    (I32 → I64)
+%y: I64 = %x.zext<I64>()      ; zero extension      (I32 → I64)
+%y: I32 = %x.trunc<I32>()     ; truncation          (I64 → I32)
+%y: U32 = %x.bitcast<U32>()   ; bit reinterpretation
+%y: I32 = %x.fptosi<I32>()    ; float → integer
+%y: F64 = %x.sitofp<F64>()    ; integer → float (signed)
+%y: F64 = %x.fpext<F64>()     ; float extension     (F32 → F64)
+%y: F32 = %x.fptrunc<F32>()   ; float truncation    (F64 → F32)
+%y: I64 = #p.ptrtoint<I64>()  ; pointer → integer
+#p: Ptr<T> = %x.inttoptr<Ptr<T>>()  ; integer → pointer
 ```
 
 ### Bit Builtins
 
 ```disl
-popcount(%x)                    ; count of set bits
-clz(%x, %is_zero_undef: Bool)   ; count leading zeros
-ctz(%x, %is_zero_undef: Bool)   ; count trailing zeros
-bswap(%x)                       ; reverse byte order
+%n: I32 = %x.popcount()              ; count of set bits
+%n: I32 = %x.clz(%is_zero_undef)    ; count leading zeros
+%n: I32 = %x.ctz(%is_zero_undef)    ; count trailing zeros
+%y: I32 = %x.bswap()                ; reverse byte order
 ```
 
-> `clz` and `ctz` take a second `Bool` argument: pass `false` for defined behavior when `%x == 0`, or `true` to allow
-> undefined behavior (optimizer hint).
-
-### Type Information
-
-```disl
-sizeof<T>()    ; byte size of T (compile-time constant)
-alignof<T>()   ; alignment of T (compile-time constant)
-```
+`clz` / `ctz`: pass `false` for well-defined behavior when `%x == 0`; pass `true` to allow undefined behavior (optimizer hint).
 
 ### Control
 
 ```disl
-trap()         ; intentional crash (@noreturn, lowered to llvm.trap)
+trap()   ; intentional crash — noreturn, lowered to llvm.trap
 ```
 
 ---
 
-## I8 Arithmetic
+## SSA Requirement
+
+Every intermediate value must be named. One operation per line.
 
 ```disl
-%c: I8 = '5'
-%v: I8 = %c - '0'    ; I8 - I8 = I8 (extract numeric value)
-```
+; ERROR — chained operations
+%result: I32 = %a.add(%b).mul(%c)
 
-- I8 arithmetic produces integer results
-- I8 ↔ integer conversion requires explicit `bitcast`
+; CORRECT
+%sum:    I32 = %a.add(%b)
+%result: I32 = %sum.mul(%c)
+```
 
 ---
 
@@ -196,22 +181,25 @@ trap()         ; intentional crash (@noreturn, lowered to llvm.trap)
 ### Absolute Value
 
 ```disl
-%abs: I32 = slt(%x, 0) ? -%x : %x
-; or stdlib
-%abs: I32 = abs_int(%x)
+%neg: Bool = %x.slt(0)
+%neg_x: I32 = 0.sub(%x)
+%abs: I32 = %neg ? %neg_x : %x
 ```
 
 ### Max / Min
 
 ```disl
-%max: I32 = sgt(%a, %b) ? %a : %b
-%min: I32 = slt(%a, %b) ? %a : %b
+%gt: Bool = %a.sgt(%b)
+%max: I32 = %gt ? %a : %b
+
+%lt: Bool = %a.slt(%b)
+%min: I32 = %lt ? %a : %b
 ```
 
 ### Bounds Check
 
 ```disl
-%ok: Bool = ult(%i, %len)   ; 0 <= i < len (one unsigned compare)
+%ok: Bool = %i.ult(%len)   ; 0 <= i < len (one unsigned compare)
 branch %ok ? access() : trap()
 ```
 
@@ -222,13 +210,15 @@ const FLAG_A: I32 = 1
 const FLAG_B: I32 = 2
 const FLAG_C: I32 = 4
 
-%flags: I32 = FLAG_A | FLAG_C
-%has_a: Bool = (%flags & FLAG_A) != 0
-%cleared: I32 = %flags & ~FLAG_B
+%ac:      I32 = FLAG_A.bitor(FLAG_C)
+%has_a:   Bool = %flags.bitand(FLAG_A).ne(0)
+%nb:      I32 = FLAG_B.bitnot()
+%cleared: I32 = %flags.bitand(%nb)
 ```
 
-### Float Comparison
+### Float Epsilon Compare
 
 ```disl
-%close: Bool = flt(abs_float(%a - %b), 1e-6)
+%diff:  F64 = %a.fsub(%b)
+%close: Bool = %diff.flt(1e-6)
 ```

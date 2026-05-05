@@ -29,7 +29,7 @@ Machine Code
 Recognizes:
 
 - 17 keywords
-- 9 operators
+- No operators (all operations are method calls)
 - 3 sigils (`%`, `#`, `@`)
 - Punctuation (`:=`, `->`, `?`, `_`, `.`, ...)
 - Literals (integer, float, I8, string)
@@ -48,7 +48,7 @@ Key syntax:
 - `block` and block parameters
 - All terminators (`jump`, `branch`, `select`, `switch`, `return`, `unreachable`)
 - Inline terminators
-- Expressions (sugar operators, routine calls, method calls, value select)
+- Expressions (routine calls, method calls, value select)
 - Type expressions (`Ptr<T>`, `Array<T, N>`, `Callable<...>`)
 - Struct/enum definitions
 
@@ -227,7 +227,7 @@ List<F64>.push call encountered
 ```disl
 routine add(%a: I32, %b: I32) -> I32
     block entry():
-        %result: I32 = %a + %b
+        %result: I32 = %a.add(%b)
         return(%result)
 ```
 
@@ -249,7 +249,7 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
         jump loop(0, %length)
 
     block loop(%lo: I64, %hi: I64):
-        %done: Bool = sge(%lo, %hi)
+        %done: Bool = %lo.sge(%hi)
         branch %done ? not_found() : check(%lo, %hi)
 ```
 

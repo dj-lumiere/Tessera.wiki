@@ -18,14 +18,6 @@ A concise overview of Disl's core syntax.
 
 > `trap` is not a keyword — it is a `@noreturn` routine in the prelude.
 
-### Operators (9)
-
-| Category   | Operators           |
-|------------|---------------------|
-| Arithmetic | `+`, `-`, `*`       |
-| Bitwise    | `&`, `\|`, `^`, `~` |
-| Comparison | `==`, `!=`          |
-
 ### Sigils (3)
 
 | Sigil | Meaning   |
@@ -41,7 +33,7 @@ A concise overview of Disl's core syntax.
 ```disl
 routine add(%a: I32, %b: I32) -> I32
     block entry():
-        %result: I32 = %a + %b
+        %result: I32 = %a.add(%b)
         return(%result)
 ```
 
@@ -97,12 +89,12 @@ routine count_to(%n: I64) -> Void
         jump loop(0)
 
     block loop(%i: I64):
-        %done: Bool = sge(%i, %n)
+        %done: Bool = %i.sge(%n)
         branch %done ? finish() : body(%i)
 
     block body(%i: I64):
         ; ... use %i here
-        %next: I64 = %i + 1
+        %next: I64 = %i.add(1)
         jump loop(%next)
 
     block finish():
@@ -123,8 +115,8 @@ branch %is_done ? return(0) : continue(%i)
 
 ```disl
 select:
-    %x == 0 -> handle_zero()
-    slt(%x, 0) -> handle_neg()
+    %x.eq(0) -> handle_zero()
+    %x.slt(0) -> handle_neg()
     _ -> handle_pos()
 ```
 
@@ -141,7 +133,8 @@ switch %op:
 ### Value Select (ternary)
 
 ```disl
-%abs: I32 = slt(%x, 0) ? neg(%x) : %x
+%is_neg: Bool = %x.slt(0)
+%abs: I32 = %is_neg ? neg(%x) : %x
 ```
 
 ---
@@ -150,12 +143,12 @@ switch %op:
 
 ```disl
 ; free routine
-%result: I32 = add(%a, %b)
+%result: I32 = compute(%a, %b)
 
 ; generic routine
-%sorted: Bool = slt<I32>(%a, %b)
+%r: I64 = identity<I64>(%x)
 
-; method call sugar
+; method call
 %len: I64 = #list.length()
 #list.push(%val, #alloc)
 

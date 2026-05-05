@@ -102,7 +102,8 @@ Routine does not throw exceptions (LLVM `nounwind` attribute).
 @nounwind
 routine safe_add(%a: I32, %b: I32) -> I32
     block entry():
-        return(%a + %b)
+        %r: I32 = %a.add(%b)
+        return(%r)
 ```
 
 ### `@pure`
@@ -131,7 +132,8 @@ Inlining hint.
 @inline
 routine min(%a: I32, %b: I32) -> I32
     block entry():
-        return(slt(%a, %b) ? %a : %b)
+        %lt: Bool = %a.slt(%b)
+        return(%lt ? %a : %b)
 ```
 
 ---
@@ -161,20 +163,20 @@ routine c_malloc(%size: I64) -> Ptr<Void>
 LLVM IR code template — substituted with generic arguments.
 
 ```disl
-@[external("llvm"), template("{result} = sext {T1} {x} to {T2}")]
+@[external("llvm"), template("{result} = sext {T1} {%x} to {T2}")]
 routine sext<T1, T2>(%x: T1) -> T2
 
-@[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {x})")]
-routine popcount<T>(%x: T) -> T
+@[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {%val})")]
+routine popcount<T>(%val: T) -> T
 ```
 
 **Template variables:**
 
-| Variable              | Meaning                 |
-|-----------------------|-------------------------|
-| `{result}`            | output value name       |
-| `{T}`, `{T1}`, `{T2}` | generic type parameters |
-| `{x}`, `{a}`, `{b}`   | argument names (as-is)  |
+| Variable                  | Meaning                      |
+|---------------------------|------------------------------|
+| `{result}`                | output value name            |
+| `{T}`, `{T1}`, `{T2}`    | generic type parameters      |
+| `{%x}`, `{%a}`, `{%b}`   | argument names with sigils   |
 
 ### `@export`
 
@@ -184,7 +186,8 @@ Adds a plain symbol alias so C can call the routine.
 @[export("my_api_function")]
 routine my_api_function(%x: I32) -> I32
     block entry():
-        return(%x * 2)
+        %r: I32 = %x.mul(2)
+        return(%r)
 ```
 
 Generated LLVM IR:
@@ -248,7 +251,7 @@ routine i64_to_csize(%n: I64) -> CSize
 @[external("c"), callconv("c"), symbol("printf"), variadic, nounwind]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
-@[external("llvm"), template("{result} = sext {T1} {x} to {T2}"), pure, inline]
+@[external("llvm"), template("{result} = sext {T1} {%x} to {T2}"), pure, inline]
 routine sext<T1, T2>(%x: T1) -> T2
 ```
 

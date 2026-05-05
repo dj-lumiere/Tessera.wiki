@@ -22,7 +22,7 @@ block name(%param: Type, ...):
 ```disl
 routine example(%n: I32) -> I32
     block entry():           ; always starts with entry
-        %doubled: I32 = %n * 2
+        %doubled: I32 = %n.mul(2)
         return(%doubled)
 ```
 
@@ -99,8 +99,8 @@ select:
 ```disl
 select:
     is_digit(%c) -> read_num()
-    %c == '+' -> handle_plus()
-    %c == '-' -> handle_minus()
+    %c.eq('+') -> handle_plus()
+    %c.eq('-') -> handle_minus()
     _ -> default()
 ```
 
@@ -176,8 +176,8 @@ block dead_code():
 
 ; inline (common usage)
 select:
-    %tag == 1 -> handle_a()
-    %tag == 2 -> handle_b()
+    %tag.eq(1) -> handle_a()
+    %tag.eq(2) -> handle_b()
     _ -> unreachable
 
 branch %known_true ? continue() : unreachable
@@ -196,7 +196,7 @@ block abort_block():
     trap()
 
 ; inline (common usage)
-%bounds_ok: Bool = ult(%i, %len)
+%bounds_ok: Bool = %i.ult(%len)
 branch %bounds_ok ? continue() : trap()
 
 select:
@@ -216,9 +216,14 @@ Value selection, not block branching — generates branchless code.
 ```
 
 ```disl
-%abs: I32 = slt(%x, 0) ? neg(%x) : %x
-%max: I32 = sgt(%a, %b) ? %a : %b
-%sign: I32 = slt(%x, 0) ? -1 : 1
+%neg: Bool = %x.slt(0)
+%abs: I32 = %neg ? neg(%x) : %x
+
+%gt: Bool = %a.sgt(%b)
+%max: I32 = %gt ? %a : %b
+
+%neg2: Bool = %x.slt(0)
+%sign: I32 = %neg2 ? -1 : 1
 ```
 
 - **Both expressions are evaluated** (not short-circuit)
@@ -240,12 +245,12 @@ routine sum(%n: I64) -> I64
         jump loop(0, 0)
 
     block loop(%i: I64, %acc: I64):
-        %done: Bool = sge(%i, %n)
+        %done: Bool = %i.sge(%n)
         branch %done ? finish(%acc) : body(%i, %acc)
 
     block body(%i: I64, %acc: I64):
-        %new_acc: I64 = %acc + %i
-        %next_i: I64 = %i + 1
+        %new_acc: I64 = %acc.add(%i)
+        %next_i: I64 = %i.add(1)
         jump loop(%next_i, %new_acc)
 
     block finish(%result: I64):
@@ -259,13 +264,13 @@ block entry():
     jump loop(0)
 
 block loop(%i: I64):
-    %done: Bool = sge(%i, %len)
+    %done: Bool = %i.sge(%len)
     branch %done ? exit() : process(%i)
 
 block process(%i: I64):
     %elem: I32 := #arr[%i]
     ; ... process
-    %next: I64 = %i + 1
+    %next: I64 = %i.add(1)
     jump loop(%next)
 
 block exit():
@@ -281,13 +286,15 @@ block exit():
 jump loop(0)
 
 block loop(%i: I64):
-    %done: Bool = sge(%i, %n)
+    %done: Bool = %i.sge(%n)
     branch %done ? exit() : update(%i)
 
 block update(%i: I64):
     %cur: I64 := #total
-    #total = %cur + %i
-    jump loop(%i + 1)
+    %new_total: I64 = %cur.add(%i)
+    #total = %new_total
+    %next_i: I64 = %i.add(1)
+    jump loop(%next_i)
 ```
 
 ---
@@ -296,23 +303,23 @@ block update(%i: I64):
 
 ```disl
 block outer_loop(%i: I64):
-    %i_done: Bool = sge(%i, %rows)
+    %i_done: Bool = %i.sge(%rows)
     branch %i_done ? outer_exit() : inner_start(%i)
 
 block inner_start(%i: I64):
     jump inner_loop(%i, 0)
 
 block inner_loop(%i: I64, %j: I64):
-    %j_done: Bool = sge(%j, %cols)
+    %j_done: Bool = %j.sge(%cols)
     branch %j_done ? next_row(%i) : inner_body(%i, %j)
 
 block inner_body(%i: I64, %j: I64):
     ; ... process
-    %next_j: I64 = %j + 1
+    %next_j: I64 = %j.add(1)
     jump inner_loop(%i, %next_j)
 
 block next_row(%i: I64):
-    %next_i: I64 = %i + 1
+    %next_i: I64 = %i.add(1)
     jump outer_loop(%next_i)
 ```
 

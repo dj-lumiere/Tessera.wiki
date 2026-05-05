@@ -131,12 +131,12 @@ null         ; typed null literal
 
 ```disl
 ; address equality — are these the same allocation?
-%same: Bool = #a == #b
+%same: Bool = #a.ptr_eq(#b)
 
 ; value equality — do they point to equal content? (explicit load required)
 %va: T := #a
 %vb: T := #b
-%eq: Bool = %va.equals(%vb)
+%eq: Bool = %va.eq(%vb)
 ```
 
 This distinction matters for aliasing detection, using pointers as hash map keys by identity, and any case where you need to ask "same object?" vs "same value?". Silently delegating `Ptr<T>` equality to T would make those cases impossible to express.
@@ -341,7 +341,7 @@ routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Vo
 
 ```disl
 const NODE_KEYS: I64 = 7
-const NODE_CHILDREN: I64 = NODE_KEYS + 1
+const NODE_CHILDREN: I64 = NODE_KEYS.add(1)
 const BUF_SIZE: I64 = 1024
 const ALIGN: I64 = max(alignof<I64>(), alignof<F64>())
 ```

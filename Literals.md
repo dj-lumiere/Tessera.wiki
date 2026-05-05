@@ -109,7 +109,7 @@ null    ; typed null (Ptr<T> inferred from context)
 ```disl
 const PI: F64 = 3.14159265358979
 const MAX_SIZE: I64 = 1024
-const NODE_CHILDREN: I64 = NODE_KEYS + 1
+const NODE_CHILDREN: I64 = NODE_KEYS.add(1)
 const ALIGN: I64 = max(alignof<I64>(), alignof<F64>())
 ```
 

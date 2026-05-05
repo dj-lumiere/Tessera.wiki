@@ -10,21 +10,21 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
         jump loop(0, %length)
 
     block loop(%lo: I64, %hi: I64):
-        %done: Bool = sge(%lo, %hi)
+        %done: Bool = %lo.sge(%hi)
         branch %done ? not_found() : check(%lo, %hi)
 
     block check(%lo: I64, %hi: I64):
-        %diff: I64 = %hi - %lo
-        %half: I64 = sdiv(%diff, 2)
-        %mid: I64 = %lo + %half
+        %diff: I64 = %hi.sub(%lo)
+        %half: I64 = %diff.sdiv(2)
+        %mid: I64 = %lo.add(%half)
         %v: I32 := #arr[%mid]
         select:
-            %v == %target -> found(%mid)
-            slt(%v, %target) -> loop_higher(%mid, %hi)
+            %v.eq(%target) -> found(%mid)
+            %v.slt(%target) -> loop_higher(%mid, %hi)
             _ -> loop(%lo, %mid)
 
     block loop_higher(%mid: I64, %hi: I64):
-        %new_lo: I64 = %mid + 1
+        %new_lo: I64 = %mid.add(1)
         jump loop(%new_lo, %hi)
 
     block found(%i: I64):
@@ -47,16 +47,18 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
 ```disl
 routine caesar_shift(%c: I8, %shift: I32) -> I8
     block entry():
-        %is_upper_lo: Bool = sge(%c, 'A')
-        %is_upper_hi: Bool = sle(%c, 'Z')
-        %is_upper: Bool = %is_upper_lo & %is_upper_hi
+        %is_upper_lo: Bool = %c.sge('A')
+        %is_upper_hi: Bool = %c.sle('Z')
+        %is_upper: Bool = %is_upper_lo.bitand(%is_upper_hi)
         branch %is_upper ? shift_it() : keep_it()
 
     block shift_it():
-        %offset: I32 = sext<I8, I32>(%c - 'A')
-        %shifted: I32 = srem(%offset + %shift, 26)
-        %new_offset: I8 = trunc<I32, I8>(%shifted)
-        %new_c: I8 = bitcast<I8, I8>(%new_offset) + 'A'
+        %c_a: I8 = %c.sub('A')
+        %offset: I32 = %c_a.sext<I32>()
+        %sum: I32 = %offset.add(%shift)
+        %shifted: I32 = %sum.srem(26)
+        %new_offset: I8 = %shifted.trunc<I8>()
+        %new_c: I8 = %new_offset.add('A')
         return(%new_c)
 
     block keep_it():
@@ -67,14 +69,14 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
         jump loop(0)
 
     block loop(%i: I64):
-        %done: Bool = sge(%i, %length)
+        %done: Bool = %i.sge(%length)
         branch %done ? finish() : process(%i)
 
     block process(%i: I64):
         %c: I8 := #text[%i]
         %new_c: I8 = caesar_shift(%c, %shift)
         #out[%i] = %new_c
-        %next: I64 = %i + 1
+        %next: I64 = %i.add(1)
         jump loop(%next)
 
     block finish():
@@ -84,8 +86,8 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
 
 **Key patterns:**
 
-- I8 arithmetic: `%c - 'A'` → I8 result
-- Explicit type conversions: `sext`, `trunc`, `bitcast`
+- I8 arithmetic: `%c.sub('A')` → I8 result
+- Explicit type conversions: `sext`, `trunc`
 - Array traversal loop
 
 ---
@@ -106,7 +108,10 @@ struct StatePriority
 
 routine StatePriority.higher_priority(%a: State, %b: State) -> Bool
     block entry():
-        return(slt(%a.dist, %b.dist))
+        %ad: I32 = %a.dist
+        %bd: I32 = %b.dist
+        %r: Bool = %ad.slt(%bd)
+        return(%r)
 
 routine dijkstra(
     #graph: Ptr<List<List<Edge>>>,
@@ -120,12 +125,13 @@ routine dijkstra(
         jump init_loop(0)
 
     block init_loop(%i: I64):
-        %done: Bool = sge(%i, %n)
+        %done: Bool = %i.sge(%n)
         branch %done ? init_done() : init_set(%i)
 
     block init_set(%i: I64):
         #dist_out[%i] = 0x7fffffff   ; INF
-        jump init_loop(%i + 1)
+        %next_i: I64 = %i.add(1)
+        jump init_loop(%next_i)
 
     block init_done():
         #dist_out[%src] = 0
@@ -140,22 +146,27 @@ routine dijkstra(
     block process_top():
         %state: State = #pq.pop()
         %cur_dist: I32 := #dist_out[%state.node]
-        ; skip stale entries
-        branch sgt(%state.dist, %cur_dist) ? pq_loop() : relax(%state)
+        %sd: I32 = %state.dist
+        %stale: Bool = %sd.sgt(%cur_dist)
+        branch %stale ? pq_loop() : relax(%state)
 
     block relax(%state: State):
         %edges: List<Edge> = #graph.get(%state.node)
         jump edge_loop(%state, 0)
 
     block edge_loop(%state: State, %i: I64):
-        %done: Bool = sge(%i, %edges.length())
+        %edge_count: I64 = %edges.length()
+        %done: Bool = %i.sge(%edge_count)
         branch %done ? pq_loop() : process_edge(%state, %i)
 
     block process_edge(%state: State, %i: I64):
         %edge: Edge = %edges.get(%i)
-        %new_dist: I32 = %state.dist + %edge.weight
+        %sd: I32 = %state.dist
+        %ew: I32 = %edge.weight
+        %new_dist: I32 = %sd.add(%ew)
         %old_dist: I32 := #dist_out[%edge.to]
-        branch slt(%new_dist, %old_dist) ? update(%state, %i, %edge, %new_dist) : next_edge(%state, %i)
+        %better: Bool = %new_dist.slt(%old_dist)
+        branch %better ? update(%state, %i, %edge, %new_dist) : next_edge(%state, %i)
 
     block update(%state: State, %i: I64, %edge: Edge, %new_dist: I32):
         #dist_out[%edge.to] = %new_dist
@@ -163,7 +174,8 @@ routine dijkstra(
         jump next_edge(%state, %i)
 
     block next_edge(%state: State, %i: I64):
-        jump edge_loop(%state, %i + 1)
+        %next_i: I64 = %i.add(1)
+        jump edge_loop(%state, %next_i)
 
     block done():
         #pq.free(#alloc)
@@ -173,7 +185,7 @@ routine dijkstra(
 **Key patterns:**
 
 - PriorityQueue with custom `Priority` Ops
-- Stale entry skip: `branch sgt(...) ? pq_loop() : ...`
+- Stale entry skip: compare dist before relaxing
 - Nested loops: outer (PQ), inner (edge traversal)
 
 ---
@@ -186,15 +198,19 @@ struct SumOps
 
 routine SumOps.combine(%l: I64, %r: I64) -> I64
     block entry():
-        return(%l + %r)
+        %sum: I64 = %l.add(%r)
+        return(%sum)
 
 routine SumOps.apply(%val: I64, %lazy: I64, %len: I64) -> I64
     block entry():
-        return(%val + %lazy * %len)
+        %product: I64 = %lazy.mul(%len)
+        %result: I64 = %val.add(%product)
+        return(%result)
 
 routine SumOps.compose(%newer: I64, %older: I64) -> I64
     block entry():
-        return(%newer + %older)
+        %sum: I64 = %newer.add(%older)
+        return(%sum)
 
 routine SumOps.identity_value() -> I64
     block entry():
@@ -206,7 +222,8 @@ routine SumOps.identity_lazy() -> I64
 
 routine SumOps.is_identity_lazy(%lazy: I64) -> Bool
     block entry():
-        return(%lazy == 0)
+        %r: Bool = %lazy.eq(0)
+        return(%r)
 ```
 
 The segment tree core is implemented generically with a `LazySegmentOps<T, L, Ops>` concept.
@@ -257,12 +274,14 @@ routine create_data(#alloc: Ptr<Allocator>) -> Ptr<I32>
         jump fill(0)
 
     block fill(%i: I64):
-        %done: Bool = sge(%i, 100)
+        %done: Bool = %i.sge(100)
         branch %done ? return_ptr() : set_val(%i)
 
     block set_val(%i: I64):
-        #p[%i] = trunc<I64, I32>(%i)
-        jump fill(%i + 1)
+        %v: I32 = %i.trunc<I32>()
+        #p[%i] = %v
+        %next: I64 = %i.add(1)
+        jump fill(%next)
 
     block return_ptr():
         return(#p)
@@ -300,7 +319,8 @@ routine main() -> I32
         c_printf("Hello, %lld!\n", 42)
 
         #f: Ptr<Void> = c_fopen("data.txt", "r")
-        branch #f == null ? open_failed() : opened(#f)
+        %f_null: Bool = #f.is_null()
+        branch %f_null ? open_failed() : opened(#f)
 
     block open_failed():
         c_printf("Failed to open\n", 0)
@@ -341,12 +361,13 @@ block exit():
 jump loop(0)
 
 block loop(%i: I64):
-    %done: Bool = sge(%i, %n)
+    %done: Bool = %i.sge(%n)
     branch %done ? exit() : body(%i)
 
 block body(%i: I64):
     ; use %i
-    jump loop(%i + 1)
+    %next: I64 = %i.add(1)
+    jump loop(%next)
 
 block exit():
     return()
@@ -381,5 +402,6 @@ block break_out(%i: I64):
 
 block continue_loop(%i: I64):
     ; next iteration
-    jump loop(%i + 1)
+    %next: I64 = %i.add(1)
+    jump loop(%next)
 ```

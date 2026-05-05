@@ -196,7 +196,7 @@ Disl is SSA-based, so there are no mutable variables. Mutable state is handled w
 ; read and write within a block
 block update():
     %cur: I64 := #counter
-    %next: I64 = %cur + 1
+    %next: I64 = %cur.add(1)
     #counter = %next
     jump ...
 ```
@@ -209,8 +209,8 @@ Loop "variables" are passed as block parameters — see [Control Flow](Control-F
 
 Disl does not guarantee memory safety at the compiler level. User responsibilities:
 
-- Bounds check: verify directly with `ult(%i, %len)`
-- Null check: verify directly with `%p == null`
+- Bounds check: verify directly with `%i.ult(%len)`
+- Null check: verify directly with `#p.is_null()`
 - Lifetimes: call `free` explicitly after `alloc`
 
 This is intentional design — part of cost visibility.
