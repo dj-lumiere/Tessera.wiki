@@ -82,19 +82,37 @@ List<I32>.push(#list, 42, #alloc)
 
 ### Method Call Sugar
 
-```disl
-; #obj.method(args) → Type.method(#obj, args)
-List<I32>.push(#list, 42, #alloc)
-; equivalent:
-#list.push(42, #alloc)
+Both pointer and value receivers support method call syntax. The type is resolved from the receiver's known SSA type — no overloading, purely type-directed lookup.
 
-; %obj.method(args) → Type.method(%obj, args)
-%len: I64 = %list.length()
+```disl
+; pointer receiver: #obj.method(args) → Type.method(#obj, args)
+#list.push(42, #alloc)          ; List<I32>.push(#list, 42, #alloc)
+
+; value receiver: %obj.method(args) → Type.method(%obj, args)
+%lt: Bool = %a.slt(%b)          ; I32.slt(%a, %b)
+%h: I64 = %v.xxh64_hash_i64(0) ; xxh64_hash_i64(%v, 0)
 ```
 
-- Type inferred from `#obj` or `%obj`
-- Compile-time resolution (static dispatch)
-- Simply a shorthand — identical semantics
+The benefit is left-to-right readability — subject, then verb, then arguments — which matches natural reading order better than the free-routine form:
+
+```disl
+%lt: Bool = %self.slt(%other)        ; reads: self is-less-than other
+%lt: Bool = slt<I32>(%self, %other)  ; reads: less-than of self and other
+```
+
+**Chaining is not possible.** SSA requires every intermediate result to be named, so consecutive method calls must be written as separate assignments:
+
+```disl
+; not valid — intermediate has no SSA name
+%v: I64 = %wide.trunc<I32>().zext<I64>()
+
+; correct
+%narrow: I32 = %wide.trunc<I32>()
+%v: I64 = %narrow.zext<I64>()
+```
+
+- Compile-time resolution — static dispatch, no vtable
+- Identical semantics to the explicit namespace form
 
 ---
 
