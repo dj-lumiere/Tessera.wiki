@@ -12,60 +12,60 @@ A Concept is a **compile-time contract** — it defines the set of routines a ty
 - Checked at compile time, zero runtime overhead
 
 ```disl
-concept Name<T, Ops>
-    routine Ops.required_method(...) -> ...
+concept Name<T>
+    routine T.required_method(...) -> ...
 ```
 
 ---
 
 ## Defined Concepts
 
-### `Equal<T, Ops>`
+### `Equal<T>`
 
 Equality comparison.
 
 ```disl
-concept Equal<T, Ops>
-    routine Ops.equal(%a: T, %b: T) -> Bool
+concept Equal<T>
+    routine T.equals(%a: T, %b: T) -> Bool
 ```
 
-### `Compare<T, Ops>`
+### `Compare<T>`
 
 Three-way comparison — used by BTreeMap, BTreeSet, BTreeList.
 
 ```disl
-concept Compare<T, Ops>
-    routine Ops.compare(%a: T, %b: T) -> I32
+concept Compare<T>
+    routine T.compare(%a: T, %b: T) -> I32
     ; return: negative = a < b, 0 = a == b, positive = a > b
 ```
 
-### `Hash<T, Ops>`
+### `Hash<T>`
 
 Hash value computation.
 
 ```disl
-concept Hash<T, Ops>
-    routine Ops.hash(%val: T) -> I64
+concept Hash<T>
+    routine T.hash(%value: T) -> I64
 ```
 
-### `HashEqual<T, Ops>`
+### `HashEqual<T>`
 
 Hash + equality — used by HashMap, HashSet.
 
 ```disl
-concept HashEqual<T, Ops>
-    routine Ops.hash(%val: T) -> I64
-    routine Ops.equal(%a: T, %b: T) -> Bool
+concept HashEqual<T>
+    require Equal<T>
+    require Hash<T>
 ```
 
-### `Priority<T, Ops>`
+### `Priority<T>`
 
 Priority comparison — used by PriorityQueue.
 
 ```disl
-concept Priority<T, Ops>
-    routine Ops.higher_priority(%a: T, %b: T) -> Bool
-    ; true = a has higher priority than b
+concept Priority<T>
+    routine T.less(%a: T, %b: T) -> Bool
+    ; true = a should be closer to the top than b
 ```
 
 ### `Iterator<T, Iter>`
@@ -74,45 +74,50 @@ Traversal — all collection iterators satisfy this.
 
 ```disl
 concept Iterator<T, Iter>
-    routine Iter.next(#iter: Ptr<Iter>) -> Option<T>
+    routine Iter.next(#self: Ptr<Iter>) -> Option<T>
 ```
 
 ---
 
-## Ops Type Implementation Examples
+## Concept Implementation Examples
 
-### Integer Comparison (I32Cmp)
+### Integer Comparison
 
 ```disl
-struct I32Cmp
-
-routine I32Cmp.compare(%a: I32, %b: I32) -> I32
+routine I32.compare(%a: I32, %b: I32) -> I32
     block entry():
         %lt: Bool = slt(%a, %b)
         %gt: Bool = sgt(%a, %b)
-        %result: I32 = %lt ? -1 : (%gt ? 1 : 0)
-        return(%result)
+        select:
+            %lt -> return(-1)
+            %gt -> return(1)
+            _ -> return(0)
 
-; Compare<I32, I32Cmp> satisfied automatically
+; Compare<I32> satisfied automatically
 ```
 
-### Integer Hash (I32Hash)
+### Integer Hash
 
 ```disl
-struct I32Hash
-
-routine I32Hash.hash(%val: I32) -> I64
+routine I32.hash(%value: I32) -> I64
     block entry():
-        %wide: I64 = sext<I32, I64>(%val)
-        %mixed: I64 = %wide ^ lshr(%wide, 33)
+        %wide: I64 = sext<I32, I64>(%value)
+        %shifted: I64 = lshr(%wide, 33)
+        %mixed: I64 = %wide ^ %shifted
         return(%mixed)
 
-routine I32Hash.equal(%a: I32, %b: I32) -> Bool
+routine I32.equals(%a: I32, %b: I32) -> Bool
     block entry():
         return(%a == %b)
 
-; HashEqual<I32, I32Hash> satisfied automatically
+; HashEqual<I32> satisfied automatically
 ```
+
+---
+
+## Notes
+
+`select` is for multi-way dispatch on already-computed values. All conditions must be named bools — inline expressions are not allowed. `select` does not short-circuit; if lazy evaluation is needed, use nested `branch` blocks instead.
 
 ---
 
@@ -120,12 +125,12 @@ routine I32Hash.equal(%a: I32, %b: I32) -> Bool
 
 ```disl
 ; generic algorithm with concept constraint
-routine binary_search<T, Ops>(
+routine binary_search<T>(
     #arr: Ptr<T>,
     %len: I64,
     %target: T
 ) -> I64
-    require Compare<T, Ops>
+require Compare<T>
     block entry():
         jump loop(0, %len)
 
@@ -136,17 +141,13 @@ routine binary_search<T, Ops>(
     block check(%lo: I64, %hi: I64):
         %mid: I64 = %lo + sdiv(%hi - %lo, 2)
         %v: T := #arr[%mid]
-        %cmp: I32 = Ops.compare(%v, %target)
+        %cmp: I32 = T.compare(%v, %target)
+        %found: Bool = %cmp == 0
+        %less: Bool = slt(%cmp, 0)
         select:
-            %cmp == 0 -> found(%mid)
-            slt(%cmp, 0) -> go_right(%mid, %hi)
-            _ -> loop(%lo, %mid)
-
-    block go_right(%mid: I64, %hi: I64):
-        jump loop(%mid + 1, %hi)
-
-    block found(%i: I64):
-        return(%i)
+            %found -> return(%mid)
+            %less -> loop(%mid + 1, %hi)
+            _ -> not_found()
 
     block not_found():
         return(-1)
@@ -156,11 +157,11 @@ routine binary_search<T, Ops>(
 
 ## Required Concepts per Collection
 
-| Collection              | Required Concept    |
-|-------------------------|---------------------|
-| `HashMap<K, V, Ops>`    | `HashEqual<K, Ops>` |
-| `HashSet<K, Ops>`       | `HashEqual<K, Ops>` |
-| `BTreeMap<K, V, Ops>`   | `Compare<K, Ops>`   |
-| `BTreeSet<K, Ops>`      | `Compare<K, Ops>`   |
-| `BTreeList<T>`          | none (index-based)  |
-| `PriorityQueue<T, Ops>` | `Priority<T, Ops>`  |
+| Collection         | Required Concept   |
+|--------------------|--------------------|
+| `HashMap<K, V>`    | `HashEqual<K>`     |
+| `HashSet<K>`       | `HashEqual<K>`     |
+| `BTreeMap<K, V>`   | `Compare<K>`       |
+| `BTreeSet<K>`      | `Compare<K>`       |
+| `BTreeList<T>`     | none (index-based) |
+| `PriorityQueue<T>` | `Priority<T>`      |

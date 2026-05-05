@@ -20,11 +20,11 @@ struct Option<T>
 %none: Option<I32> = Option<I32>.none()
 
 ; predicates
-%is_some: Bool = %opt.is_some()
-%is_none: Bool = %opt.is_none()
+%is_some: Bool = #opt.is_some()
+%is_none: Bool = #opt.is_none()
 
 ; value extraction (verify Some first)
-%val: I32 = %opt.unwrap()
+%val: I32 = #opt.unwrap()
 ```
 
 ---
@@ -111,10 +111,10 @@ Double-ended queue — O(1) insert/remove at both ends.
 
 Open-addressing hash map (linear probing), struct-of-arrays layout.
 
-- Requires `HashEqual<K, Ops>` concept
+- Requires `HashEqual<K>` concept
 
 ```disl
-%map: HashMap<I32, I64, I32Ops> = HashMap<I32, I64, I32Ops>.new(#alloc)
+%map: HashMap<I32, I64> = HashMap<I32, I64>.new(#alloc)
 
 ; insert/lookup/remove
 #map.insert(%key, %val, #alloc)
@@ -133,8 +133,10 @@ Open-addressing hash map (linear probing), struct-of-arrays layout.
 
 Open-addressing hash set — backed by HashMap.
 
+- Requires `HashEqual<K>` concept
+
 ```disl
-%set: HashSet<I32, I32Ops> = HashSet<I32, I32Ops>.new(#alloc)
+%set: HashSet<I32> = HashSet<I32>.new(#alloc)
 
 #set.insert(%key, #alloc)
 %has: Bool = #set.contains(%key)
@@ -149,10 +151,10 @@ Open-addressing hash set — backed by HashMap.
 
 Sorted map — B-tree (NODE_KEYS=7). Supports order statistics.
 
-- Requires `Compare<K, Ops>` concept
+- Requires `Compare<K>` concept
 
 ```disl
-%map: BTreeMap<I32, I64, I32Cmp> = BTreeMap<I32, I64, I32Cmp>.new(#alloc)
+%map: BTreeMap<I32, I64> = BTreeMap<I32, I64>.new(#alloc)
 
 #map.insert(%key, %val, #alloc)
 %opt: Option<I64> = #map.get(%key)
@@ -174,8 +176,10 @@ Sorted map — B-tree (NODE_KEYS=7). Supports order statistics.
 
 Sorted set — backed by BTreeMap.
 
+- Requires `Compare<K>` concept
+
 ```disl
-%set: BTreeSet<I32, I32Cmp> = BTreeSet<I32, I32Cmp>.new(#alloc)
+%set: BTreeSet<I32> = BTreeSet<I32>.new(#alloc)
 
 #set.insert(%key, #alloc)
 %has: Bool = #set.contains(%key)
@@ -204,12 +208,12 @@ B-tree-based list — optimized for indexed access.
 
 ## PriorityQueue\<T>
 
-Min-heap priority queue — comparator customizable.
+Min-heap priority queue.
 
-- Requires `Priority<T, Ops>` concept
+- Requires `Priority<T>` concept
 
 ```disl
-%pq: PriorityQueue<I32, I32Priority> = PriorityQueue<I32, I32Priority>.new(#alloc)
+%pq: PriorityQueue<I32> = PriorityQueue<I32>.new(#alloc)
 
 #pq.push(%val, #alloc)
 %min: I32 = #pq.peek()
@@ -227,7 +231,7 @@ All collections provide an iterator satisfying `Iterator<T, Iter>`.
 
 ```disl
 concept Iterator<T, Iter>
-    routine Iter.next(#iter: Ptr<Iter>) -> Option<T>
+    routine Iter.next(#self: Ptr<Iter>) -> Option<T>
 ```
 
 ```disl
@@ -237,15 +241,15 @@ jump iter_loop()
 
 block iter_loop():
     %opt: Option<I32> = #iter.next()
-    branch %opt.is_none() ? iter_done() : iter_body()
+    %done: Bool = #opt.is_none()
+    branch %done ? iter_done() : iter_body()
 
 block iter_body():
-    %val: I32 = %opt.unwrap()
+    %val: I32 = #opt.unwrap()
     ; ... process
     jump iter_loop()
 
 block iter_done():
-    ; done
     return()
 ```
 
