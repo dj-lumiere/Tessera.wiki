@@ -10,10 +10,12 @@ Source (.disl)
 Tokens
     ↓ Parser
 AST
+    ↓ Target Resolution (@target filtering, C ABI alias resolution)
+Target-Resolved AST
     ↓ Semantic Analysis (type checking, generic instantiation)
 Typed AST
     ↓ Code Generation
-LLVM IR
+LLVM IR (fully target-specific)
     ↓ LLVM
 Machine Code
 ```
@@ -58,6 +60,7 @@ Key syntax:
 - Generic instantiation (monomorphization)
 - Concept satisfaction checking (`require` clauses)
 - Symbol resolution (namespace)
+- **Target resolution** (`@target` predicate filtering, C ABI alias resolution)
 - `const` expression compile-time evaluation
 
 **Estimated effort:** 1–2 weeks
@@ -111,6 +114,92 @@ object file symbol:     _D.List<I32>.push
 - No demangling tool needed — profiler/debugger output is immediately readable
 - Simple compiler implementation (trivial mangling function)
 - ELF/Mach-O/COFF all support arbitrary byte-sequence symbols
+
+---
+
+## Target Resolution
+
+Target-conditional code (`@target` annotations, `CSize`/`CLong`/`CWChar` aliases) is resolved entirely in the frontend. The IR emitted for any single build is fully target-specific — no conditional branches, no abstract widths, no runtime dispatch.
+
+### Build Target
+
+The compiler accepts a target via CLI:
+
+```
+disl --target=x86_64-unknown-linux-gnu source.disl
+disl --target=i686-pc-windows-msvc   source.disl
+```
+
+The triple is parsed into a target-context object queried throughout semantic analysis:
+
+```
+target_context {
+    triple:  "x86_64-unknown-linux-gnu",
+    arch:    "x86_64",
+    os:      "linux",
+    size:    64,             ; pointer / size_t width in bits
+    endian:  "little",
+}
+```
+
+### `@target` Predicate Filtering
+
+For each name with one or more `@target`-annotated definitions:
+
+1. Evaluate every predicate against the target context.
+2. Drop non-matching definitions before type-checking proceeds.
+3. Error if zero match — `no definition of <name> for target <triple>; candidates: [size:64], [size:32]`.
+4. Error if more than one match — `ambiguous definition of <name>; matched: [size:64], [arch:"x86_64"]`.
+
+Dropped definitions must still **parse** cleanly (so syntax errors surface during dev), but they need not type-check for the current target.
+
+### C ABI Alias Resolution
+
+`CChar`, `CShort`, `CInt`, `CLong`, `CLongLong`, `CSize`, `CWChar` are resolved to fixed-width primitives during semantic analysis using a lookup table keyed by `(arch, os)`:
+
+| Alias       | Linux x86_64 | Windows x86_64 | Linux i386 |
+|-------------|--------------|----------------|------------|
+| `CChar`     | `I8`         | `I8`           | `I8`       |
+| `CShort`    | `I16`        | `I16`          | `I16`      |
+| `CInt`      | `I32`        | `I32`          | `I32`      |
+| `CLong`     | `I64`        | `I32`          | `I32`      |
+| `CLongLong` | `I64`        | `I64`          | `I64`      |
+| `CSize`     | `I64`        | `I64`          | `I32`      |
+| `CWChar`    | `I32`        | `I16`          | `I32`      |
+
+After resolution the typed AST contains only fixed-width primitives — `CSize` does not appear in IR or in any post-resolution analysis.
+
+### Operation Restrictions on C Aliases
+
+C aliases are boundary markers. The semantic analyzer rejects:
+
+- Arithmetic, comparison, bitwise operations on alias-typed values.
+- Implicit conversion to or from any other type.
+- Use as struct field types outside FFI structs (structs declared with `@external` or used in `extern` signatures).
+
+Permitted:
+
+- Use in `extern` declarations and FFI struct fields.
+- Explicit conversion via `bitcast` / `sext` / `zext` / `trunc` to a fixed-width primitive.
+
+This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business logic operates on fixed-width types only.
+
+### Pipeline Position
+
+```
+Parser → AST
+    ↓
+Target Resolution
+    - apply CLI target → context
+    - filter @target overloads
+    - resolve C ABI aliases to fixed-width
+    ↓
+Semantic Analysis (type check, monomorphize, ...)
+    ↓
+Code Generation
+```
+
+Target resolution runs **before** type checking so that subsequent passes see only the surviving definitions and only fixed-width types.
 
 ---
 

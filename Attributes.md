@@ -196,6 +196,52 @@ define I32 @"_D.my_api_function"(I32 %x) { ... }
 
 ---
 
+## Target Selection
+
+### `@target`
+
+Selects a routine, struct, or declaration for inclusion only when the build target matches the predicate. Non-matching definitions are dropped before IR emission — the IR contains exactly one resolved version per overload set.
+
+```disl
+@target(size: 64)
+@target(size: 32)
+@target(os: "windows")
+@target(os: "linux")
+@target(arch: "x86_64")
+@target(arch: "aarch64")
+```
+
+**Predicate keys:**
+
+| Key    | Values                                              |
+|--------|-----------------------------------------------------|
+| `size` | `32`, `64` — pointer / `CSize` width in bits        |
+| `os`   | `"linux"`, `"windows"`, `"macos"`, etc.             |
+| `arch` | `"x86_64"`, `"aarch64"`, `"i386"`, etc.             |
+
+Multiple definitions of the same routine may coexist if each is annotated with a `@target` predicate; the frontend picks exactly one based on the build target. Attempting to call into a target that has no matching definition is a compile error.
+
+```disl
+; Pick the right LLVM op per target.  CSize is I64 on 64-bit (no-op bitcast)
+; and I32 on 32-bit (truncation).
+
+@target(size: 64)
+routine i64_to_csize(%n: I64) -> CSize
+    block entry:
+        %r: CSize = bitcast<I64, CSize>(%n)
+        return(%r)
+
+@target(size: 32)
+routine i64_to_csize(%n: I64) -> CSize
+    block entry:
+        %r: CSize = trunc<I64, CSize>(%n)
+        return(%r)
+```
+
+`@target` is the **only** mechanism for target-conditional code. C ABI aliases (`CSize`, `CLong`, etc.) are resolved by the frontend and do not require `@target` at their use sites — only routines whose IR-level operations differ between targets need annotation.
+
+---
+
 ## Combining Attributes
 
 ```disl
@@ -215,3 +261,4 @@ routine sext<T1, T2>(%x: T1) -> T2
 | ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned` |
 | Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`    |
 | External | `@external`, `@symbol`, `@template`, `@export`               |
+| Target   | `@target`                                                    |

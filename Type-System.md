@@ -6,12 +6,12 @@
 
 ### Integers (signed only)
 
-| Type    | Size     | Description                        |
-|---------|----------|------------------------------------|
-| `I8`    | 1 byte   | 8-bit integer                      |
-| `I16`   | 2 bytes  | 16-bit integer                     |
-| `I32`   | 4 bytes  | 32-bit integer                     |
-| `I64`   | 8 bytes  | 64-bit integer                     |
+| Type  | Size    | Description    |
+|-------|---------|----------------|
+| `I8`  | 1 byte  | 8-bit integer  |
+| `I16` | 2 bytes | 16-bit integer |
+| `I32` | 4 bytes | 32-bit integer |
+| `I64` | 8 bytes | 64-bit integer |
 
 > **No type-level signedness:** unsigned types like `u8`, `u32` are not provided.
 > Integers are just bit patterns — signedness is determined by the operation (LLVM IR model).
@@ -34,13 +34,63 @@
 
 ---
 
+## C ABI Aliases
+
+Frontend-only aliases for declaring `extern` C signatures. Resolved to a fixed-width primitive **before IR emission**
+based on the target (arch, OS) pair — the serialized IR contains only the resolved `IN`, never the alias name.
+
+| Alias       | Resolves to    | Resolution rule                                |
+|-------------|----------------|------------------------------------------------|
+| `CChar`     | `I8`           | Always 8-bit. Signedness is platform-defined.  |
+| `CShort`    | `I16`          | Universal on real targets.                     |
+| `CInt`      | `I32`          | Universal on modern targets.                   |
+| `CLong`     | `I32` or `I64` | Windows = `I32`, Unix = `I64` (LLP64 vs LP64). |
+| `CLongLong` | `I64`          | C99 mandate: always 64-bit.                    |
+| `CSize`     | `I32` or `I64` | 32-bit target = `I32`, 64-bit target = `I64`.  |
+| `CWChar`    | `I16` or `I32` | Windows = `I16`, Unix = `I32`.                 |
+
+> **Why no `IAddr` / `intptr_t`?**
+> A "pointer-sized integer" has no deterministic width even on a single target — x86-64 uses 48-bit canonical addresses
+> in 64-bit storage; AArch64 with TBI ignores bits 63:56; PAC consumes upper bits for signatures. Any type defined as "
+> minimum size to hold a pointer" is ambiguous by construction, and every operation defined over it inherits that
+> ambiguity. Cross the pointer/integer boundary explicitly with `ptrtoint` / `inttoptr` to a concrete `I32` or `I64`.
+
+### Operation Restrictions
+
+C aliases are **boundary markers**, not value types. They support exactly:
+
+1. Use in `extern` declarations — parameter and return types.
+2. Use as field types in FFI structs that mirror C layouts.
+3. Explicit conversion to or from a fixed-width primitive via prelude conversion intrinsics (`bitcast`, `sext`, `zext`, `trunc`).
+
+Rejected on C aliases:
+
+- Arithmetic, comparison, and bitwise operations.
+- Implicit conversion to or from any other type.
+- Use as struct fields outside FFI structs.
+
+Allowing arithmetic on `CLong` would make `CLong + CLong`'s result width target-dependent — the same source would
+type-check differently on Windows and Unix. Forcing every use through an explicit conversion contains the
+target-dependent width to a single visible operation; business logic stays in fixed-width types where the IR remains
+honest.
+
+```disl
+extern c_strlen(#s: Ptr<CChar>) -> CSize
+
+%raw: CSize = c_strlen(#my_str)
+%len: I64 = bitcast<CSize, I64>(%raw)        ; explicit boundary conversion
+; ... work in I64 from here ...
+```
+
+---
+
 ## Sigils
 
 The type determines the sigil.
 
-| Sigil | Applies to                  | Example                      |
-|-------|-----------------------------|------------------------------|
-| `%`   | non-pointer SSA value       | `%x: I32 = 42`               |
+| Sigil | Applies to                       | Example                      |
+|-------|----------------------------------|------------------------------|
+| `%`   | non-pointer SSA value            | `%x: I32 = 42`               |
 | `#`   | pointer (`Ptr<T>` / `Ptr<Void>`) | `#p: Ptr<I32> = alloca<I32>` |
 
 `Ptr<T>` variables **must** use `#`. Using `%` with a pointer type is a compile error.
