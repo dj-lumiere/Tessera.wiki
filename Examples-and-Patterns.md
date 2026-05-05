@@ -226,7 +226,7 @@ routine SumOps.is_identity_lazy(%lazy: I64) -> Bool
         return(%r)
 ```
 
-The segment tree core is implemented generically with a `LazySegmentOps<T, L, Ops>` concept.
+The segment tree core is implemented generically with a `LazySegmentOps<T, L>` concept.
 
 ---
 

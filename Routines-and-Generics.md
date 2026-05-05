@@ -199,13 +199,13 @@ routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
 Compile-time contracts — not a runtime interface, no vtable.
 
 ```disl
-concept Equal<T, Ops>
+concept Equal<T>
     routine Ops.equal(%a: T, %b: T) -> Bool
 
-concept Compare<T, Ops>
+concept Compare<T>
     routine Ops.compare(%a: T, %b: T) -> I32
 
-concept Hash<T, Ops>
+concept Hash<T>
     routine Ops.hash(%val: T) -> I64
 
 concept Iterator<T, Iter>
@@ -215,9 +215,8 @@ concept Iterator<T, Iter>
 ### Concept Usage
 
 ```disl
-; Ops must satisfy Compare<T, Ops>
-routine sort<T, Ops>(#arr: Ptr<T>, %len: I64) -> Void
-    require Compare<T, Ops>
+routine sort<T>(#arr: Ptr<T>, %len: I64) -> Void
+    require Compare<T>
     block entry():
         ; ... uses Ops.compare
 ```
