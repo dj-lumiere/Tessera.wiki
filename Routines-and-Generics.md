@@ -27,18 +27,17 @@ require T: typename
 
 ### Type-Associated Routine (namespace)
 
+Type-associated routines live under a type's namespace. Whether the first parameter is `self` determines the calling style:
+
+| First parameter       | Kind             | Called as                  |
+|-----------------------|------------------|----------------------------|
+| `%self: T`            | member routine   | `%val.method(args)`        |
+| `#self: Ptr<T>`       | member routine   | `#ptr.method(args)`        |
+| *(none / no self)*    | typewise routine | `Type.method(args)`        |
+
+**Member routines** dispatch off a receiver — the compiler resolves the type from the sigil and routes the call:
+
 ```disl
-struct List<T>
-    data: Ptr<T>
-    length: I64
-    capacity: I64
-    alloc: Ptr<Allocator>
-
-; namespace: List<T>.new
-routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
-    block entry():
-        ; ...
-
 routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
     block entry():
         ; ...
@@ -46,12 +45,39 @@ routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Vo
 routine List<T>.length(%self: List<T>) -> I64
     block entry():
         return(%self.length)
+
+; called via receiver
+#list.push(42, #alloc)     ; #self dispatch
+%len: I64 = %list.length() ; %self dispatch
+```
+
+**Typewise routines** have no receiver — they are factory or identity operations that belong to the type but do not operate on an instance. Called with an explicit type namespace:
+
+```disl
+routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
+    block entry():
+        ; ...
+
+routine I64.identity() -> I64
+    block entry():
+        return(0)
+
+; called via type namespace
+%list: List<I32> = List<I32>.new(#alloc)
+%zero: I64 = I64.identity()
+```
+
+In generic code, the type parameter itself is used as the namespace:
+
+```disl
+%id: T = T.identity()   ; resolves to the concrete type at monomorphization
 ```
 
 **Rules:**
 
 - `Type<T>.method` namespace
-- First argument `#self: Ptr<T>` or `%self: T` enables method call sugar
+- `self` in the first parameter position (either `%self: T` or `#self: Ptr<T>`) enables method call sugar
+- No `self` → typewise routine, always called as `Type.method(...)`
 - Static dispatch (compile-time resolution)
 - No inheritance, no encapsulation, no virtual dispatch
 - Generic parameters inherited from the type — no `require` needed
@@ -72,17 +98,19 @@ routine List<T>.length(%self: List<T>) -> I64
 %r: I64 = identity(%x)
 ```
 
-### Type-Associated (explicit namespace)
+### Typewise (explicit namespace)
+
+Typewise routines (no `self`) are always called with the explicit type namespace:
 
 ```disl
-%list: List<I32> = List<I32>.new(#alloc)
-List<I32>.push(#list, 42, #alloc)
-%len: I64 = List<I32>.length(%list)
+%list: List<I32> = List<I32>.new(#alloc)   ; typewise — no receiver
+%zero: I64 = I64.identity()                ; typewise — no receiver
+%id: T = T.identity()                      ; typewise in generic context
 ```
 
-### Method Call Sugar
+### Member (method call sugar)
 
-Both pointer and value receivers support method call syntax. The type is resolved from the receiver's known SSA type — no overloading, purely type-directed lookup.
+Member routines (have `self`) support method call syntax. The type is resolved from the receiver's known SSA type — no overloading, purely type-directed lookup:
 
 ```disl
 ; pointer receiver: #obj.method(args) → Type.method(#obj, args)
@@ -90,7 +118,7 @@ Both pointer and value receivers support method call syntax. The type is resolve
 
 ; value receiver: %obj.method(args) → Type.method(%obj, args)
 %lt: Bool = %a.slt(%b)          ; I32.slt(%a, %b)
-%h: I64 = %v.xxh64_hash_i64(0) ; xxh64_hash_i64(%v, 0)
+%len: I64 = %list.length()      ; List<I32>.length(%list)
 ```
 
 The benefit is left-to-right readability — subject, then verb, then arguments — which matches natural reading order better than the free-routine form:

@@ -194,36 +194,37 @@ routine dijkstra(
 
 ```disl
 ; Range sum + range add
-struct SumOps
+; T = I64 (aggregate value), L = I64 (additive lazy tag)
+; Both roles satisfied by adding the required routines to I64.
 
-routine SumOps.combine(%l: I64, %r: I64) -> I64
+routine I64.combine(%self: I64, %right: I64) -> I64
     block entry():
-        %sum: I64 = %l.add(%r)
+        %sum: I64 = %self.add(%right)
         return(%sum)
 
-routine SumOps.apply(%val: I64, %lazy: I64, %len: I64) -> I64
+routine I64.apply(%self: I64, %lazy: I64, %len: I64) -> I64
     block entry():
         %product: I64 = %lazy.mul(%len)
-        %result: I64 = %val.add(%product)
+        %result: I64 = %self.add(%product)
         return(%result)
 
-routine SumOps.compose(%newer: I64, %older: I64) -> I64
+; T.identity() and L.identity() both resolve to I64.identity() when T = L = I64.
+routine I64.identity() -> I64
     block entry():
-        %sum: I64 = %newer.add(%older)
+        return(0)
+
+routine I64.compose(%self: I64, %older: I64) -> I64
+    block entry():
+        %sum: I64 = %self.add(%older)
         return(%sum)
 
-routine SumOps.identity_value() -> I64
+routine I64.is_identity_lazy(%self: I64) -> Bool
     block entry():
-        return(0)
-
-routine SumOps.identity_lazy() -> I64
-    block entry():
-        return(0)
-
-routine SumOps.is_identity_lazy(%lazy: I64) -> Bool
-    block entry():
-        %r: Bool = %lazy.eq(0)
+        %r: Bool = %self.eq(0)
         return(%r)
+
+; usage
+%tree: LazySegmentTree<I64, I64> = LazySegmentTree<I64, I64>.new(%n, #alloc)
 ```
 
 The segment tree core is implemented generically with a `LazySegmentOps<T, L>` concept.
