@@ -136,7 +136,7 @@ null         ; typed null literal
 ; value equality — do they point to equal content? (explicit load required)
 %va: T := #a
 %vb: T := #b
-%eq: Bool = T.equals(%va, %vb)
+%eq: Bool = %va.equals(%vb)
 ```
 
 This distinction matters for aliasing detection, using pointers as hash map keys by identity, and any case where you need to ask "same object?" vs "same value?". Silently delegating `Ptr<T>` equality to T would make those cases impossible to express.
