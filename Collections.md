@@ -242,15 +242,12 @@ jump iter_loop()
 block iter_loop():
     %opt: Option<I32> = #iter.next()
     %done: Bool = #opt.is_none()
-    branch %done ? iter_done() : iter_body()
+    branch %done ? return() : iter_body()
 
 block iter_body():
     %val: I32 = #opt.unwrap()
     ; ... process
     jump iter_loop()
-
-block iter_done():
-    return()
 ```
 
 ---

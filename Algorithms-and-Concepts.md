@@ -136,7 +136,7 @@ require Compare<T>
 
     block loop(%lo: I64, %hi: I64):
         %done: Bool = sge(%lo, %hi)
-        branch %done ? not_found() : check(%lo, %hi)
+        branch %done ? return(-1) : check(%lo, %hi)
 
     block check(%lo: I64, %hi: I64):
         %mid: I64 = %lo + sdiv(%hi - %lo, 2)
@@ -147,10 +147,7 @@ require Compare<T>
         select:
             %found -> return(%mid)
             %less -> loop(%mid + 1, %hi)
-            _ -> not_found()
-
-    block not_found():
-        return(-1)
+            _ -> return(-1)
 ```
 
 ---
