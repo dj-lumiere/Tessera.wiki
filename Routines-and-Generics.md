@@ -82,6 +82,33 @@ In generic code, the type parameter itself is used as the namespace:
 - No inheritance, no encapsulation, no virtual dispatch
 - Generic parameters inherited from the type — no `require` needed
 
+### `Self` type alias
+
+Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all its parameters filled in. It is purely a shorthand — it desugars to the concrete type at compile time.
+
+```disl
+; without Self — verbose with generics
+routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
+    block entry():
+        %list: List<T> = List<T> { data: null, length: 0, ... }
+        return(%list)
+
+; with Self — cleaner
+routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+    block entry():
+        %list: Self = Self { data: null, length: 0, ... }
+        return(%list)
+```
+
+`Self` is valid in:
+- The return type
+- Parameter types (e.g. `#self: Ptr<Self>`)
+- Value bindings and struct literals in the body
+
+```disl
+routine List<T>.push(#self: Ptr<Self>, %val: T) -> Void
+```
+
 ---
 
 ## Routine Calls

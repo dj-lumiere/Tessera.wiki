@@ -304,6 +304,21 @@ routine Container<T>.get(%self: Container<T>) -> T
 - `<T1, T2>` — type parameters
 - Monomorphization (compile-time instantiation, zero runtime cost)
 
+### `Self`
+
+Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all parameters filled in. Desugars to the concrete type — zero cost.
+
+```disl
+routine List<T>.push(#self: Ptr<Self>, %val: T) -> Void
+
+routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+    block entry():
+        %list: Self = Self { data: null, length: 0, capacity: 0, alloc: #alloc }
+        return(%list)
+```
+
+Valid in return types, parameter types, and value bindings in the body.
+
 ---
 
 ## `require` (Generic Parameter Declaration)
