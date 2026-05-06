@@ -4,22 +4,48 @@
 
 ## Why are there no unsigned types (`u8`, `u32`, etc.)?
 
-Disl follows the LLVM IR model — integers are **bit patterns**, and signedness is determined by the operation.
+Disl follows the LLVM IR model — integers are **bit patterns**, and signedness is an operation-level property, not a
+type-level property.
 
 ```disl
-; same bit pattern, different semantics
-%signed_cmp: Bool = slt(%a, %b)    ; signed comparison
-%unsigned_cmp: Bool = ult(%a, %b)  ; unsigned comparison
+; same bits, different operation semantics
+%a: I32 = 0xFFFFFFFF
+%signed:   Bool = %a.slt(0)    ; true  — signed:   -1 < 0
+%unsigned: Bool = %a.ult(0)    ; false — unsigned: 4294967295 < 0
 ```
 
-C's unsigned types carry the meaning of "modular arithmetic integers," which is the source of many bugs (the `size_t`
-comparison pitfall, etc.). Disl eliminates type-level signedness and makes operation-level signedness explicit instead.
+**The C unsigned problem.** In C, `unsigned` carries two conflicting meanings:
+
+1. *Bit interpretation* — treat the bits as a non-negative value
+2. *Modular arithmetic* — wrapping on overflow is defined behavior
+
+These are different things conflated into one type. `size_t` is unsigned not because array sizes are modular, but
+because C needed a "can't be negative" signal — and that conflation is the source of countless bugs: mixing `int` and
+`size_t` in comparisons silently coerces the signed value to unsigned, turning `-1` into `SIZE_MAX`.
+
+**Disl's answer.** There is no type-level signedness. Every integer is just bits. Signedness is declared at the
+operation site:
+
+| Operation     | Meaning                        |
+|---------------|--------------------------------|
+| `%a.slt(%b)`  | signed less-than               |
+| `%a.ult(%b)`  | unsigned less-than (same bits) |
+| `%a.sdiv(%b)` | signed division                |
+| `%a.udiv(%b)` | unsigned division (same bits)  |
+
+This makes the intent visible at every use site without any implicit coercion between types. A value that happens to be
+non-negative is still an `I64` — you just use `ult`/`udiv` when unsigned semantics are needed.
+
+**CSize and friends.** C ABI aliases like `CSize` exist for FFI boundaries — they represent the C type at the ABI level.
+Once inside Disl, they are immediately converted to a fixed-width type (`I64` on 64-bit targets) and all operations use
+explicit signedness from that point on.
 
 ---
 
 ## Why are there no `for` or `while` loops?
 
-To preserve SSA discipline and keep control flow explicit. Block parameter loops directly express phi nodes, and state passing is always visible.
+To preserve SSA discipline and keep control flow explicit. Block parameter loops directly express phi nodes, and state
+passing is always visible.
 
 ```disl
 ; equivalent to for (i = 0; i < n; i++)
@@ -30,7 +56,8 @@ block loop(%i: I64):
     branch %done ? exit() : body(%i)
 ```
 
-`for`/`while` hide control flow and weaken Disl's identity as an IR-style language. Block parameters feel unfamiliar at first
+`for`/`while` hide control flow and weaken Disl's identity as an IR-style language. Block parameters feel unfamiliar at
+first
 but become natural within a few days, and the state flow is always visible.
 
 ---

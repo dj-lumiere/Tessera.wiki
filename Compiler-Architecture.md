@@ -155,17 +155,13 @@ Dropped definitions must still **parse** cleanly (so syntax errors surface durin
 
 ### C ABI Alias Resolution
 
-`CChar`, `CShort`, `CInt`, `CLong`, `CLongLong`, `CSize`, `CWChar` are resolved to fixed-width primitives during semantic analysis using a lookup table keyed by `(arch, os)`:
+`CLong`, `CSize`, `CWChar` are resolved to fixed-width primitives during semantic analysis using a lookup table keyed by `(arch, os)`:
 
-| Alias       | Linux x86_64 | Windows x86_64 | Linux i386 |
-|-------------|--------------|----------------|------------|
-| `CChar`     | `I8`         | `I8`           | `I8`       |
-| `CShort`    | `I16`        | `I16`          | `I16`      |
-| `CInt`      | `I32`        | `I32`          | `I32`      |
-| `CLong`     | `I64`        | `I32`          | `I32`      |
-| `CLongLong` | `I64`        | `I64`          | `I64`      |
-| `CSize`     | `I64`        | `I64`          | `I32`      |
-| `CWChar`    | `I32`        | `I16`          | `I32`      |
+| Alias    | Linux x86_64 | Windows x86_64 | Linux i386 |
+|----------|--------------|----------------|------------|
+| `CLong`  | `I64`        | `I32`          | `I32`      |
+| `CSize`  | `I64`        | `I64`          | `I32`      |
+| `CWChar` | `I32`        | `I16`          | `I32`      |
 
 After resolution the typed AST contains only fixed-width primitives — `CSize` does not appear in IR or in any post-resolution analysis.
 

@@ -39,15 +39,14 @@
 Frontend-only aliases for declaring `extern` C signatures. Resolved to a fixed-width primitive **before IR emission**
 based on the target (arch, OS) pair — the serialized IR contains only the resolved `IN`, never the alias name.
 
-| Alias       | Resolves to    | Resolution rule                                |
-|-------------|----------------|------------------------------------------------|
-| `CChar`     | `I8`           | Always 8-bit. Signedness is platform-defined.  |
-| `CShort`    | `I16`          | Universal on real targets.                     |
-| `CInt`      | `I32`          | Universal on modern targets.                   |
-| `CLong`     | `I32` or `I64` | Windows = `I32`, Unix = `I64` (LLP64 vs LP64). |
-| `CLongLong` | `I64`          | C99 mandate: always 64-bit.                    |
-| `CSize`     | `I32` or `I64` | 32-bit target = `I32`, 64-bit target = `I64`.  |
-| `CWChar`    | `I16` or `I32` | Windows = `I16`, Unix = `I32`.                 |
+> **Implementation status:** Resolution is a compiler concern and is deferred. All three require target-triple awareness
+> and will be implemented when the compiler backend is built.
+
+| Alias    | Resolves to    | Resolution rule                                |
+|----------|----------------|------------------------------------------------|
+| `CLong`  | `I32` or `I64` | Windows = `I32`, Unix = `I64` (LLP64 vs LP64). |
+| `CSize`  | `I32` or `I64` | 32-bit target = `I32`, 64-bit target = `I64`.  |
+| `CWChar` | `I16` or `I32` | Windows = `I16`, Unix = `I32`.                 |
 
 > **Why no `IAddr` / `intptr_t`?**
 > A "pointer-sized integer" has no deterministic width even on a single target — x86-64 uses 48-bit canonical addresses
@@ -61,7 +60,8 @@ C aliases are **boundary markers**, not value types. They support exactly:
 
 1. Use in `extern` declarations — parameter and return types.
 2. Use as field types in FFI structs that mirror C layouts.
-3. Explicit conversion to or from a fixed-width primitive via prelude conversion intrinsics (`bitcast`, `sext`, `zext`, `trunc`).
+3. Explicit conversion to or from a fixed-width primitive via prelude conversion intrinsics (`bitcast`, `sext`, `zext`,
+   `trunc`).
 
 Rejected on C aliases:
 
@@ -75,7 +75,7 @@ target-dependent width to a single visible operation; business logic stays in fi
 honest.
 
 ```disl
-extern c_strlen(#s: Ptr<CChar>) -> CSize
+extern c_strlen(#s: Ptr<I8>) -> CSize
 
 %raw: CSize = c_strlen(#my_str)
 %len: I64 = bitcast<CSize, I64>(%raw)        ; explicit boundary conversion
@@ -120,14 +120,17 @@ null         ; typed null literal
 
 ### `Ptr<T>` and T's API
 
-**Method dispatch** through a pointer works — calling a method on `#p: Ptr<T>` dispatches to T's routine with the pointer as receiver:
+**Method dispatch** through a pointer works — calling a method on `#p: Ptr<T>` dispatches to T's routine with the
+pointer as receiver:
 
 ```disl
 #list: Ptr<List<I32>> = ...
 %len: I64 = #list.length()   ; calls List<I32>.length(#list)
 ```
 
-**Concept conformance does not carry over.** `Ptr<T>` does not automatically conform to `Equal<Ptr<T>>`, `Hash<Ptr<T>>`, or any other concept that T satisfies. Pointer equality is always **address equality** — two pointers are equal when they point to the same location, not when their referents are equal values.
+**Concept conformance does not carry over.** `Ptr<T>` does not automatically conform to `Equal<Ptr<T>>`, `Hash<Ptr<T>>`,
+or any other concept that T satisfies. Pointer equality is always **address equality** — two pointers are equal when
+they point to the same location, not when their referents are equal values.
 
 ```disl
 ; address equality — are these the same allocation?
@@ -139,7 +142,9 @@ null         ; typed null literal
 %eq: Bool = %va.eq(%vb)
 ```
 
-This distinction matters for aliasing detection, using pointers as hash map keys by identity, and any case where you need to ask "same object?" vs "same value?". Silently delegating `Ptr<T>` equality to T would make those cases impossible to express.
+This distinction matters for aliasing detection, using pointers as hash map keys by identity, and any case where you
+need to ask "same object?" vs "same value?". Silently delegating `Ptr<T>` equality to T would make those cases
+impossible to express.
 
 ---
 
@@ -306,7 +311,8 @@ routine Container<T>.get(%self: Container<T>) -> T
 
 ### `Self`
 
-Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all parameters filled in. Desugars to the concrete type — zero cost.
+Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all parameters filled in.
+Desugars to the concrete type — zero cost.
 
 ```disl
 routine List<T>.push(#self: Ptr<Self>, %val: T) -> Void
