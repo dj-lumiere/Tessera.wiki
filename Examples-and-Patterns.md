@@ -406,3 +406,37 @@ block continue_loop(%i: I64):
     %next: I64 = %i.add(1)
     jump loop(%next)
 ```
+
+---
+
+## Antipatterns
+
+### Wrapper block for a single return
+
+Jumping to a block whose only statement is `return` is noise — use the inline terminator directly.
+
+```disl
+; antipattern
+branch %done ? finish(%result) : continue(%i)
+
+block finish(%v: T):
+    return(%v)
+
+; correct
+branch %done ? return(%result) : continue(%i)
+```
+
+The same applies to unconditional jumps:
+
+```disl
+; antipattern
+jump done(%result)
+
+block done(%v: T):
+    return(%v)
+
+; correct
+return(%result)
+```
+
+`return` is an inline terminator — it can appear anywhere a block call can. A single-statement return block adds indirection without adding meaning.

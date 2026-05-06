@@ -230,13 +230,13 @@ Multiple definitions of the same routine may coexist if each is annotated with a
 
 @target(size: 64)
 routine i64_to_csize(%n: I64) -> CSize
-    block entry:
+    block entry():
         %r: CSize = bitcast<I64, CSize>(%n)
         return(%r)
 
 @target(size: 32)
 routine i64_to_csize(%n: I64) -> CSize
-    block entry:
+    block entry():
         %r: CSize = trunc<I64, CSize>(%n)
         return(%r)
 ```

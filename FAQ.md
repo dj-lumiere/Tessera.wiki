@@ -19,7 +19,7 @@ comparison pitfall, etc.). Disl eliminates type-level signedness and makes opera
 
 ## Why are there no `for` or `while` loops?
 
-To preserve SSA and IR values. Block parameter loops directly express phi nodes, and state passing is explicit.
+To preserve SSA discipline and keep control flow explicit. Block parameter loops directly express phi nodes, and state passing is always visible.
 
 ```disl
 ; equivalent to for (i = 0; i < n; i++)
@@ -30,7 +30,7 @@ block loop(%i: I64):
     branch %done ? exit() : body(%i)
 ```
 
-`for`/`while` hide control flow and weaken Disl's identity (IR sensibility). Block parameters feel unfamiliar at first
+`for`/`while` hide control flow and weaken Disl's identity as an IR-style language. Block parameters feel unfamiliar at first
 but become natural within a few days, and the state flow is always visible.
 
 ---
@@ -165,4 +165,4 @@ This approach thoroughly validates the language before investing in compiler imp
 - **Single-threaded** — multithreading in v0.5+
 - **Manual error handling** — errors via return values, no exceptions
 
-These constraints are intentional trade-offs — choices to keep v0.1 scope realistic while preserving IR values.
+These constraints are intentional trade-offs — choices to keep v0.1 scope realistic while preserving IR discipline.

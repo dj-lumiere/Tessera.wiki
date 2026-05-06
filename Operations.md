@@ -161,18 +161,35 @@ trap()   ; intentional crash — noreturn, lowered to llvm.trap
 
 ---
 
-## SSA Requirement
+## Chaining
 
-Every intermediate value must be named. One operation per line.
+Pure value (`%`) operations may be chained when the intermediate has no meaningful name and the line stays readable (~100 chars).
 
 ```disl
-; ERROR — chained operations
+; chaining allowed — type is I32 throughout, intermediate is anonymous
 %result: I32 = %a.add(%b).mul(%c)
 
-; CORRECT
+; explicit form — use when the intermediate has a name worth keeping
 %sum:    I32 = %a.add(%b)
 %result: I32 = %sum.mul(%c)
 ```
+
+Loads (`:=`) and stores should not appear in a chain — each memory access must be a named statement.
+
+### Argument Inlining
+
+A single operation may also be inlined directly as an argument when the intermediate is a mechanical rename with no meaning of its own:
+
+```disl
+; before
+%i_m1: I64 = %i.sub(1)
+jump shift_children(%i_m1, #left, #right, %mid)
+
+; inlined
+jump shift_children(%i.sub(1), #left, #right, %mid)
+```
+
+The same constraints apply: pure `%` operations only, no loads, and the result should be obvious at the call site. Deeper nesting (an operation inside an operation as argument) should stay explicit.
 
 ---
 

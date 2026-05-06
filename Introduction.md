@@ -2,11 +2,12 @@
 
 ## What is Disl?
 
-**Disl** *(Dalmurii's IR Style Language)* is a human-readable, human-writable IR — a systems programming language
-where you write IR directly, with a small amount of modern-language sugar.
+**Disl** *(Dalmurii's IR Style Language)* is an IR-style systems programming language — a systems language that
+adopts IR discipline as its foundation: SSA values, explicit block-based control flow, explicit memory, and full
+cost visibility.
 
 LLVM IR is machine-targeted and hostile to write by hand; Rust has rich abstractions. Disl sits between them —
-**keeping all IR values while remaining readable and writable by humans**.
+**systems-level control with the structural clarity of an IR**.
 
 ---
 
@@ -20,17 +21,17 @@ LLVM IR ──── Disl ──── C ──── Rust
 
 - **Similar territory to C, but more explicit** — control flow is explicit (block parameters, explicit jumps)
 - **More approachable than LLVM IR** — type system, generics, sugar
-- **Unique position:** "an IR you can actually read and write"
+- **Unique position:** IR discipline as a language design foundation, not as a compilation target
 
 ---
 
-## IR Values
+## IR Discipline
 
-The core of Disl is preserving **IR values**.
+The core of Disl is **IR discipline** — the set of properties that make IRs structurally clear, applied as a language design foundation.
 
-**IR values = SSA + explicit control flow + explicit memory + cost visibility**
+**IR discipline = SSA + explicit control flow + explicit memory + cost visibility**
 
-### Features that preserve IR values
+### Features that uphold IR discipline
 
 | Feature                              | Description                      |
 |--------------------------------------|----------------------------------|
@@ -40,7 +41,7 @@ The core of Disl is preserving **IR values**.
 | **All routine calls visible**        | Cost is explicit                 |
 | **Sigil** (`%`, `#`)                 | Visual classification            |
 
-### Features that don't break IR values (zero compile-time / runtime cost)
+### Features that don't break IR discipline (zero compile-time / runtime cost)
 
 | Feature                 | Description                |
 |-------------------------|----------------------------|
@@ -50,7 +51,7 @@ The core of Disl is preserving **IR values**.
 | **Inline terminator**   | Avoids block boilerplate   |
 | **Array literal sugar** | Initialization convenience |
 
-### Features that break IR values (rejected by Disl)
+### Features that break IR discipline (rejected by Disl)
 
 | Feature                | Reason for rejection         |
 |------------------------|------------------------------|
@@ -91,6 +92,30 @@ The core of Disl is preserving **IR values**.
 3. **Cost visibility** — all routine calls, allocations, and dispatches are explicit
 4. **Single-threaded v0.1** — multithreading in v0.5+
 5. **Minimal compiler core** — operations defined in stdlib prelude
+
+---
+
+## Core Properties
+
+Six properties define what Disl is at a design level:
+
+**1. Machine visibility + compile-time abstraction are separate layers**
+All runtime operations are visible in the source — no hidden dispatch, no hidden allocation, no hidden control flow. Compile-time abstractions (generics, concepts, monomorphization) are used freely, but they are erased before runtime. The two layers are strictly separated: if it exists at runtime, you see it; if it doesn't, it costs nothing.
+
+**2. Visual sigil system**
+`%`/`#`/`:=`/`=` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; `:=` is a load; `=` is a store or binding. Reading any line of Disl tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
+
+**3. Block parameters + explicit terminators**
+Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes — values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `select`, `switch`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.
+
+**4. Modern hardware assumptions**
+8-bit `char`, two's complement integers, IEEE 754 floats, power-of-two integer widths. Disl does not carry C90's undefined-behavior baggage around signedness, overflow, or representation. The hardware model is fixed and modern.
+
+**5. Strict at boundaries, free inside**
+FFI alias arithmetic is prohibited — the C ABI is supported but not allowed to leak into the language model. Inside a Disl program, the rules are clean and consistent. At the boundary with C, explicit FFI attributes mark the crossing point.
+
+**6. 2026 modernity**
+Generics, concepts, methods, attributes — all included, because omitting them in 2026 would be a step backward. The constraint is that they must disappear at compile time: no vtables, no runtime type information, no hidden overhead. Modern ergonomics, IR-discipline cost model.
 
 ---
 

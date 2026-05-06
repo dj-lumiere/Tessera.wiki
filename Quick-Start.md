@@ -137,6 +137,33 @@ switch %op:
 %abs: I32 = %is_neg ? neg(%x) : %x
 ```
 
+### Method Chaining
+
+Pure `%` value operations may be chained when the intermediate has no meaningful name:
+
+```disl
+; chained — type is I64 throughout
+%is_right: Bool = %node.bitand(1).ne(0)
+%right_child: I64 = %node.shl(1).bitor(1)
+
+; explicit — use when the intermediate name adds meaning
+%sum: I64 = %a.add(%b)
+%result: I64 = %sum.mul(%c)
+```
+
+Loads (`:=`) and stores may not appear in a chain — each memory access must be a named statement.
+
+A single operation may also be inlined as an argument when the intermediate is a mechanical rename:
+
+```disl
+; before
+%i_m1: I64 = %i.sub(1)
+jump shift_children(%i_m1, #left, #right, %mid)
+
+; inlined argument
+jump shift_children(%i.sub(1), #left, #right, %mid)
+```
+
 ---
 
 ## Routine Calls
