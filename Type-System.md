@@ -212,8 +212,8 @@ require T: typename
 ### Struct Literals
 
 ```disl
-%p: Vector3D = Vector3D { x = 1.0, y = 2.0, z = 3.0 }
-%pair: Pair<I32, Bool> = Pair<I32, Bool> { first = 42, second = true }
+%p: Vector3D = Vector3D { x: 1.0, y: 2.0, z: 3.0 }
+%pair: Pair<I32, Bool> = Pair<I32, Bool> { first: 42, second: true }
 ```
 
 ### Field Access
@@ -237,10 +237,10 @@ C-style enum — distinct type (free conversion to/from integer is rejected).
 
 ```disl
 enum TokenKind: I32
-    EOF = 0
-    NUMBER = 1
-    PLUS = 2
-    MINUS = 3
+    EOF:    0
+    NUMBER: 1
+    PLUS:   2
+    MINUS:  3
 ```
 
 Default underlying type is `I32`, can be specified explicitly:

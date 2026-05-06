@@ -166,7 +166,7 @@ struct Point
     y: F32
 
 ; construction
-%p: Point = Point { x = 1.0, y = 2.0 }
+%p: Point = Point { x: 1.0, y: 2.0 }
 
 ; field access
 %px: F32 = %p.x
@@ -181,9 +181,9 @@ struct Point
 
 ```disl
 enum TokenKind: I32
-    EOF = 0
-    NUMBER = 1
-    PLUS = 2
+    EOF:    0
+    NUMBER: 1
+    PLUS:   2
 
 ; usage
 %kind: TokenKind = TokenKind.NUMBER
@@ -231,7 +231,7 @@ require T: typename
 ; type-associated routine — inherits parameters from Pair<A, B>, no require needed
 routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
     block entry():
-        %p: Pair<A, B> = Pair<A, B> { first = %a, second = %b }
+        %p: Pair<A, B> = Pair<A, B> { first: %a, second: %b }
         return(%p)
 ```
 

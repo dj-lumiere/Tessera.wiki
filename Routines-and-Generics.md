@@ -216,7 +216,7 @@ struct Pair<A, B>
 ; type-associated routine — inherits A, B from Pair<A, B>, no require needed
 routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
     block entry():
-        %p: Pair<A, B> = Pair<A, B> { first = %a, second = %b }
+        %p: Pair<A, B> = Pair<A, B> { first: %a, second: %b }
         return(%p)
 ```
 
@@ -371,6 +371,6 @@ routine Animal.speak(#self: Ptr<Animal>) -> Void
 
 routine make_dog() -> Animal
     block entry():
-        %dog: Animal = Animal { speak_fn = dog_speak, state = null }
+        %dog: Animal = Animal { speak_fn: dog_speak, state: null }
         return(%dog)
 ```

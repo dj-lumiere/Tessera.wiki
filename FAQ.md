@@ -138,9 +138,9 @@ struct ParseResult
 routine parse_int(#s: Ptr<I8>, %len: I64) -> ParseResult
     block entry():
         ; success
-        return(ParseResult { ok = true, value = %n, error = 0 })
+        return(ParseResult { ok: true, value: %n, error: 0 })
         ; failure
-        return(ParseResult { ok = false, value = 0, error = -1 })
+        return(ParseResult { ok: false, value: 0, error: -1 })
 ```
 
 ---

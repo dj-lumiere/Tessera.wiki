@@ -86,8 +86,62 @@ Used as the argument to `alloca<Array<...>>`:
 ## Struct
 
 ```disl
-Vector3D { x = 1.0, y = 2.0, z = 3.0 }
-Pair<I32, Bool> { first = 42, second = true }
+Vector3D { x: 1.0, y: 2.0, z: 3.0 }
+Pair<I32, Bool> { first: 42, second: true }
+```
+
+---
+
+## Enum
+
+Enum variants with explicit values use `:`, matching struct literal syntax.
+
+```disl
+enum TokenKind: I32
+    EOF:    0
+    NUMBER: 1
+    PLUS:   2
+    MINUS:  3
+
+enum Color: I8
+    Red
+    Green
+    Blue
+```
+
+Variants without `:` auto-increment from 0 (or from the previous value + 1).
+
+---
+
+## Inline Literal Arguments
+
+Integer and boolean literals may appear directly as operation arguments when
+the type can be inferred from the other operand. At least one operand must be
+a typed SSA value.
+
+```disl
+; ok — %cmp: I32 resolves 0 to I32
+%equal: Bool = %cmp.eq(0)
+
+; ok — %len: I64 resolves 1 to I64
+%next: I64 = %len.add(1)
+
+; ok — literal as receiver, type inferred from argument
+%width: I64 = 1.shl(%height)
+
+; rejected — both operands are untyped literals
+%bad: Bool = 0.eq(1)
+```
+
+This avoids naming single-use literal intermediates:
+
+```disl
+; before
+%zero: I64 = 0
+%empty: Bool = %len.eq(%zero)
+
+; after
+%empty: Bool = %len.eq(0)
 ```
 
 ---

@@ -136,7 +136,7 @@ routine dijkstra(
     block init_done():
         #dist_out[%src] = 0
         %pq: PriorityQueue<State> = PriorityQueue<State, StatePriority>.new(#alloc)
-        #pq.push(State { dist = 0, node = %src }, #alloc)
+        #pq.push(State { dist: 0, node: %src }, #alloc)
         jump pq_loop()
 
     block pq_loop():
@@ -170,7 +170,7 @@ routine dijkstra(
 
     block update(%state: State, %i: I64, %edge: Edge, %new_dist: I32):
         #dist_out[%edge.to] = %new_dist
-        #pq.push(State { dist = %new_dist, node = %edge.to }, #alloc)
+        #pq.push(State { dist: %new_dist, node: %edge.to }, #alloc)
         jump next_edge(%state, %i)
 
     block next_edge(%state: State, %i: I64):
