@@ -35,21 +35,33 @@ false
 
 ---
 
-## I8
+## I8 character literal (`b'...'`)
 
 ```disl
-'A'          ; ASCII character
-'\n'         ; newline
-'\t'         ; tab
-'\0'         ; null
-'\\'         ; backslash
-'\''         ; single quote
-'\xFF'       ; hex escape
-'\u{D55C}'   ; Unicode codepoint (stored as UTF-8)
+b'A'         ; ASCII byte
+b'\n'        ; newline
+b'\t'        ; tab
+b'\0'        ; null
+b'\\'        ; backslash
+b'\''        ; single quote
+b'\xFF'      ; hex escape
 ```
 
-- ASCII byte literal (1 byte, distinct type)
-- Multi-byte character literals like `'한'` are rejected
+- `b` prefix → I8 (single byte)
+- Multi-byte characters like `b'한'` are rejected — must fit in one byte
+
+---
+
+## I32 character literal (`'...'`)
+
+```disl
+'A'          ; Unicode scalar value (U+0041)
+'한'          ; U+D55C → 55196 as I32
+'\n'         ; newline
+'\u{1F600}'  ; emoji codepoint
+```
+
+- No `b` prefix → I32 (Unicode scalar value)
 
 ---
 

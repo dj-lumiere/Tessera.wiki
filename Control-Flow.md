@@ -99,8 +99,8 @@ select:
 ```disl
 select:
     is_digit(%c) -> read_num()
-    %c.eq('+') -> handle_plus()
-    %c.eq('-') -> handle_minus()
+    %c.eq(b'+') -> handle_plus()
+    %c.eq(b'-') -> handle_minus()
     _ -> default()
 ```
 

@@ -50,7 +50,8 @@ routine add(%a: I32, %b: I32) -> I32
 %a: I32 = 42          ; 32-bit integer
 %b: F64 = 3.14        ; 64-bit float
 %c: Bool = true       ; boolean
-%d: I8 = 'A'          ; ASCII character (1 byte)
+%d: I8 = b'A'         ; I8 byte literal
+%e: I32 = 'A'         ; I32 Unicode scalar value
 
 #p: Ptr<I32> = alloca<I32>    ; typed pointer
 ```

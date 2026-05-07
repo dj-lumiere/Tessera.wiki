@@ -47,18 +47,18 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
 ```disl
 routine caesar_shift(%c: I8, %shift: I32) -> I8
     block entry():
-        %is_upper_lo: Bool = %c.sge('A')
-        %is_upper_hi: Bool = %c.sle('Z')
+        %is_upper_lo: Bool = %c.sge(b'A')
+        %is_upper_hi: Bool = %c.sle(b'Z')
         %is_upper: Bool = %is_upper_lo.bitand(%is_upper_hi)
         branch %is_upper ? shift_it() : keep_it()
 
     block shift_it():
-        %c_a: I8 = %c.sub('A')
+        %c_a: I8 = %c.sub(b'A')
         %offset: I32 = %c_a.to_i32()
         %sum: I32 = %offset.add(%shift)
         %shifted: I32 = %sum.srem(26)
         %new_offset: I8 = %shifted.trunc<I8>()
-        %new_c: I8 = %new_offset.add('A')
+        %new_c: I8 = %new_offset.add(b'A')
         return(%new_c)
 
     block keep_it():
@@ -80,13 +80,13 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
         jump loop(%next)
 
     block finish():
-        #out[%length] = '\0'
+        #out[%length] = b'\0'
         return()
 ```
 
 **Key patterns:**
 
-- I8 arithmetic: `%c.sub('A')` → I8 result
+- I8 arithmetic: `%c.sub(b'A')` → I8 result
 - Explicit type conversions: `to_i<N>`, `to_u<N>`, `trunc`
 - Array traversal loop
 
@@ -337,10 +337,9 @@ routine main() -> I32
 
 ## Loop Pattern Collection
 
-### while pattern
+### check-first loop
 
 ```disl
-; while (cond) { body }
 jump loop()
 
 block loop():
@@ -374,10 +373,9 @@ block exit():
     return()
 ```
 
-### do-while pattern
+### body-first loop
 
 ```disl
-; do { body } while (cond)
 jump body()
 
 block body():
