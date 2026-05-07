@@ -172,11 +172,11 @@ routine popcount<T>(%val: T) -> T
 
 **Template variables:**
 
-| Variable                  | Meaning                      |
-|---------------------------|------------------------------|
-| `{result}`                | output value name            |
-| `{T}`, `{T1}`, `{T2}`    | generic type parameters      |
-| `{%x}`, `{%a}`, `{%b}`   | argument names with sigils   |
+| Variable               | Meaning                    |
+|------------------------|----------------------------|
+| `{result}`             | output value name          |
+| `{T}`, `{T1}`, `{T2}`  | generic type parameters    |
+| `{%x}`, `{%a}`, `{%b}` | argument names with sigils |
 
 ### `@export`
 
@@ -203,7 +203,8 @@ define I32 @"_D.my_api_function"(I32 %x) { ... }
 
 ### `@target`
 
-Selects a routine, struct, or declaration for inclusion only when the build target matches the predicate. Non-matching definitions are dropped before IR emission — the IR contains exactly one resolved version per overload set.
+Selects a routine, struct, or declaration for inclusion only when the build target matches the predicate. Non-matching
+definitions are dropped before IR emission — the IR contains exactly one resolved version per overload set.
 
 ```disl
 @target(size: 64)
@@ -216,13 +217,15 @@ Selects a routine, struct, or declaration for inclusion only when the build targ
 
 **Predicate keys:**
 
-| Key    | Values                                              |
-|--------|-----------------------------------------------------|
-| `size` | `32`, `64` — pointer / `CSize` width in bits        |
-| `os`   | `"linux"`, `"windows"`, `"macos"`, etc.             |
-| `arch` | `"x86_64"`, `"aarch64"`, `"i386"`, etc.             |
+| Key    | Values                                       |
+|--------|----------------------------------------------|
+| `size` | `32`, `64` — pointer / `CSize` width in bits |
+| `os`   | `"linux"`, `"windows"`, `"macos"`, etc.      |
+| `arch` | `"x86_64"`, `"aarch64"`, `"i386"`, etc.      |
 
-Multiple definitions of the same routine may coexist if each is annotated with a `@target` predicate; the frontend picks exactly one based on the build target. Attempting to call into a target that has no matching definition is a compile error.
+Multiple definitions of the same routine may coexist if each is annotated with a `@target` predicate; the frontend picks
+exactly one based on the build target. Attempting to call into a target that has no matching definition is a compile
+error.
 
 ```disl
 ; Pick the right LLVM op per target.  CSize is I64 on 64-bit (no-op bitcast)
@@ -241,7 +244,9 @@ routine i64_to_csize(%n: I64) -> CSize
         return(%r)
 ```
 
-`@target` is the **only** mechanism for target-conditional code. C ABI aliases (`CSize`, `CLong`, etc.) are resolved by the frontend and do not require `@target` at their use sites — only routines whose IR-level operations differ between targets need annotation.
+`@target` is the **only** mechanism for target-conditional code. C ABI aliases (`CSize`, `CLong`, etc.) are resolved by
+the frontend and do not require `@target` at their use sites — only routines whose IR-level operations differ between
+targets need annotation.
 
 ---
 

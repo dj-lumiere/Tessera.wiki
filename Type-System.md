@@ -60,7 +60,7 @@ C aliases are **boundary markers**, not value types. They support exactly:
 
 1. Use in `extern` declarations — parameter and return types.
 2. Use as field types in FFI structs that mirror C layouts.
-3. Explicit conversion to or from a fixed-width primitive via prelude conversion intrinsics (`bitcast`, `sext`, `zext`,
+3. Explicit conversion to or from a fixed-width primitive via prelude conversion intrinsics (`bitcast`, `to_i<N>`, `to_u<N>`,
    `trunc`).
 
 Rejected on C aliases:
@@ -399,8 +399,8 @@ Type conversions are always explicit via prelude functions.
 
 ```disl
 ; integer extension
-%wide: I64 = sext<I32, I64>(%narrow)   ; signed extension
-%wide: I64 = zext<I32, I64>(%narrow)   ; zero extension
+%wide: I64 = %narrow.to_i64()   ; signed extension
+%wide: I64 = %narrow.to_u64()   ; zero extension
 
 ; integer truncation
 %narrow: I32 = trunc<I64, I32>(%wide)
@@ -410,12 +410,12 @@ Type conversions are always explicit via prelude functions.
 #ptr: Ptr<I32> = bitcast<Ptr<Void>, Ptr<I32>>(#raw)
 
 ; float ↔ integer
-%n: I32 = fptosi<F32, I32>(%f)
-%f: F32 = sitofp<I32, F32>(%n)
+%n: I32 = %f.to_i32()
+%f: F32 = %n.to_f32()
 
 ; float size conversion
-%d: F64 = fpext<F32, F64>(%f)
-%f: F32 = fptrunc<F64, F32>(%d)
+%d: F64 = %f.to_f64()
+%f: F32 = %d.to_f32()
 ```
 
 ---

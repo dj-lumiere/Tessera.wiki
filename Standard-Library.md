@@ -80,7 +80,7 @@ Imported into every program automatically — no `use` required.
 
 ### Type Conversions
 
-`sext`, `zext`, `trunc`, `bitcast`, `fptosi`, `sitofp`, `uitofp`, `fpext`, `fptrunc`
+`to_i<N>`, `to_u<N>`, `to_f<N>`, `trunc`, `bitcast`
 
 ### Float Arithmetic
 

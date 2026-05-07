@@ -176,7 +176,7 @@ C aliases are boundary markers. The semantic analyzer rejects:
 Permitted:
 
 - Use in `extern` declarations and FFI struct fields.
-- Explicit conversion via `bitcast` / `sext` / `zext` / `trunc` to a fixed-width primitive.
+- Explicit conversion via `bitcast` / `to_i<N>` / `to_u<N>` / `trunc` to a fixed-width primitive.
 
 This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business logic operates on fixed-width types only.
 

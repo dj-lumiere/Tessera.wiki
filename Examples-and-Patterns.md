@@ -54,7 +54,7 @@ routine caesar_shift(%c: I8, %shift: I32) -> I8
 
     block shift_it():
         %c_a: I8 = %c.sub('A')
-        %offset: I32 = %c_a.sext<I32>()
+        %offset: I32 = %c_a.to_i32()
         %sum: I32 = %offset.add(%shift)
         %shifted: I32 = %sum.srem(26)
         %new_offset: I8 = %shifted.trunc<I8>()
@@ -87,7 +87,7 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
 **Key patterns:**
 
 - I8 arithmetic: `%c.sub('A')` → I8 result
-- Explicit type conversions: `sext`, `trunc`
+- Explicit type conversions: `to_i<N>`, `to_u<N>`, `trunc`
 - Array traversal loop
 
 ---

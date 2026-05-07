@@ -130,14 +130,13 @@ Signedness must be explicit.
 Called as member methods with an explicit destination type parameter.
 
 ```disl
-%y: I64 = %x.sext<I64>()      ; signed extension    (I32 → I64)
-%y: I64 = %x.zext<I64>()      ; zero extension      (I32 → I64)
+%y: I64 = %x.to_i64()      ; signed extension    (I32 → I64)
+%y: I64 = %x.to_u64()      ; zero extension      (I32 → I64)
 %y: I32 = %x.trunc<I32>()     ; truncation          (I64 → I32)
-%y: U32 = %x.bitcast<U32>()   ; bit reinterpretation
-%y: I32 = %x.fptosi<I32>()    ; float → integer
-%y: F64 = %x.sitofp<F64>()    ; integer → float (signed)
-%y: F64 = %x.fpext<F64>()     ; float extension     (F32 → F64)
-%y: F32 = %x.fptrunc<F32>()   ; float truncation    (F64 → F32)
+%y: I32 = %x.to_i32()   ; float → integer
+%y: F64 = %x.to_f64()   ; integer → float
+%y: F64 = %x.to_f64()   ; float extension     (F32 → F64)
+%y: F32 = %x.to_f32()   ; float truncation    (F64 → F32)
 %y: I64 = #p.ptrtoint<I64>()  ; pointer → integer
 #p: Ptr<T> = %x.inttoptr<Ptr<T>>()  ; integer → pointer
 ```

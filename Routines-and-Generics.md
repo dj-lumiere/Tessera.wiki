@@ -159,11 +159,11 @@ The benefit is left-to-right readability — subject, then verb, then arguments 
 
 ```disl
 ; not valid — intermediate has no SSA name
-%v: I64 = %wide.trunc<I32>().zext<I64>()
+%v: I64 = %wide.trunc<I32>().to_u64()
 
 ; correct
 %narrow: I32 = %wide.trunc<I32>()
-%v: I64 = %narrow.zext<I64>()
+%v: I64 = %narrow.to_u64()
 ```
 
 - Compile-time resolution — static dispatch, no vtable

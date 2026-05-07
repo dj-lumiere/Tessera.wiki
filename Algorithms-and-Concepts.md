@@ -133,7 +133,7 @@ routine I32.compare(%self: I32, %other: I32) -> I32
 
 routine I32.hash(%self: I32) -> I64
     block entry():
-        %v: I64 = %self.zext<I64>()
+        %v: I64 = %self.to_u64()
         %h: I64 = xxh64_hash_i64(%v, 0)
         return(%h)
 ```
