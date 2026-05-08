@@ -8,45 +8,45 @@ The Disl stdlib lives in the `stdlib/` directory.
 
 ```
 stdlib/
-├── prelude.disl              ; auto-imported
-├── memory.disl               ; Allocator pattern
-├── io.disl                   ; output
-├── math.disl                 ; math functions
-├── utf8.disl                 ; UTF-8 processing
-├── algorithm/
-│   └── concepts.disl         ; Concept definitions
-├── collection/
-│   ├── option.disl
-│   ├── list.disl
-│   ├── list_iter.disl
-│   ├── array.disl
-│   ├── array_iter.disl
-│   ├── deque.disl
-│   ├── deque_iter.disl
-│   ├── hash_map.disl
-│   ├── hash_map_iter.disl
-│   ├── hash_set.disl
-│   ├── hash_set_iter.disl
-│   ├── btree_map.disl
-│   ├── btree_map_iter.disl
-│   ├── btree_set.disl
-│   ├── btree_set_iter.disl
-│   ├── btree_list.disl
-│   ├── btree_list_iter.disl
-│   └── priority_queue.disl
-└── types/
-    ├── i8.disl
-    ├── i16.disl
-    ├── i32.disl
-    ├── i64.disl
-    ├── f32.disl
-    ├── f64.disl
-    ├── bool.disl
-    ├── ptr.disl
-    ├── void.disl
-    ├── string.disl
-    ├── string_bytes_iter.disl
-    └── string_chars_iter.disl
+├-- prelude.disl              ; auto-imported
+├-- memory.disl               ; Allocator pattern
+├-- io.disl                   ; output
+├-- math.disl                 ; math functions
+├-- utf8.disl                 ; UTF-8 processing
+├-- algorithm/
+│   └-- concepts.disl         ; Concept definitions
+├-- collection/
+│   ├-- option.disl
+│   ├-- list.disl
+│   ├-- list_iter.disl
+│   ├-- array.disl
+│   ├-- array_iter.disl
+│   ├-- deque.disl
+│   ├-- deque_iter.disl
+│   ├-- hash_map.disl
+│   ├-- hash_map_iter.disl
+│   ├-- hash_set.disl
+│   ├-- hash_set_iter.disl
+│   ├-- btree_map.disl
+│   ├-- btree_map_iter.disl
+│   ├-- btree_set.disl
+│   ├-- btree_set_iter.disl
+│   ├-- btree_list.disl
+│   ├-- btree_list_iter.disl
+│   └-- priority_queue.disl
+└-- types/
+    ├-- i8.disl
+    ├-- i16.disl
+    ├-- i32.disl
+    ├-- i64.disl
+    ├-- f32.disl
+    ├-- f64.disl
+    ├-- bool.disl
+    ├-- ptr.disl
+    ├-- void.disl
+    ├-- string.disl
+    ├-- string_bytes_iter.disl
+    └-- string_chars_iter.disl
 ```
 
 ---

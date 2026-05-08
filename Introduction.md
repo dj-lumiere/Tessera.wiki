@@ -14,7 +14,7 @@ LLVM IR is machine-targeted and hostile to write by hand; Rust has rich abstract
 ## Positioning
 
 ```
-LLVM IR ──── Disl ──── C ──── Rust
+LLVM IR ---- Disl ---- C ---- Rust
 (too low)   (here)  (less   (rich
                     explicit) abstraction)
 ```
