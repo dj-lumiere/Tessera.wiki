@@ -31,7 +31,7 @@ Implement the current specification.
 
 - Prelude intrinsics and per-type methods
 - Memory + Allocator pattern
-- String, Option, UTF-8, xxHash64
+- String, Option, Result, Unit, UTF-8, xxHash64
 - I/O (`print`, `println`, `print_int`)
 - Collections: List, Deque, HashMap, HashSet, BTreeMap, BTreeSet, BTreeList, PriorityQueue, Array
 
@@ -96,6 +96,9 @@ the compiler is written.
 | 8 | **Undefined-behavior boundaries.** Division by zero, `MIN.sdiv(-1)`, and shifts ≥ the bit width lower to LLVM UB / poison. Should Disl define them (trap, or mask the shift amount), or document them as UB? | `Operations` |
 | 9 | **Default calling convention** of ordinary Disl routines, and whether `@callconv("c")` is required on routines stored in `Callable<@callconv("c"), …>`. | `stdlib/memory.disl` |
 | 10 | **Float constants from integer bit patterns.** `const F64.NAN: F64 = 0x7FF8000000000000` treats a hex integer literal as raw bits in float context. That should be specified in Literals. | `stdlib/types/f32.disl`, `f64.disl` |
+| 11 | **Type punning / TBAA.** The overlay-union pattern reads the same bytes as different types through casts. That's only sound if Disl never emits TBAA metadata. Should the Memory Model guarantee that cast-based punning is legal? | `playground/union_demo.disl` |
+| 12 | **Expressions in inline terminators.** Should `return(...)` and block-call arguments in a `branch` / `select` arm accept pure expressions (for example `return(Result<U, E>.err(%r.error))`)? That would shorten `Result` propagation from 4–5 lines to 2 without hiding control flow. | `stdlib/types/result.disl` |
+| 13 | **`try_` variants in collections.** Allocation failure and missing keys currently `trap()`. Server-style code needs non-trapping forms (`try_push -> Result<Unit, AllocError>`, `try_get -> Option<V>`). | `stdlib/collection/*.disl` |
 
 ---
 

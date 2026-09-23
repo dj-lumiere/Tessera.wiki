@@ -227,26 +227,40 @@ routine I64.is_identity_lazy(%self: Self) -> Bool
 Disl has no `union` keyword. A struct whose only field is a suitably aligned byte buffer gives the same layout, and
 views are explicit pointer casts. From `playground/union_demo.disl`:
 
+> The overlay is the right tool for **C ABI unions**. For everyday success/error values, use the stdlib
+> [`Result<T, E>`](Standard-Library#result-typesresultdisl): its separate fields can be read from a value without a
+> stack slot. `IntResult` below exists to show the mechanism.
+
 ```disl
 struct UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
     storage: Array<I8, max(sizeof<A>(), sizeof<B>())>
 
-enum ResultTag: I32
+enum IntResultTag: I32
     Ok:  0
     Err: 1
 
-struct Result
-    tag: ResultTag
+struct IntResult
+    tag: IntResultTag
     payload: UnionTwo<I64, I32>
 
-routine Result.print(#self: Ptr<Self>) -> Void
+routine IntResult.err(%code: I32) -> Self
     block entry():
-        %tag: ResultTag := #self.tag
+        #payload_buf: Ptr<UnionTwo<I64, I32>> = alloca<UnionTwo<I64, I32>>
+        zero<UnionTwo<I64, I32>>(#payload_buf, 1)   ; the I32 view covers only 4 of 8 bytes
+        #err_view: Ptr<I32> = #payload_buf.cast<I32>()
+        #err_view = %code
+        %payload: UnionTwo<I64, I32> := #payload_buf
+        %r: Self = Self { tag: IntResultTag.Err, payload: %payload }
+        return(%r)
+
+routine IntResult.print(#self: Ptr<Self>) -> Void
+    block entry():
+        %tag: IntResultTag := #self.tag
         switch %tag:
-            ResultTag.Ok -> print_ok()
-            ResultTag.Err -> print_err()
+            IntResultTag.Ok -> print_ok()
+            IntResultTag.Err -> print_err()
             _ -> unreachable
 
     block print_ok():
@@ -269,6 +283,10 @@ routine Result.print(#self: Ptr<Self>) -> Void
 - `sizeof`, `alignof`, and `max` size the storage at compile time.
 - A pointer cast reinterprets the same bytes as a different type.
 - An enum tag records which view is active. Checking it is the caller's job.
+- Zero the storage before writing a view smaller than the union, so that loading the whole overlay never reads
+  uninitialized bytes.
+- Reading an overlay held as a value needs a stack slot (`alloca` → cast → load). This is why the stdlib `Result`
+  uses separate fields instead.
 
 ---
 

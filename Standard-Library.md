@@ -39,8 +39,9 @@ stdlib/
 └── types/
     ├── i8.disl  i16.disl  i32.disl  i64.disl
     ├── f32.disl  f64.disl
-    ├── bool.disl  void.disl  ptr.disl
+    ├── bool.disl  void.disl  unit.disl  ptr.disl
     ├── option.disl           ; Option<T>, KVPair<K, V>
+    ├── result.disl           ; Result<T, E>
     ├── string.disl           ; String
     ├── string_bytes_iter.disl
     └── string_chars_iter.disl
@@ -84,6 +85,7 @@ aren't declared in the prelude.
 | `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_i8`/`to_i32`/`to_i64`, `zext<To>` |
 | `Ptr<T>`              | `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset`, `cast<U>` |
 | `Void`                | —                                                           |
+| `Unit`                | `Unit.value()`, `eq`, `hash` — the one-value type, for `Result<Unit, E>` |
 
 Every primitive except `Void` and `Ptr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
 method list is in [Operations](Operations).
@@ -212,6 +214,57 @@ routine String.chars(#self: Ptr<Self>) -> StringCharsIter    ; Iterator<I32, Str
 
 `Option<T>` is the stdlib's "maybe" value, returned by iterators and `String.find`. `KVPair<K, V>` is what map
 iterators yield. See [Collections](Collections#optiont).
+
+---
+
+## Result (`types/result.disl`)
+
+`Result<T, E>` is either a success value or an error. It's for **expected failures**: malformed input, I/O errors,
+allocation failure. Bugs (contract violations) still `trap()`.
+
+```disl
+struct Result<T, E>
+conform Equal<Result<T, E>> require T: typename, E: typename, Equal<T>, Equal<E>
+conform Hash<Result<T, E>>  require T: typename, E: typename, Hash<T>, Hash<E>
+require T: typename, E: typename
+    tag:   Bool     ; true = Ok
+    value: T        ; meaningful only when tag is true
+    error: E        ; meaningful only when tag is false
+
+routine Result<T, E>.ok(%value: T) -> Self
+routine Result<T, E>.err(%error: E) -> Self
+routine Result<T, E>.is_ok(#self: Ptr<Self>) -> Bool
+routine Result<T, E>.is_err(#self: Ptr<Self>) -> Bool
+routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T          ; traps on Err
+routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      ; traps on Ok
+```
+
+- **Separate fields, not an overlay.** A `Result` held as a value is read with plain field extraction (`%r.tag`,
+  `%r.value`), with no stack slot, cast, or load, at every propagation site. The cost is `sizeof<T>() + sizeof<E>()`
+  instead of the max, which is negligible for the usual small error enums. The overlay pattern is for C unions (see
+  [Examples → Manual Union](Examples-and-Patterns#manual-union-pattern)).
+- The constructors zero the whole struct, so the inactive field never holds uninitialized bytes.
+- `Void` can't be `T` because it has no values. Use **`Result<Unit, E>`** for operations that only succeed or fail.
+  `Unit` (`types/unit.disl`) is the zero-size type with exactly one value.
+
+**Propagation.** There's no `?` operator, which would be a hidden early return. Propagation is spelled out:
+
+```disl
+routine parse_request(%s: String) -> Result<Request, ParseError>
+    block entry():
+        %r:    Result<I64, ParseError>     = parse_int(%s)
+        %ok:   Bool                        = %r.tag
+        %e:    ParseError                  = %r.error
+        %fail: Result<Request, ParseError> = Result<Request, ParseError>.err(%e)
+        branch %ok ? got_len(%r.value) : return(%fail)
+
+    block got_len(%len: I64):
+        ; ...
+```
+
+Whether an inline terminator may take a pure expression, such as
+`return(Result<Request, ParseError>.err(%r.error))`, to shorten this is an open question. See
+[Roadmap](Roadmap#open-questions).
 
 ---
 

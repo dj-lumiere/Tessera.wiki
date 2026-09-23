@@ -41,6 +41,7 @@ Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN` (`F64.NAN`, …).
 |--------|--------|----------------------------------------------------|
 | `Bool` | `i1`   | `true` / `false`                                   |
 | `Void` | `void` | Return type only; no value of type `Void` exists   |
+| `Unit` | `{}`   | Zero-size type with one value (`Unit.value()`); use it where a generic slot needs "nothing", e.g. `Result<Unit, E>` |
 
 ---
 

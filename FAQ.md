@@ -159,29 +159,33 @@ Both are nominal: a type conforms only when it says so. Disl concepts are purely
 
 ## Why no exceptions?
 
-Exceptions hide control flow. In Disl, errors are returned as values, and contract violations `trap()`:
+Exceptions hide control flow. In Disl, the split is:
+
+- **Bugs** (contract violations such as out-of-bounds access or unwrapping `None`) call `trap()`.
+- **Expected failures** (bad input, I/O errors, allocation failure) are returned as `Result<T, E>`.
 
 ```disl
-struct ParseResult
-    ok: Bool
-    value: I64
+enum ParseError: I32
+    NotADigit: 1
 
-routine parse_digit(%c: I8) -> ParseResult
+routine parse_digit(%c: I8) -> Result<I64, ParseError>
     block entry():
         %is_digit: Bool = %c.sge(b'0').bitand(%c.sle(b'9'))
         branch %is_digit ? ok() : fail()
 
     block fail():
-        %r: ParseResult = ParseResult { ok: false, value: 0 }
+        %r: Result<I64, ParseError> = Result<I64, ParseError>.err(ParseError.NotADigit)
         return(%r)
 
     block ok():
         %v: I64 = %c.sub(b'0').to_i64()
-        %r: ParseResult = ParseResult { ok: true, value: %v }
+        %r: Result<I64, ParseError> = Result<I64, ParseError>.ok(%v)
         return(%r)
 ```
 
-For "maybe a value", the stdlib uses `Option<T>` (`String.find`, iterators).
+Propagation is explicit: check `%r.tag` and `branch`. There's no `?` operator, because it would hide an early
+return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`, iterators). See
+[Standard Library → Result](Standard-Library#result-typesresultdisl).
 
 ---
 
