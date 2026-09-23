@@ -48,14 +48,14 @@ Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN` (`F64.NAN`, …).
 ## C ABI Aliases
 
 C ABI aliases are frontend-only names used when declaring C signatures. Before IR emission, each one resolves to a
-fixed-width primitive based on the target (arch, OS) pair. The serialized IR contains only the resolved type, never
+fixed-width primitive based on the target quintuple (`arch-os-abi-size-endian`). The serialized IR contains only the resolved type, never
 the alias name.
 
 | Alias    | Resolves to    | Resolution rule                                |
 |----------|----------------|------------------------------------------------|
 | `CInt`   | `I32`          | 32-bit on all supported targets.               |
-| `CLong`  | `I32` or `I64` | Windows = `I32`, Unix = `I64` (LLP64 vs LP64). |
-| `CSize`  | `I32` or `I64` | 32-bit target = `I32`, 64-bit target = `I64`.  |
+| `CLong`  | `I32` or `I64` | Windows = `I32` (LLP64); otherwise pointer width (ILP32 / LP64). |
+| `CSize`  | `I32` or `I64` | the quintuple's `size`: 32 → `I32`, 64 → `I64`. |
 | `CWChar` | `I16` or `I32` | Windows = `I16`, Unix = `I32`.                 |
 
 > **Why no `IAddr` / `intptr_t`?**

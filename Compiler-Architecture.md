@@ -10,7 +10,7 @@ Source (.disl)
 Tokens
     ↓ Parser
 AST
-    ↓ Target Resolution (@target filtering, C ABI alias resolution)
+    ↓ Target Resolution (@target / @feature filtering, C ABI alias resolution)
 Target-Resolved AST
     ↓ Semantic Analysis (type checking, generic instantiation)
 Typed AST
@@ -63,7 +63,7 @@ Key syntax:
 - Concept checking: `conform` declarations have the required routines; `require` constraints hold at each instantiation
 - Symbol resolution (namespace), method-call resolution by receiver type
 - Block visibility (routine params + block params + same-block values)
-- **Target resolution** (`@target` predicate filtering, C ABI alias resolution)
+- **Target resolution** (`@target` / `@feature` predicate filtering, C ABI alias resolution)
 - `const` expression compile-time evaluation
 
 **Estimated effort:** 1–2 weeks
@@ -123,52 +123,124 @@ object file symbol:     _D.List<I32>.push
 
 ## Target Resolution
 
-Target-conditional code (`@target` annotations, `CInt`/`CSize`/`CLong`/`CWChar` aliases) is resolved entirely in the frontend. The IR emitted for any single build is fully target-specific — no conditional branches, no abstract widths, no runtime dispatch.
+Target-conditional code (`@target` / `@feature` annotations and the `CInt` / `CSize` / `CLong` / `CWChar` aliases)
+is resolved entirely in the frontend. The IR emitted for a single build is fully target-specific: no conditional
+branches, no abstract widths, no runtime dispatch.
 
-### Build Target
+### Build Target: the Quintuple
 
-The compiler accepts a target via CLI:
+A target is written as a **quintuple** with five mandatory components:
 
 ```
-disl --target=x86_64-unknown-linux-gnu source.disl
-disl --target=i686-pc-windows-msvc   source.disl
+<arch>-<os>-<abi>-<size>-<endian>
 ```
 
-The triple is parsed into a target-context object queried throughout semantic analysis:
+| Component | Meaning                                              | Values                                                            |
+|-----------|------------------------------------------------------|-------------------------------------------------------------------|
+| `arch`    | instruction set, **without** width or endian suffixes | `x86_64`, `x86`, `aarch64`, `arm`, `riscv64`, `riscv32`, `powerpc64`, `mips`, `wasm32`, `wasm64`, … |
+| `os`      | operating system                                     | `linux`, `windows`, `macos`, `freebsd`, `wasi`, `none` (freestanding), … |
+| `abi`     | C library / ABI environment                          | `gnu`, `musl`, `msvc`, `android`, `eabi`, `eabihf`, `none`, …     |
+| `size`    | pointer width in bits (= `CSize` width)              | `32`, `64`                                                        |
+| `endian`  | byte order                                           | `le`, `be`                                                        |
+
+**Each fact lives in exactly one component.** LLVM triples fold width and endianness into the arch name
+(`aarch64_be`, `powerpc64le`, `mipsel`) or the environment (`gnux32`). Disl keeps them separate, which makes
+predicates orthogonal: `@target(endian: "be")` matches every big-endian target regardless of arch.
+
+The size and endian components are written out even where the arch already implies them:
+
+- The target string is self-describing and greppable.
+- Some arches really do vary: x86_64 x32 (`size: 32`), aarch64 ILP32, big-endian AArch64/ARM, and both-endian
+  MIPS and PowerPC.
+- The compiler checks each quintuple against a table of valid combinations. `x86_64-linux-gnu-64-be` is rejected.
+
+| Disl quintuple               | LLVM triple                     |
+|------------------------------|---------------------------------|
+| `x86_64-linux-gnu-64-le`     | `x86_64-unknown-linux-gnu`      |
+| `x86_64-linux-musl-64-le`    | `x86_64-unknown-linux-musl`     |
+| `x86_64-linux-gnu-32-le`     | `x86_64-unknown-linux-gnux32`   |
+| `x86_64-windows-msvc-64-le`  | `x86_64-pc-windows-msvc`        |
+| `x86-windows-msvc-32-le`     | `i686-pc-windows-msvc`          |
+| `aarch64-macos-none-64-le`   | `arm64-apple-macosx`            |
+| `aarch64-linux-gnu-64-be`    | `aarch64_be-unknown-linux-gnu`  |
+| `powerpc64-linux-gnu-64-le`  | `powerpc64le-unknown-linux-gnu` |
+| `mips-linux-gnu-32-le`       | `mipsel-unknown-linux-gnu`      |
+| `wasm32-wasi-none-32-le`     | `wasm32-unknown-wasi`           |
+| `arm-none-eabihf-32-le`      | `armv7-none-eabihf`             |
+
+LLVM's vendor component (`unknown`, `pc`, `apple`) has no counterpart; the compiler fills it in.
+
+### CPU Features
+
+Separately from the target, a build has a **feature set**: the CPU extensions the generated code may assume.
+
+```
+disl --target=x86_64-linux-gnu-64-le --cpu=x86-64-v3 source.disl
+disl --target=x86_64-linux-gnu-64-le --feature=+avx2,+bmi2,-avx512f source.disl
+disl --target=aarch64-macos-none-64-le --cpu=native source.disl
+```
+
+- `--cpu=<name>` sets a baseline feature set: an LLVM CPU name (`x86-64-v3`, `apple-m1`, `cortex-a72`), or `native`
+  to probe the build host.
+- `--feature=+a,-b` adds or removes individual features on top of the baseline.
+- Feature names use LLVM spelling (`avx2`, `bmi2`, `popcnt`, `neon`, `sve`, `crc`, `zbb`, …). A feature that is
+  unknown for the target's arch is a compile error.
+- The resolved set is passed to LLVM as the module's `target-cpu` / `target-features`.
+
+### Target Context
+
+The quintuple and the feature set are parsed into one target context, queried throughout semantic analysis:
 
 ```
 target_context {
-    triple:  "x86_64-unknown-linux-gnu",
-    arch:    "x86_64",
-    os:      "linux",
-    size:    64,             ; pointer / size_t width in bits
-    endian:  "little",
+    arch:     "x86_64",
+    os:       "linux",
+    abi:      "gnu",
+    size:     64,
+    endian:   "le",
+    cpu:      "x86-64-v3",
+    features: { sse2, sse4.2, popcnt, avx, avx2, bmi1, bmi2, fma, … },
+    llvm_triple: "x86_64-unknown-linux-gnu",
 }
 ```
 
-### `@target` Predicate Filtering
+`disl --print-target` prints the fully resolved context. This is useful with `--cpu=native` and with defaults.
 
-For each name with one or more `@target`-annotated definitions:
+### `@target` / `@feature` Predicate Filtering
 
-1. Evaluate every predicate against the target context.
-2. Drop non-matching definitions before type-checking proceeds.
-3. Error if zero match — `no definition of <name> for target <triple>; candidates: [size:64], [size:32]`.
-4. Error if more than one match — `ambiguous definition of <name>; matched: [size:64], [arch:"x86_64"]`.
+For each name with one or more annotated definitions:
 
-Dropped definitions must still **parse** cleanly (so syntax errors surface during dev), but they need not type-check for the current target.
+1. Evaluate every predicate against the target context. A definition matches when its `@target` **and** its
+   `@feature` both hold. A missing attribute counts as "always".
+2. Drop non-matching definitions before type checking proceeds.
+3. Error if none match: `no definition of <name> for target x86_64-linux-gnu-64-le [cpu x86-64-v2];
+   candidates: [feature: avx2], [feature: sse4.2]`.
+4. Error if more than one matches: `ambiguous definition of <name>; matched: [size: 64], [arch: "x86_64"]`.
+   There is no specificity ranking; write predicates that are mutually exclusive, for example with `!avx2`.
+
+Dropped definitions must still **parse**, so syntax errors surface during development, but they don't need to type
+check for the current target.
 
 ### C ABI Alias Resolution
 
-`CInt`, `CLong`, `CSize`, `CWChar` are resolved to fixed-width primitives during semantic analysis using a lookup table keyed by `(arch, os)`:
+`CInt`, `CLong`, `CSize`, `CWChar` resolve to fixed-width primitives from the quintuple:
 
-| Alias    | Linux x86_64 | Windows x86_64 | Linux i386 |
-|----------|--------------|----------------|------------|
-| `CInt`   | `I32`        | `I32`          | `I32`      |
-| `CLong`  | `I64`        | `I32`          | `I32`      |
-| `CSize`  | `I64`        | `I64`          | `I32`      |
-| `CWChar` | `I32`        | `I16`          | `I32`      |
+| Alias    | Rule                                                        |
+|----------|-------------------------------------------------------------|
+| `CInt`   | `I32`                                                       |
+| `CLong`  | `os: windows` → `I32` (LLP64); otherwise the width of `size` (ILP32 → `I32`, LP64 → `I64`) |
+| `CSize`  | the width of `size`                                         |
+| `CWChar` | `os: windows` → `I16`; otherwise `I32`                      |
 
-After resolution the typed AST contains only fixed-width primitives — `CSize` does not appear in IR or in any post-resolution analysis.
+| Alias    | `x86_64-linux-gnu-64-le` | `x86_64-windows-msvc-64-le` | `x86-linux-gnu-32-le` | `x86_64-linux-gnu-32-le` (x32) |
+|----------|--------------------------|-----------------------------|-----------------------|--------------------------------|
+| `CInt`   | `I32`                    | `I32`                       | `I32`                 | `I32`                          |
+| `CLong`  | `I64`                    | `I32`                       | `I32`                 | `I32`                          |
+| `CSize`  | `I64`                    | `I64`                       | `I32`                 | `I32`                          |
+| `CWChar` | `I32`                    | `I16`                       | `I32`                 | `I32`                          |
+
+After resolution, the typed AST contains only fixed-width primitives. `CSize` doesn't appear in the IR or in any
+later analysis.
 
 ### Operation Restrictions on C Aliases
 
@@ -191,8 +263,8 @@ This forces the target-dependent width to live at exactly one visible operation 
 Parser → AST
     ↓
 Target Resolution
-    - apply CLI target → context
-    - filter @target overloads
+    - parse --target quintuple + --cpu / --feature → context
+    - filter @target / @feature overloads
     - resolve C ABI aliases to fixed-width
     ↓
 Semantic Analysis (type check, monomorphize, ...)

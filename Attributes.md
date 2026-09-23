@@ -216,30 +216,83 @@ define i32 @"_D.my_api_function"(i32 %x) { ... }
 
 ## Target Selection
 
+What the build targets is known at build time, through two attributes. They select **declarations**: routines,
+structs, consts, and externals. There is no compile-time `if` inside a routine body.
+
 ### `@target`
 
-Includes a routine, struct, or other declaration only when the build target matches the predicate. Non-matching
-definitions are dropped before IR emission, so the IR contains exactly one resolved version of each name.
+Includes a declaration only when the build target matches. The target is a quintuple
+`<arch>-<os>-<abi>-<size>-<endian>` (see [Compiler Architecture → Build Target](Compiler-Architecture#build-target-the-quintuple)).
 
 ```disl
 @target(size: 64)
-@target(size: 32)
+@target(endian: "be")
 @target(os: "windows")
-@target(os: "linux")
-@target(arch: "x86_64")
-@target(arch: "aarch64")
+@target(os: "linux", abi: "musl")          ; several keys = all must match
+@target(arch: "aarch64", os: "macos")
 ```
 
 **Predicate keys:**
 
-| Key    | Values                                       |
-|--------|----------------------------------------------|
-| `size` | `32`, `64` — pointer / `CSize` width in bits |
-| `os`   | `"linux"`, `"windows"`, `"macos"`, etc.      |
-| `arch` | `"x86_64"`, `"aarch64"`, `"i386"`, etc.      |
+| Key      | Values                                                        |
+|----------|---------------------------------------------------------------|
+| `arch`   | `"x86_64"`, `"x86"`, `"aarch64"`, `"arm"`, `"riscv64"`, `"wasm32"`, … (no width/endian suffix) |
+| `os`     | `"linux"`, `"windows"`, `"macos"`, `"wasi"`, `"none"`, …      |
+| `abi`    | `"gnu"`, `"musl"`, `"msvc"`, `"eabihf"`, `"none"`, …          |
+| `size`   | `32`, `64`: pointer / `CSize` width in bits                   |
+| `endian` | `"le"`, `"be"`                                                |
 
-Several definitions of the same routine may coexist if each carries a `@target` predicate. The frontend picks
-exactly one for the build target, and it's a compile error if none matches or more than one does.
+A value can be negated with `!`, as in `@target(os: !"windows")`.
+
+### `@feature`
+
+Includes a declaration only when the build's **CPU feature set** (from `--cpu` / `--feature`) contains every listed
+feature. Prefix a feature with `!` to require its absence.
+
+```disl
+@feature("avx2")
+@feature("avx2", "bmi2")        ; both required
+@feature(!"avx2")               ; the fallback
+```
+
+Feature names use LLVM spelling (`avx2`, `popcnt`, `neon`, `sve`, `crc`, `zbb`, …), and a name unknown for the
+target's arch is an error. `@feature` is usually combined with `@target(arch: …)`, since feature names are
+per-architecture:
+
+```disl
+@[target(arch: "x86_64"), feature("avx2")]
+routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
+    ; AVX2 path — uses @external("llvm") vector intrinsics
+    block entry():
+        ; ...
+
+@[target(arch: "x86_64"), feature(!"avx2")]
+routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
+    ; scalar fallback
+    block entry():
+        ; ...
+```
+
+### Selection Rules
+
+- A definition is kept when its `@target` **and** `@feature` predicates both hold. A missing attribute counts as
+  "always".
+- Several definitions of the same name may coexist. Exactly one must survive for the build: none is a compile error,
+  and more than one is an ambiguity error. There's no "most specific wins" rule, so make the predicates mutually
+  exclusive.
+- Consts can be selected too. That's how a build-time **value** is expressed:
+
+  ```disl
+  @target(arch: "x86_64")
+  const CACHE_LINE: I64 = 64
+
+  @target(arch: "aarch64", os: "macos")
+  const CACHE_LINE: I64 = 128
+  ```
+
+- This is **build-time** selection only: the binary assumes the features it was built for. Choosing an
+  implementation at runtime based on the CPU (CPUID dispatch) is a separate, not-yet-designed feature. See
+  [Roadmap](Roadmap#open-questions).
 
 From `stdlib/memory.disl`:
 
@@ -259,9 +312,9 @@ routine i64_to_csize(%n: I64) -> CSize
         return(%r)
 ```
 
-`@target` is the **only** mechanism for target-conditional code. C ABI aliases are resolved by the frontend and
-don't need `@target` where they're used. Only routines whose IR-level operations differ between targets need the
-annotation.
+`@target` and `@feature` are the **only** mechanisms for build-dependent code. C ABI aliases are resolved by the
+frontend and don't need annotations where they're used. Only declarations whose IR-level contents differ between
+builds need them.
 
 ---
 
@@ -284,4 +337,4 @@ routine trap() -> Void
 | ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned`, `@llvm`   |
 | Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`               |
 | External | `@external`, `@symbol`, `@template`, `@export`                          |
-| Target   | `@target`                                                               |
+| Target   | `@target`, `@feature`                                                   |

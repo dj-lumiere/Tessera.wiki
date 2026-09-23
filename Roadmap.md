@@ -99,6 +99,7 @@ the compiler is written.
 | 11 | **Type punning / TBAA.** The overlay-union pattern reads the same bytes as different types through casts. That's only sound if Disl never emits TBAA metadata. Should the Memory Model guarantee that cast-based punning is legal? | `playground/union_demo.disl` |
 | 12 | **Expressions in inline terminators.** Should `return(...)` and block-call arguments in a `branch` / `select` arm accept pure expressions (for example `return(Result<U, E>.err(%r.error))`)? That would shorten `Result` propagation from 4–5 lines to 2 without hiding control flow. | `stdlib/types/result.disl` |
 | 13 | **`try_` variants in collections.** Allocation failure and missing keys currently `trap()`. Server-style code needs non-trapping forms (`try_push -> Result<Unit, AllocError>`, `try_get -> Option<V>`). | `stdlib/collection/*.disl` |
+| 14 | **Runtime CPU dispatch.** `@feature` selects at build time only. Shipping one binary that picks an AVX2 or scalar path at runtime needs per-routine target features (LLVM `"target-features"` on a single function) plus a CPUID-style query. How should that be spelled without hiding the dispatch? | `Attributes` |
 
 ---
 
