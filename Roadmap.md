@@ -57,7 +57,7 @@ Incorporate user feedback.
 
 ## v0.5
 
-Concurrency and advanced features.
+Concurrency and advanced features. Design draft: [Concurrency](Concurrency).
 
 - **Atomic\<T>** + memory ordering
 - **Threading primitives** (thread create, yield, join)

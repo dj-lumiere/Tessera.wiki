@@ -19,6 +19,7 @@
 - [Routines and Generics](Routines-and-Generics)
 - [Attributes](Attributes)
 - [Literals](Literals)
+- [Concurrency](Concurrency) *(draft)*
 
 ### Standard Library
 
