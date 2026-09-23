@@ -4,64 +4,77 @@
 
 ## Primitive Types
 
+In the stdlib, every primitive is an ordinary `struct` mapped to an LLVM type with [`@llvm`](Attributes#llvm).
+Methods on primitives are ordinary type-associated routines (`stdlib/types/*.disl`).
+
 ### Integers (signed only)
 
-| Type  | Size    | Description    |
-|-------|---------|----------------|
-| `I8`  | 1 byte  | 8-bit integer  |
-| `I16` | 2 bytes | 16-bit integer |
-| `I32` | 4 bytes | 32-bit integer |
-| `I64` | 8 bytes | 64-bit integer |
+| Type  | LLVM  | Size    |
+|-------|-------|---------|
+| `I8`  | `i8`  | 1 byte  |
+| `I16` | `i16` | 2 bytes |
+| `I32` | `i32` | 4 bytes |
+| `I64` | `i64` | 8 bytes |
 
-> **No type-level signedness:** unsigned types like `u8`, `u32` are not provided.
-> Integers are just bit patterns — signedness is determined by the operation (LLVM IR model).
-> `slt(%a, %b)` is a signed comparison; `ult(%a, %b)` applies unsigned semantics to the same bits.
+> **No type-level signedness:** unsigned types such as `u8` and `u32` don't exist.
+> An integer is a bit pattern; the operation decides signedness (the LLVM IR model).
+> `%a.slt(%b)` is a signed comparison; `%a.ult(%b)` applies unsigned semantics to the same bits.
+> See [FAQ](FAQ#why-are-there-no-unsigned-types-u8-u32-etc).
+
+Bytes and text: `I8` is a byte (`b'A'`), and `I32` is a Unicode scalar value (`'A'`). There's no separate
+character type.
+
+Each integer type has associated constants `MIN` and `MAX` (`I64.MAX`, `I8.MIN`, …).
 
 ### Floats
 
-| Type  | Size    | Description  |
-|-------|---------|--------------|
-| `F32` | 4 bytes | 32-bit float |
-| `F64` | 8 bytes | 64-bit float |
+| Type  | LLVM     | Size    |
+|-------|----------|---------|
+| `F32` | `float`  | 4 bytes |
+| `F64` | `double` | 8 bytes |
+
+Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN` (`F64.NAN`, …).
 
 ### Other
 
-| Type   | Description                             |
-|--------|-----------------------------------------|
-| `Bool` | true/false (1 byte)                     |
-| `I8`   | ASCII character (1 byte, distinct type) |
-| `Void` | no return value                         |
+| Type   | LLVM   | Description                                        |
+|--------|--------|----------------------------------------------------|
+| `Bool` | `i1`   | `true` / `false`                                   |
+| `Void` | `void` | Return type only; no value of type `Void` exists   |
 
 ---
 
 ## C ABI Aliases
 
-Frontend-only aliases for declaring `extern` C signatures. Resolved to a fixed-width primitive **before IR emission**
-based on the target (arch, OS) pair — the serialized IR contains only the resolved `IN`, never the alias name.
-
-> **Implementation status:** Resolution is a compiler concern and is deferred. All three require target-triple awareness
-> and will be implemented when the compiler backend is built.
+C ABI aliases are frontend-only names used when declaring C signatures. Before IR emission, each one resolves to a
+fixed-width primitive based on the target (arch, OS) pair. The serialized IR contains only the resolved type, never
+the alias name.
 
 | Alias    | Resolves to    | Resolution rule                                |
 |----------|----------------|------------------------------------------------|
+| `CInt`   | `I32`          | 32-bit on all supported targets.               |
 | `CLong`  | `I32` or `I64` | Windows = `I32`, Unix = `I64` (LLP64 vs LP64). |
 | `CSize`  | `I32` or `I64` | 32-bit target = `I32`, 64-bit target = `I64`.  |
 | `CWChar` | `I16` or `I32` | Windows = `I16`, Unix = `I32`.                 |
 
 > **Why no `IAddr` / `intptr_t`?**
-> A "pointer-sized integer" has no deterministic width even on a single target — x86-64 uses 48-bit canonical addresses
-> in 64-bit storage; AArch64 with TBI ignores bits 63:56; PAC consumes upper bits for signatures. Any type defined as "
-> minimum size to hold a pointer" is ambiguous by construction, and every operation defined over it inherits that
-> ambiguity. Cross the pointer/integer boundary explicitly with `ptrtoint` / `inttoptr` to a concrete `I32` or `I64`.
+> A "pointer-sized integer" has no deterministic width even on a single target:
+> - x86-64 uses 48-bit canonical addresses in 64-bit storage.
+> - AArch64 with TBI ignores bits 63:56.
+> - PAC consumes upper bits for signatures.
+>
+> A type defined as "the minimum size to hold a pointer" is ambiguous by construction, and every operation defined
+> over it inherits that ambiguity. Cross the pointer/integer boundary explicitly with `ptrtoint` / `inttoptr` to a
+> concrete `I32` or `I64`.
 
 ### Operation Restrictions
 
 C aliases are **boundary markers**, not value types. They support exactly:
 
-1. Use in `extern` declarations — parameter and return types.
-2. Use as field types in FFI structs that mirror C layouts.
-3. Explicit conversion to or from a fixed-width primitive via prelude conversion intrinsics (`bitcast`, `to_i<N>`, `to_u<N>`,
-   `trunc`).
+1. Use in `@external` routine declarations, as parameter and return types.
+2. Use as field types in FFI structs that mirror C layouts, such as the `Allocator` callbacks.
+3. Explicit conversion to or from a fixed-width primitive with the prelude intrinsics (`bitcast`, `trunc`, `zext`,
+   `sext`).
 
 Rejected on C aliases:
 
@@ -69,16 +82,19 @@ Rejected on C aliases:
 - Implicit conversion to or from any other type.
 - Use as struct fields outside FFI structs.
 
-Allowing arithmetic on `CLong` would make `CLong + CLong`'s result width target-dependent — the same source would
-type-check differently on Windows and Unix. Forcing every use through an explicit conversion contains the
-target-dependent width to a single visible operation; business logic stays in fixed-width types where the IR remains
+If arithmetic were allowed on `CLong`, the result width of `CLong + CLong` would depend on the target, and the same
+source would type-check differently on Windows and Unix. Routing every use through an explicit conversion keeps the
+target-dependent width in one visible operation. Business logic stays in fixed-width types, where the IR remains
 honest.
 
+The stdlib keeps the conversion in one place, per target (`stdlib/memory.disl`):
+
 ```disl
-extern c_strlen(#s: Ptr<I8>) -> CSize
+@[external("c"), callconv("c"), symbol("strlen")]
+routine c_strlen(#s: Ptr<I8>) -> CSize
 
 %raw: CSize = c_strlen(#my_str)
-%len: I64 = bitcast<CSize, I64>(%raw)        ; explicit boundary conversion
+%len: I64 = csize_to_i64(%raw)        ; bitcast on 64-bit, zext on 32-bit
 ; ... work in I64 from here ...
 ```
 
@@ -88,70 +104,70 @@ extern c_strlen(#s: Ptr<I8>) -> CSize
 
 The type determines the sigil.
 
-| Sigil | Applies to                       | Example                      |
-|-------|----------------------------------|------------------------------|
-| `%`   | non-pointer SSA value            | `%x: I32 = 42`               |
-| `#`   | pointer (`Ptr<T>` / `Ptr<Void>`) | `#p: Ptr<I32> = alloca<I32>` |
+| Sigil | Applies to                     | Example                      |
+|-------|--------------------------------|------------------------------|
+| `%`   | non-pointer SSA value          | `%x: I32 = 42`               |
+| `#`   | pointer (`Ptr<T>` or `Ptr`)    | `#p: Ptr<I32> = alloca<I32>` |
 
-`Ptr<T>` variables **must** use `#`. Using `%` with a pointer type is a compile error.
-
-```disl
-%v: I32 = 42                   ; value
-#p: Ptr<I32> = alloca<I32>     ; pointer
-%f: F64 = 3.14                 ; value
-#arr: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>   ; pointer
-```
+A `Ptr` value **must** use `#`, and every other value **must** use `%`. A mismatch is a compile error. This applies
+to parameters too: a C `char*` parameter is `#fmt: Ptr<I8>`, not `%fmt: Ptr<I8>`.
 
 ---
 
 ## Pointers
 
 ```disl
-Ptr<T>       ; typed pointer
-Ptr<Void>    ; opaque pointer (type-erased; must bitcast before use)
+Ptr<T>       ; typed pointer — T is the pointee type used by load/store/index
+Ptr          ; untyped (opaque) pointer — must be converted before load/store
 null         ; typed null literal
 ```
 
+Both map to LLVM's opaque `ptr`. The type parameter exists only for the type checker.
+
 ```disl
-#p: Ptr<I32> = alloca<I32>
-#q: Ptr<F64> = alloca<F64>
-#raw: Ptr<Void> = null
+#p:   Ptr<I32> = alloca<I32>
+#raw: Ptr      = bitcast<Ptr<I32>, Ptr>(#p)
+#q:   Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
+#r:   Ptr<I64> = #p.cast<I64>()               ; Ptr<T>.cast<U>() — same thing, method form
 ```
+
+Pointer helpers (`stdlib/types/ptr.disl`): `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`,
+`cast<U>()`. See [Memory Model](Memory-Model#pointer-arithmetic).
 
 ### `Ptr<T>` and T's API
 
-**Method dispatch** through a pointer works — calling a method on `#p: Ptr<T>` dispatches to T's routine with the
-pointer as receiver:
+**Method dispatch** through a pointer works. Calling a method on `#p: Ptr<T>` dispatches to T's routine whose first
+parameter is `#self: Ptr<Self>`:
 
 ```disl
 #list: Ptr<List<I32>> = ...
-%len: I64 = #list.length()   ; calls List<I32>.length(#list)
+%len: I64 = #list.length()   ; List<I32>.length(#list)
 ```
 
-**Concept conformance does not carry over.** `Ptr<T>` does not automatically conform to `Equal<Ptr<T>>`, `Hash<Ptr<T>>`,
-or any other concept that T satisfies. Pointer equality is always **address equality** — two pointers are equal when
-they point to the same location, not when their referents are equal values.
+**Concept conformance doesn't carry over.** `Ptr<T>` doesn't automatically conform to `Equal`, `Hash`, or any other
+concept that T satisfies. Pointer equality is always **address equality**: two pointers are equal when they point to
+the same location, not when their referents are equal.
 
 ```disl
 ; address equality — are these the same allocation?
 %same: Bool = #a.ptr_eq(#b)
 
-; value equality — do they point to equal content? (explicit load required)
+; value equality — do they point to equal content? (explicit loads required)
 %va: T := #a
 %vb: T := #b
 %eq: Bool = %va.eq(%vb)
 ```
 
-This distinction matters for aliasing detection, using pointers as hash map keys by identity, and any case where you
-need to ask "same object?" vs "same value?". Silently delegating `Ptr<T>` equality to T would make those cases
-impossible to express.
+This distinction matters for aliasing detection, for using pointers as hash map keys by identity, and anywhere you
+need to ask "same object?" rather than "same value?". If `Ptr<T>` equality silently delegated to T, those cases
+couldn't be expressed.
 
 ---
 
 ## Array
 
 ```disl
-Array<T, N>   ; fixed-size array, N is a compile-time constant
+Array<T, N>   ; fixed-size inline array (LLVM [N x T]); N is a compile-time I64
 ```
 
 ```disl
@@ -164,7 +180,16 @@ Array<T, N>   ; fixed-size array, N is a compile-time constant
 ; size via const
 const SIZE: I64 = 8
 #buf: Ptr<Array<I8, SIZE>> = alloca<Array<I8, SIZE>>
+
+; as a struct field — indexed in place
+struct Node
+    keys: Array<I64, 7>
+
+%k: I64 := #node.keys[%i]
 ```
+
+Element access through `Ptr<Array<T, N>>` goes through the `Array<T, N>` helpers or an element pointer. See
+[Collections → Array](Collections#arrayt-n).
 
 ---
 
@@ -189,10 +214,7 @@ struct Node
 
 ### Generic Struct
 
-Generic parameters declare their kind with `require`.
-
-- `require T: typename` — T is a type parameter
-- `require N: I64` — N is an I64 value parameter (compile-time constant)
+Generic parameters and constraints are declared in a `require` clause at column 0, right after the header:
 
 ```disl
 struct List<T>
@@ -203,16 +225,12 @@ require T: typename
     alloc: Ptr<Allocator>
 
 struct Pair<A, B>
-    require A: typename
-    require B: typename
+require A: typename, B: typename
     first: A
     second: B
-
-struct Array<T, N>
-require T: typename
-    require N: I64
-    ; fixed-size array of N elements of type T
 ```
+
+See [require](#require-generic-parameter-declaration) below.
 
 ### Struct Literals
 
@@ -224,21 +242,26 @@ require T: typename
 ### Field Access
 
 ```disl
-; value field (extract)
+; value struct — extract a field (no memory access)
 %px: F32 = %p.x
 
-; pointer field (elementptr + load)
+; through a pointer — load a field
 %px2: F32 := #ptr.x
 
-; pointer field store (elementptr + store)
+; through a pointer — store a field
 #ptr.x = 3.0
+
+; through a pointer — address of a field (no memory access)
+#px_ptr: Ptr<F32> = #ptr.x
 ```
+
+See [Memory Model](Memory-Model#the-rule) for the `=` / `:=` rule.
 
 ---
 
 ## Enum
 
-C-style enum — distinct type (free conversion to/from integer is rejected).
+A C-style enum is a distinct type; free conversion to or from an integer is rejected.
 
 ```disl
 enum TokenKind: I32
@@ -248,7 +271,7 @@ enum TokenKind: I32
     MINUS:  3
 ```
 
-Default underlying type is `I32`, can be specified explicitly:
+The default underlying type is `I32`. You can specify it explicitly:
 
 ```disl
 enum Color: I8
@@ -259,9 +282,9 @@ enum Color: I8
 
 **Rules:**
 
-- Access via namespace: `TokenKind.NUMBER`
-- No free conversion to/from integer — explicit `bitcast` required
-- Integrates naturally with `switch`
+- Access variants through the enum's namespace: `TokenKind.NUMBER`.
+- Converting to or from the underlying integer requires an explicit `bitcast`.
+- Enums work naturally with `switch`.
 
 ```disl
 %kind: TokenKind = TokenKind.NUMBER
@@ -281,17 +304,25 @@ Callable<@callconv("c"), (I32, I64), Bool>
 ```
 
 - First argument: calling convention attribute
-- Second: parameter type tuple `(T1, T2, ...)`
+- Second: parameter type tuple `(T1, T2, ...)`; a single parameter is written `(T,)`
 - Third: return type
-- Single parameter: `(T,)` (trailing comma)
+
+A routine's name is a value of its `Callable` type:
 
 ```disl
 struct Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr<Void>, I64), Ptr<Void>>
-    realloc_fn: Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>, I64), Ptr<Void>>
-    free_fn:    Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>), Void>
+    alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
+    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
+    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
     state: Ptr
+
+%a: Allocator = Allocator { alloc_fn: heap_alloc_fn, ... }
 ```
+
+For calling a `Callable`, see [Routines and Generics → Manual Vtable](Routines-and-Generics#pattern-manual-vtable).
+
+Tuples exist only inside `Callable`. There's no tuple value type; to return several values, return a struct, such as
+`Utf8Decoded`.
 
 ---
 
@@ -299,62 +330,83 @@ struct Allocator
 
 ```disl
 struct Container<T>
+require T: typename
     value: T
 
-routine Container<T>.get(%self: Container<T>) -> T
+routine Container<T>.get(%self: Self) -> T
+require T: typename
     block entry():
-        return(%self.value)
+        %v: T = %self.value
+        return(%v)
 ```
 
-- `<T1, T2>` — type parameters
-- Monomorphization (compile-time instantiation, zero runtime cost)
+- Generic types are monomorphized: each instantiation is compiled separately at compile time, with zero runtime cost.
 
 ### `Self`
 
-Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all parameters filled in.
-Desugars to the concrete type — zero cost.
+Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all its parameters
+filled in. It desugars to the concrete type and costs nothing.
 
 ```disl
-routine List<T>.push(#self: Ptr<Self>, %val: T) -> Void
+routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
 
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+require T: typename
     block entry():
         %list: Self = Self { data: null, length: 0, capacity: 0, alloc: #alloc }
         return(%list)
 ```
 
-Valid in return types, parameter types, and value bindings in the body.
+`Self` is valid in return types, parameter types, and bindings or struct literals in the body.
+
+- For `Ptr<T>`'s own routines, `Self` is `Ptr<T>`, so the receiver is written `#self: Self`.
+- Inside a `concept`, `Self` is the conforming type. See
+  [Algorithms and Concepts](Algorithms-and-Concepts#what-is-a-concept).
 
 ---
 
 ## `require` (Generic Parameter Declaration)
 
-`require` declares the kind of type/value parameters for generic structs or free functions.
+`require` declares the kind of each generic parameter and any concept constraints.
 
 ```disl
-require T: typename    ; T is a type parameter
-require N: I64         ; N is an I64 value parameter (compile-time constant)
+require T: typename                 ; T is a type parameter
+require N: I64                      ; N is an I64 value parameter (compile-time constant)
+require T: typename, Compare<T>     ; plus a concept constraint
+require K: typename, V: typename, HashEqual<K>, Equal<V>
 ```
 
 **Rules:**
 
-- `typename` — parameter accepts any type
-- Concrete types like `I64` — compile-time value parameter of that type
-- Placed at the top of a `struct` body, or at the top of a `routine` body (before the first `block`)
-- Type-associated routines (`Type<T>.method`) inherit parameters from their type — no `require` needed
+- `typename`: the parameter accepts any type.
+- A concrete type such as `I64`: the parameter is a compile-time value of that type.
+- A concept name: the argument must conform to that concept.
+- Everything goes in one comma-separated clause at column 0, right after the `struct` / `routine` / `concept` header
+  and before the members or the first `block`.
+- Every generic routine carries its own `require` clause, including type-associated routines of generic types. The
+  clause lists the constraints that routine needs, which may be fewer than the type's:
 
 ```disl
-; free routine — require needed
+; free routine
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
 require T: typename
     block entry():
         ; ...
 
-; type-associated routine — inherits T from List<T>, no require needed
-routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
+; type-associated — only needs T to be a type
+routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
+require T: typename
+    block entry():
+        ; ...
+
+; type-associated — needs Equal<T> for element comparison
+routine List<T>.eq(%self: Self, %other: Self) -> Bool
+require T: typename, Equal<T>
     block entry():
         ; ...
 ```
+
+Routines of non-generic types (`String`, `I64`, …) have no `require` clause.
 
 ---
 
@@ -365,15 +417,19 @@ const NODE_KEYS: I64 = 7
 const NODE_CHILDREN: I64 = NODE_KEYS.add(1)
 const BUF_SIZE: I64 = 1024
 const ALIGN: I64 = max(alignof<I64>(), alignof<F64>())
+
+; associated constant — lives in a type's namespace
+const I64.MAX: I64 = 9223372036854775807
 ```
 
 **Rules:**
 
-- File-scope declaration
-- RHS must be computable at compile time
-- Allowed: integer/boolean arithmetic, other consts, `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`
-- Rejected: regular routine calls
-- Usage: `N` in `Array<T, N>`, `@aligned(N)`, generic arguments, enum values
+- Consts are declared at file scope, optionally in a type's namespace (`Type.NAME`).
+- The RHS must be computable at compile time.
+  - Allowed: integer, boolean, and float arithmetic; other consts; `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`.
+  - Rejected: regular routine calls and runtime-dependent expressions.
+- Consts can be used as `N` in `Array<T, N>`, in `@aligned(N)`, as generic arguments, as enum values, in other consts,
+  and in ordinary value positions, where the value is substituted at the use site.
 
 ---
 
@@ -385,47 +441,61 @@ struct String
     length: I64
 ```
 
-- Non-owning immutable view over a UTF-8 byte sequence
-- String literals `"hello"` desugar directly to a `String` constant — no heap allocation
-- For heap-owned buffers, use `List<I8>`
+- `String` is a non-owning, immutable view over a UTF-8 byte sequence.
+- String literals desugar directly to a `String` constant, with no heap allocation.
+- For heap-owned byte buffers, use `List<I8>`.
 
-See [Standard Library](Standard-Library) for full details.
+See [Standard Library → String](Standard-Library#string) for the API.
 
 ---
 
 ## Type Conversions
 
-Type conversions are always explicit via prelude functions.
+Type conversions are always explicit. There are two layers:
 
-```disl
-; integer extension
-%wide: I64 = %narrow.to_i64()   ; signed extension
-%wide: I64 = %narrow.to_u64()   ; zero extension
+1. **Prelude intrinsics**: free generic routines that map 1:1 to LLVM casts, with both types spelled out.
 
-; integer truncation
-%narrow: I32 = trunc<I64, I32>(%wide)
+   ```disl
+   %wide:   I64 = sext<I32, I64>(%narrow)
+   %wideu:  I64 = zext<I32, I64>(%narrow)
+   %narrow: I32 = trunc<I64, I32>(%wide)
+   %f:      F32 = bitcast<I32, F32>(%bits)
+   #typed:  Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
+   %d:      F64 = sitofp<I64, F64>(%n)
+   ```
 
-; bit reinterpretation
-%f: F32 = bitcast<I32, F32>(%bits)
-#ptr: Ptr<I32> = bitcast<Ptr<Void>, Ptr<I32>>(#raw)
+2. **Type methods**: named conversions defined per type.
 
-; float ↔ integer
-%n: I32 = %f.to_i32()
-%f: F32 = %n.to_f32()
+   ```disl
+   ; integer widening / narrowing
+   %wide:   I64 = %narrow.to_i64()    ; sign extension   (I8/I16/I32 → I64)
+   %wideu:  I64 = %narrow.to_u64()    ; zero extension   (I8/I16/I32 → I64)
+   %narrow: I32 = %wide.to_i32()      ; truncation       (I64 → I32)
 
-; float size conversion
-%d: F64 = %f.to_f64()
-%f: F32 = %d.to_f32()
-```
+   ; any type — generic method form of the intrinsics
+   %narrow: I32 = %wide.trunc<I32>()
+   %f:      F32 = %bits.bitcast<F32>()
+
+   ; float ↔ integer (float → integer truncates toward zero)
+   %n: I32 = %f.to_i32()
+   %f: F64 = %n.to_f64()              ; I32 / I64 only
+
+   ; float size
+   %d: F64 = %f.to_f64()
+   %f: F32 = %d.to_f32()
+   ```
+
+The full method list per type is in [Operations → Conversions](Operations#type-conversions).
 
 ---
 
 ## Type Information
 
 ```disl
-%size: I64 = sizeof<I32>()        ; = 4
-%size: I64 = sizeof<List<I32>>()
-%align: I64 = alignof<F64>()      ; = 8
+%size:  I64 = sizeof<I32>()        ; = 4
+%size2: I64 = sizeof<List<I32>>()
+%align: I64 = alignof<F64>()       ; = 8
 ```
 
-`sizeof` and `alignof` are comptime intrinsics in the prelude — folded to constants at compile time.
+`sizeof` and `alignof` are compile-time intrinsics provided by the compiler and folded to constants. They are also
+valid in `const` initializers and `@aligned(...)`.

@@ -1,30 +1,20 @@
 # Quick Start
 
-A concise overview of Disl's core syntax.
+A concise tour of Disl's core syntax. Each section links to the full reference.
 
 ---
 
 ## Token Set Summary
 
-### Keywords (17)
-
-**Block-level (14):**
-`routine`, `block`, `struct`, `enum`, `const`,
-`jump`, `branch`, `select`, `switch`, `return`,
-`unreachable`, `alloca`, `require`, `typename`
-
-**Literals (3):**
+**Keywords (19):**
+`routine`, `block`, `struct`, `enum`, `const`, `concept`, `conform`, `require`, `typename`,
+`jump`, `branch`, `select`, `switch`, `return`, `unreachable`, `alloca`,
 `true`, `false`, `null`
 
-> `trap` is not a keyword — it is a `@noreturn` routine in the prelude.
+**Sigils:** `%` SSA value · `#` pointer · `@` attribute
 
-### Sigils (3)
-
-| Sigil | Meaning   |
-|-------|-----------|
-| `%`   | SSA value |
-| `#`   | pointer   |
-| `@`   | attribute |
+`trap` is not a keyword; it's a `@noreturn` routine in the prelude. Comments start with `;`. See
+[Lexical Structure](Lexical-Structure).
 
 ---
 
@@ -37,52 +27,52 @@ routine add(%a: I32, %b: I32) -> I32
         return(%result)
 ```
 
-- `routine` — routine definition
-- `block entry():` — entry block (first block is always `entry`)
-- `%` — sigil for SSA values
-- `#` — sigil for pointers
+- `routine` defines a routine.
+- The first block is always `entry`.
+- `%` marks SSA values and `#` marks pointers.
 
 ---
 
 ## Types
 
 ```disl
-%a: I32 = 42          ; 32-bit integer
-%b: F64 = 3.14        ; 64-bit float
-%c: Bool = true       ; boolean
-%d: I8 = b'A'         ; I8 byte literal
-%e: I32 = 'A'         ; I32 Unicode scalar value
+%a: I32  = 42          ; 32-bit integer (I8, I16, I32, I64 — no unsigned types)
+%b: F64  = 3.14        ; 64-bit float
+%c: Bool = true
+%d: I8   = b'A'        ; byte literal
+%e: I32  = 'A'         ; Unicode scalar value
 
 #p: Ptr<I32> = alloca<I32>    ; typed pointer
 ```
+
+See [Type System](Type-System).
 
 ---
 
 ## Memory Operations
 
+`:=` always loads. `=` binds when annotated and stores when not.
+
 ```disl
-; stack allocation
-#x: Ptr<I32> = alloca<I32>
+#x: Ptr<I32> = alloca<I32>          ; stack allocation
+#x = 42                             ; store
+%v: I32 := #x                       ; load
 
-; store
-#x = 42
+#y: Ptr<I32> = alloca<I32>([7])     ; allocation with an initial value
 
-; load
-%v: I32 := #x
-
-; array allocation
-#arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
-
-; index access
-%elem: I32 := #arr[2]
-#arr[0] = 99
+#buf: Ptr<I64> = alloc<I64>(#alloc, 8)   ; heap allocation via an allocator
+#buf[2] = 99                        ; indexed store
+%elem: I64 := #buf[2]               ; indexed load
+free<I64>(#alloc, #buf)
 ```
+
+See [Memory Model](Memory-Model).
 
 ---
 
 ## Control Flow
 
-### Loop (using block parameters)
+### Loop (block parameters)
 
 ```disl
 routine count_to(%n: I64) -> Void
@@ -91,23 +81,22 @@ routine count_to(%n: I64) -> Void
 
     block loop(%i: I64):
         %done: Bool = %i.sge(%n)
-        branch %done ? finish() : body(%i)
+        branch %done ? return() : body(%i)
 
     block body(%i: I64):
         ; ... use %i here
-        %next: I64 = %i.add(1)
-        jump loop(%next)
-
-    block finish():
-        return()
+        jump loop(%i.add(1))
 ```
+
+A block sees the routine's parameters, its own parameters, and its own values. Everything else is passed as a block
+argument.
 
 ### Conditional Branch
 
 ```disl
 branch %cond ? then_block() : else_block()
 
-; inline terminator
+; inline terminators
 branch %is_valid ? process() : trap()
 branch %is_done ? return(0) : continue(%i)
 ```
@@ -121,13 +110,12 @@ select:
     _ -> handle_pos()
 ```
 
-### Branch Table (value-based)
+### Switch (value-based)
 
 ```disl
 switch %op:
     0 -> op_add()
     1 -> op_sub()
-    2 -> op_mul()
     _ -> unknown()
 ```
 
@@ -135,53 +123,42 @@ switch %op:
 
 ```disl
 %is_neg: Bool = %x.slt(0)
-%abs: I32 = %is_neg ? neg(%x) : %x
+%neg_x:  I32  = 0.sub(%x)
+%abs:    I32  = %is_neg ? %neg_x : %x
 ```
 
-### Method Chaining
+See [Control Flow](Control-Flow).
 
-Pure `%` value operations may be chained when the intermediate has no meaningful name:
+---
+
+## Operations
+
+There are no operators; everything is a method:
 
 ```disl
-; chained — type is I64 throughout
+%sum:  I64  = %a.add(%b)
+%q:    I64  = %a.sdiv(%b)        ; signedness is explicit
+%lt:   Bool = %a.ult(%b)         ; unsigned view of the same bits
+%fl:   F64  = %x.fdiv(%y)
+%wide: I64  = %small.to_i64()
+
+; pure operations may be chained or inlined
 %is_right: Bool = %node.bitand(1).ne(0)
-%right_child: I64 = %node.shl(1).bitor(1)
-
-; explicit — use when the intermediate name adds meaning
-%sum: I64 = %a.add(%b)
-%result: I64 = %sum.mul(%c)
+jump loop(%i.add(1))
 ```
 
-Loads (`:=`) and stores may not appear in a chain — each memory access must be a named statement.
-
-A single operation may also be inlined as an argument when the intermediate is a mechanical rename:
-
-```disl
-; before
-%i_m1: I64 = %i.sub(1)
-jump shift_children(%i_m1, #left, #right, %mid)
-
-; inlined argument
-jump shift_children(%i.sub(1), #left, #right, %mid)
-```
+See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining).
 
 ---
 
 ## Routine Calls
 
 ```disl
-; free routine
-%result: I32 = compute(%a, %b)
-
-; generic routine
-%r: I64 = identity<I64>(%x)
-
-; method call
-%len: I64 = #list.length()
-#list.push(%val, #alloc)
-
-; type-associated (explicit)
-%list: List<I32> = List<I32>.new(#alloc)
+%result: I32 = compute(%a, %b)            ; free routine
+%r: I64 = identity<I64>(%x)               ; generic routine
+%len: I64 = #list.length()                ; method on a pointer receiver (#self)
+%same: Bool = %s.eq(%t)                   ; method on a value receiver (%self)
+%list: List<I32> = List<I32>.new(#alloc)  ; typewise (no receiver)
 ```
 
 ---
@@ -193,14 +170,10 @@ struct Point
     x: F32
     y: F32
 
-; construction
-%p: Point = Point { x: 1.0, y: 2.0 }
-
-; field access
-%px: F32 = %p.x
-
-; pointer field access
-%px2: F32 := #ptr.x
+%p: Point = Point { x: 1.0, y: 2.0 }   ; construction
+%px: F32 = %p.x                        ; field of a value
+%py: F32 := #ptr.y                     ; field through a pointer (load)
+#ptr.x = 3.0                           ; field through a pointer (store)
 ```
 
 ---
@@ -213,7 +186,6 @@ enum TokenKind: I32
     NUMBER: 1
     PLUS:   2
 
-; usage
 %kind: TokenKind = TokenKind.NUMBER
 
 switch %kind:
@@ -224,44 +196,63 @@ switch %kind:
 
 ---
 
+## Collections
+
+Collections store their allocator; you pass it once, to `new`.
+
+```disl
+%heap: Allocator = make_heap_allocator()
+#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
+
+%list_val: List<I64> = List<I64>.new(#alloc)
+#list: Ptr<List<I64>> = alloca<List<I64>>([%list_val])
+#list.push(10)
+#list.push(20)
+%first: I64 = #list.get(0)
+#list.free()
+```
+
+See [Collections](Collections).
+
+---
+
 ## C FFI
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf")]
 routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
 
-; call
-c_printf("value: %d\n", %val)
+c_printf("value: %lld\n", %val)
 ```
 
 ---
 
-## Generics
+## Generics and Concepts
 
-Generic parameters are declared with `require`.
+Generic parameters and constraints are declared with `require`. Conformance is declared with `conform`.
 
 ```disl
 struct Pair<A, B>
-    require A: typename    ; A is a type parameter
-    require B: typename    ; B is a type parameter
+require A: typename, B: typename
     first: A
     second: B
 
-routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
-require T: typename
+routine Pair<A, B>.new(%a: A, %b: B) -> Self
+require A: typename, B: typename
     block entry():
-        %va: T := #a
-        %vb: T := #b
-        #a = %vb
-        #b = %va
-        return()
-
-; type-associated routine — inherits parameters from Pair<A, B>, no require needed
-routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
-    block entry():
-        %p: Pair<A, B> = Pair<A, B> { first: %a, second: %b }
+        %p: Self = Self { first: %a, second: %b }
         return(%p)
+
+routine max_of<T>(%a: T, %b: T) -> T
+require T: typename, Compare<T>
+    block entry():
+        %c: I32 = %a.compare(%b)
+        %a_wins: Bool = %c.sge(0)
+        %r: T = %a_wins ? %a : %b
+        return(%r)
 ```
+
+See [Routines and Generics](Routines-and-Generics) and [Algorithms and Concepts](Algorithms-and-Concepts).
 
 ---
 
@@ -269,5 +260,6 @@ routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
 
 - [Type System](Type-System) — all types in detail
 - [Memory Model](Memory-Model) — alloca, load, store in depth
-- [Control Flow](Control-Flow) — all terminators in detail
-- [Operations](Operations) — prelude routine list
+- [Control Flow](Control-Flow) — all terminators and the visibility rule
+- [Operations](Operations) — the full method list
+- [Style Guide](Style-Guide) — how idiomatic Disl reads

@@ -2,27 +2,40 @@
 
 ---
 
-## v0.1 (Target: June–July 2026)
+## Current Status (v0.1 in progress)
+
+- [x] Language specification drafted (this wiki)
+- [x] Stdlib designed and written in Disl (~7,300 lines): primitives, memory, I/O, hashing, UTF-8, String, 9
+      collections with iterators, sort
+- [x] Playground programs: Dijkstra, lazy segment tree, linked list, manual union
+- [ ] Compiler implementation (the C# project `DISL/` is a stub)
+- [ ] LLVM IR code generation
+- [ ] Test suite
+
+The stdlib is written ahead of the compiler to validate the design: it's the largest body of Disl code there is,
+and where the wiki and the stdlib disagree, the stdlib reflects the latest decisions.
+
+---
+
+## v0.1 (target: TBD — originally June–July 2026)
 
 Implement the current specification.
 
 **Compiler:**
 
-- Write compiler in C# (or C)
-- LLVM IR backend
-- Full support for the above specification
+- Compiler in C#
+- LLVM IR backend (text generation)
+- Full support for this wiki's specification
 
-**Standard Library:**
+**Standard library** (written; to be compiled and tested):
 
-- Prelude (auto-import — comparisons, division, shift, conversions, float, bit builtins)
+- Prelude intrinsics and per-type methods
 - Memory + Allocator pattern
-- List, String
-- I/O (print, println, print_int)
-- Math (abs, min, max)
-- UTF-8 helpers
-- I8 classification
+- String, Option, UTF-8, xxHash64
+- I/O (`print`, `println`, `print_int`)
+- Collections: List, Deque, HashMap, HashSet, BTreeMap, BTreeSet, BTreeList, PriorityQueue, Array
 
-**Documentation and Examples:**
+**Documentation and examples:**
 
 - README
 - Introductory examples (binary search, Caesar cipher)
@@ -34,11 +47,11 @@ Implement the current specification.
 
 Incorporate user feedback.
 
-- Bug fixes, small improvements
-- Missing sugar additions
-- Additional stdlib (HashMap, etc.)
-- IDE tooling (VS Code extension, vim/neovim)
-- Improved error messages
+- Bug fixes and small improvements
+- Module / import system (see open questions)
+- ASCII classification helpers for `I8` (`is_ascii_digit`, …)
+- IDE tooling (a TextMate bundle exists in `Disl.tmbundle/`; VS Code, vim/neovim)
+- Better error messages
 
 ---
 
@@ -49,7 +62,6 @@ Concurrency and advanced features.
 - **Atomic\<T>** + memory ordering
 - **Threading primitives** (thread create, yield, join)
 - **Mutex** (futex-based or spinlock)
-- **Macro system** (user-defined idioms)
 - **Runtime interface/vtable system** (optional)
 - **C transpile backend** (optional)
 - `&&`, `||` (short-circuit, optional)
@@ -60,22 +72,30 @@ Concurrency and advanced features.
 
 Stabilization.
 
-- **Self-hosting** — Disl compiler written in Disl
-- **Stable specification** — no breaking changes
-- **Rich stdlib** (BTreeMap etc. fully implemented)
-- **Large data structures** — bindings or user-written
-- **Fallback mangling** (compatibility option, v0.5+)
+- **Self-hosting**: the Disl compiler written in Disl
+- **Stable specification**: no breaking changes
+- **Richer stdlib**
+- **Fallback mangling** (compatibility option)
 
 ---
 
-## Current Status (v0.1 in progress)
+## Open Questions
 
-- [x] Language specification v12 finalized
-- [x] Stdlib designed and written (~7,000 lines)
-- [x] Playground examples (Dijkstra, segment tree, union demo)
-- [ ] Compiler implementation (C# skeleton ready)
-- [ ] LLVM IR code generation
-- [ ] Test suite
+Places where the specification is undecided, or where the stdlib and the spec disagree. They need a decision before
+the compiler is written.
+
+| # | Question | Where it shows up |
+|---|----------|-------------------|
+| 1 | **Collection `eq` signatures.** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value, but `Array`, `Deque`, `HashMap`, `HashSet`, `BTreeMap`, `BTreeSet`, and `BTreeList` define `eq(#self: Ptr<Self>, #other: Ptr<Self>)`. Either the concept accepts pointer receivers, or those routines change. | `stdlib/collection/*.disl` |
+| 2 | **Conditional vs. mandatory constraints on collections.** `struct List<T> conform Equal<List<T>> require T: typename, Equal<T>` reads as "every `List<T>` needs `Equal<T>`". `Option` uses the per-`conform` form (`conform Equal<Option<T>> require T: typename, Equal<T>`), which is conditional. Which is intended for collections? | `list.disl`, `deque.disl`, `btree_*.disl`, `array.disl` |
+| 3 | **Implicit loads in call arguments and Callable fields.** `#alloc.alloc_fn(#alloc.state, %size)` reads two fields without `:=`. Is "call through a Callable field" and "field read as an argument" sugar, or should they be explicit loads? | `stdlib/memory.disl` |
+| 4 | **Indexing `Ptr<Array<T, N>>`.** `Array.get` / `set` convert to `Ptr<T>` before indexing, but `shift_left` / `shift_right` index `#self[%i]` directly. Does `#p[i]` on a `Ptr<Array<T, N>>` mean "element i of the array" or "the i-th array"? | `stdlib/collection/array.disl` |
+| 5 | **String literal typing.** The playground passes `"..."` directly to `Ptr<I8>` parameters; the spec says a literal is a `String`. The wiki currently documents both, depending on the expected type. | `playground/*.disl` |
+| 6 | **Module system.** There's no import syntax. The prelude is "auto-imported", but how other stdlib files become visible is unspecified. | whole stdlib |
+| 7 | **Multi-type concept conformance.** A concept such as `LazySegmentOps<T, L>` constrains two types, so no single `struct … conform` declares it. How is conformance checked? | `playground/segment_tree_lazy_iterative.disl` |
+| 8 | **Undefined-behavior boundaries.** Division by zero, `MIN.sdiv(-1)`, and shifts ≥ the bit width lower to LLVM UB / poison. Should Disl define them (trap, or mask the shift amount), or document them as UB? | `Operations` |
+| 9 | **Default calling convention** of ordinary Disl routines, and whether `@callconv("c")` is required on routines stored in `Callable<@callconv("c"), …>`. | `stdlib/memory.disl` |
+| 10 | **Float constants from integer bit patterns.** `const F64.NAN: F64 = 0x7FF8000000000000` treats a hex integer literal as raw bits in float context. That should be specified in Literals. | `stdlib/types/f32.disl`, `f64.disl` |
 
 ---
 
@@ -96,6 +116,6 @@ Stabilization.
 
 **Target audience:**
 
-- Primary: compiler writers, IR learners/researchers
+- Primary: compiler writers, IR learners and researchers
 - Secondary: systems tool authors, small interpreter writers
-- NOT: general applications, large-scale projects
+- Not intended for general applications or large-scale projects

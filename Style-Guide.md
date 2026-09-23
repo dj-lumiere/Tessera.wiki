@@ -1,0 +1,104 @@
+# Style Guide
+
+These are conventions, not rules the compiler enforces. The stdlib follows them. In Disl, readability comes from
+**how code is decomposed into blocks and named values**, not from syntax sugar.
+
+---
+
+## Blocks
+
+- **One block, one purpose:** entry/setup, loop header, loop body, a single decision, or exit.
+- **Name blocks by what happens there:** `grow`, `install`, `scan`, `sift_up`, `copy_back`. Avoid `bb1` / `then2`.
+- **Pass exactly what the next block needs.** Every block argument is a visible dependency. If a list of arguments
+  keeps getting longer, the routine probably wants splitting.
+- **Split long routines into helper routines** instead of growing one giant block graph. `List<T>.sort` delegates
+  to `sort_insertion` / `sort_merge` / `sort_merge_pass`.
+
+### Don't Wrap a Bare `return`
+
+A block whose only statement is `return` adds indirection without meaning. Use the inline terminator:
+
+```disl
+; avoid
+branch %done ? finish(%result) : continue(%i)
+
+block finish(%v: T):
+    return(%v)
+
+; prefer
+branch %done ? return(%result) : continue(%i)
+```
+
+The same goes for unconditional jumps: write `return(%result)`, not `jump done(%result)`.
+
+### Guard with Inline `trap()`
+
+Contract checks read best as a one-line guard followed by the real work:
+
+```disl
+%in_bounds: Bool = %index.sge(0).bitand(%index.slt(%length))
+branch %in_bounds ? load(%index) : trap()
+```
+
+---
+
+## Naming Values
+
+- Name a value for **what it means**, not how it was computed: `%in_bounds`, `%new_capacity`, `%stale`, not `%t1`,
+  `%cmp2`.
+- Boolean names read as predicates: `%done`, `%empty`, `%found`, `%is_neg`, `%has_a`.
+- Reloading the same field in each block under the same name (`#data: Ptr<T> := #self.data`) is normal. Each block
+  is its own scope.
+
+---
+
+## Chaining and Inlining
+
+Pure `%` operations may be chained or inlined when the intermediate **has no name worth keeping**:
+
+```disl
+; chained — the intermediate is anonymous
+%is_right: Bool = %node.bitand(1).ne(0)
+%right_child: I64 = %node.shl(1).bitor(1)
+
+; inlined argument — a mechanical rename
+jump loop(%i.add(1), %acc)
+jump shift_children(%i.sub(1), #left, #right, %mid)
+
+; inlined store value
+#self.length = %length.sub(1)
+```
+
+Name the intermediate when the name adds meaning:
+
+```disl
+%sum:    I64 = %a.add(%b)
+%result: I64 = %sum.mul(%c)
+```
+
+Limits:
+
+- **No memory access in an expression.** Loads (`:=`) and stores are always their own named statements.
+- **One level of argument nesting.** An operation inside an operation inside an argument should be written out.
+- **Keep lines under about 100 characters.**
+
+---
+
+## Alignment
+
+Aligning the `:` / `=` columns of a run of related bindings is common in the stdlib and encouraged:
+
+```disl
+%a_dist: I64  = %a.dist
+%b_dist: I64  = %b.dist
+%result: Bool = %a_dist.slt(%b_dist)
+```
+
+---
+
+## Declarations
+
+- Put `conform` / `require` at column 0, directly under the header.
+- Use `Self` inside type-associated routines rather than repeating `List<T>`.
+- Section stdlib-style files with a `; -- title ---` rule, and start each file with a header comment that explains
+  the type's invariants and layout.

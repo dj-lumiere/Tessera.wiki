@@ -28,11 +28,12 @@ Machine Code
 
 Recognizes:
 
-- 17 keywords
+- 19 keywords
 - No operators (all operations are method calls)
 - 3 sigils (`%`, `#`, `@`)
 - Punctuation (`:=`, `->`, `?`, `_`, `.`, ...)
-- Literals (integer, float, I8, string)
+- Line continuation (`\` at end of line; newlines inside `()`, `[]`, `{}`)
+- Literals (integer, float, `b'…'` byte, `'…'` char, string)
 - Identifiers
 - Comments (starting with `;`)
 
@@ -50,7 +51,8 @@ Key syntax:
 - Inline terminators
 - Expressions (routine calls, method calls, value select)
 - Type expressions (`Ptr<T>`, `Array<T, N>`, `Callable<...>`)
-- Struct/enum definitions
+- Struct/enum/const definitions
+- `concept`, `conform`, `require` clauses
 
 **Estimated effort:** 2–3 weeks
 
@@ -58,8 +60,9 @@ Key syntax:
 
 - Type checking (sigil consistency, argument type matching)
 - Generic instantiation (monomorphization)
-- Concept satisfaction checking (`require` clauses)
-- Symbol resolution (namespace)
+- Concept checking: `conform` declarations have the required routines; `require` constraints hold at each instantiation
+- Symbol resolution (namespace), method-call resolution by receiver type
+- Block visibility (routine params + block params + same-block values)
 - **Target resolution** (`@target` predicate filtering, C ABI alias resolution)
 - `const` expression compile-time evaluation
 
@@ -73,10 +76,11 @@ Key transformations:
 
 - Block parameters → LLVM IR `phi` nodes (or direct SSA)
 - `alloca` → `alloca` instruction
-- `:=` / `=` → `load` / `store`
-- Field access → `getelementptr`
+- `:=` → `load`; unannotated `=` → `store`
+- Place expressions (`#p.f`, `#p[i]`) → `getelementptr`
 - `branch`, `select`, `switch` → `br`, `switch`
-- `@template` functions → template substitution
+- `@template` routines → template substitution
+- `@llvm("…")` structs → the named LLVM type (primitives, `Ptr`, `Array`)
 
 **Estimated effort:** 1–2 weeks
 
@@ -105,7 +109,7 @@ object file symbol:     _D.List<I32>.push
 | `my_func`                  | `@"_D.my_func"`                  |
 | `my_func<I32>`             | `@"_D.my_func<I32>"`             |
 | `List<I32>.push`           | `@"_D.List<I32>.push"`           |
-| `BTreeList<I32, 8>.remove` | `@"_D.BTreeList<I32, 8>.remove"` |
+| `Array<I32, 8>.get`        | `@"_D.Array<I32, 8>.get"`        |
 
 **C functions:** plain symbols (`@malloc`, `@printf`) — no mangling.
 
@@ -119,7 +123,7 @@ object file symbol:     _D.List<I32>.push
 
 ## Target Resolution
 
-Target-conditional code (`@target` annotations, `CSize`/`CLong`/`CWChar` aliases) is resolved entirely in the frontend. The IR emitted for any single build is fully target-specific — no conditional branches, no abstract widths, no runtime dispatch.
+Target-conditional code (`@target` annotations, `CInt`/`CSize`/`CLong`/`CWChar` aliases) is resolved entirely in the frontend. The IR emitted for any single build is fully target-specific — no conditional branches, no abstract widths, no runtime dispatch.
 
 ### Build Target
 
@@ -155,10 +159,11 @@ Dropped definitions must still **parse** cleanly (so syntax errors surface durin
 
 ### C ABI Alias Resolution
 
-`CLong`, `CSize`, `CWChar` are resolved to fixed-width primitives during semantic analysis using a lookup table keyed by `(arch, os)`:
+`CInt`, `CLong`, `CSize`, `CWChar` are resolved to fixed-width primitives during semantic analysis using a lookup table keyed by `(arch, os)`:
 
 | Alias    | Linux x86_64 | Windows x86_64 | Linux i386 |
 |----------|--------------|----------------|------------|
+| `CInt`   | `I32`        | `I32`          | `I32`      |
 | `CLong`  | `I64`        | `I32`          | `I32`      |
 | `CSize`  | `I64`        | `I64`          | `I32`      |
 | `CWChar` | `I32`        | `I16`          | `I32`      |
@@ -171,12 +176,12 @@ C aliases are boundary markers. The semantic analyzer rejects:
 
 - Arithmetic, comparison, bitwise operations on alias-typed values.
 - Implicit conversion to or from any other type.
-- Use as struct field types outside FFI structs (structs declared with `@external` or used in `extern` signatures).
+- Use as struct field types outside FFI structs (structs that mirror a C layout or are passed through `@external` routines).
 
 Permitted:
 
-- Use in `extern` declarations and FFI struct fields.
-- Explicit conversion via `bitcast` / `to_i<N>` / `to_u<N>` / `trunc` to a fixed-width primitive.
+- Use in `@external` routine declarations and FFI struct fields.
+- Explicit conversion via the prelude intrinsics `bitcast` / `trunc` / `zext` / `sext` to a fixed-width primitive.
 
 This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business logic operates on fixed-width types only.
 
@@ -230,10 +235,10 @@ routine add(%a: I32, %b: I32) -> I32
 →
 
 ```llvm
-define I32 @"_D.add"(I32 %a, I32 %b) {
+define i32 @"_D.add"(i32 %a, i32 %b) {
 entry:
-    %result = add I32 %a, %b
-    ret I32 %result
+    %result = add i32 %a, %b
+    ret i32 %result
 }
 ```
 
@@ -246,27 +251,30 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
 
     block loop(%lo: I64, %hi: I64):
         %done: Bool = %lo.sge(%hi)
-        branch %done ? not_found() : check(%lo, %hi)
+        branch %done ? return(-1) : check(%lo, %hi)
 ```
 
 →
 
 ```llvm
-define I64 @"_D.binary_search"(Ptr %arr, I64 %length, I32 %target) {
+define i64 @"_D.binary_search"(ptr %arr, i64 %length, i32 %target) {
 entry:
     br label %loop
 
 loop:
-    %lo = phi I64 [ 0, %entry ], [ ..., %... ]
-    %hi = phi I64 [ %length, %entry ], [ ..., %... ]
-    %done = icmp sge I64 %lo, %hi
-    br i1 %done, label %not_found, label %check
+    %lo = phi i64 [ 0, %entry ], [ ..., %... ]
+    %hi = phi i64 [ %length, %entry ], [ ..., %... ]
+    %done = icmp sge i64 %lo, %hi
+    br i1 %done, label %loop.ret, label %check
+
+loop.ret:                     ; inline return(-1)
+    ret i64 -1
 
 ; ...
 }
 ```
 
-Block parameters are lowered to `phi` nodes.
+Block parameters are lowered to `phi` nodes. An inline terminator (`return(-1)` inside a `branch`) becomes a small synthesized block.
 
 ---
 

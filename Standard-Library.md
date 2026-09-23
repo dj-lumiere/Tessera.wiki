@@ -1,261 +1,241 @@
 # Standard Library
 
+The stdlib lives in `stdlib/` and is written entirely in Disl. Even the primitive types are ordinary `struct`s
+mapped to LLVM types with [`@llvm`](Attributes#llvm).
+
 ---
 
-## Overview
-
-The Disl stdlib lives in the `stdlib/` directory.
+## Layout
 
 ```
 stdlib/
-├-- prelude.disl              ; auto-imported
-├-- memory.disl               ; Allocator pattern
-├-- io.disl                   ; output
-├-- math.disl                 ; math functions
-├-- utf8.disl                 ; UTF-8 processing
-├-- algorithm/
-│   └-- concepts.disl         ; Concept definitions
-├-- collection/
-│   ├-- option.disl
-│   ├-- list.disl
-│   ├-- list_iter.disl
-│   ├-- array.disl
-│   ├-- array_iter.disl
-│   ├-- deque.disl
-│   ├-- deque_iter.disl
-│   ├-- hash_map.disl
-│   ├-- hash_map_iter.disl
-│   ├-- hash_set.disl
-│   ├-- hash_set_iter.disl
-│   ├-- btree_map.disl
-│   ├-- btree_map_iter.disl
-│   ├-- btree_set.disl
-│   ├-- btree_set_iter.disl
-│   ├-- btree_list.disl
-│   ├-- btree_list_iter.disl
-│   └-- priority_queue.disl
-└-- types/
-    ├-- i8.disl
-    ├-- i16.disl
-    ├-- i32.disl
-    ├-- i64.disl
-    ├-- f32.disl
-    ├-- f64.disl
-    ├-- bool.disl
-    ├-- ptr.disl
-    ├-- void.disl
-    ├-- string.disl
-    ├-- string_bytes_iter.disl
-    └-- string_chars_iter.disl
+├── prelude.disl              ; LLVM instruction intrinsics (auto-imported)
+├── conversions.disl          ; T.bitcast<U>(), T.trunc<U>() for every type
+├── memory.disl               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
+├── io.disl                   ; print, println, print_int
+├── hash.disl                 ; xxHash64
+├── utf8.disl                 ; UTF-8 encode/decode
+├── algorithm/
+│   ├── concepts.disl         ; Equal, Hash, HashEqual, Compare, Priority, Iterator
+│   └── sort.disl             ; List<T>.sort (stable hybrid merge sort)
+├── collection/
+│   ├── array.disl            ; Array<T, N>
+│   ├── array_iter.disl
+│   ├── list.disl             ; List<T>
+│   ├── list_iter.disl
+│   ├── deque.disl            ; Deque<T>
+│   ├── deque_iter.disl
+│   ├── hash_map.disl         ; HashMap<K, V> (insertion-ordered)
+│   ├── hash_map_iter.disl
+│   ├── hash_set.disl         ; HashSet<T> (insertion-ordered)
+│   ├── hash_set_iter.disl
+│   ├── btree_map.disl        ; BTreeMap<K, V> (order statistics)
+│   ├── btree_map_iter.disl
+│   ├── btree_set.disl        ; BTreeSet<T> (order statistics)
+│   ├── btree_set_iter.disl
+│   ├── btree_list.disl       ; BTreeList<T> (indexed sequence)
+│   ├── btree_list_iter.disl
+│   └── priority_queue.disl   ; PriorityQueue<T>
+└── types/
+    ├── i8.disl  i16.disl  i32.disl  i64.disl
+    ├── f32.disl  f64.disl
+    ├── bool.disl  void.disl  ptr.disl
+    ├── option.disl           ; Option<T>, KVPair<K, V>
+    ├── string.disl           ; String
+    ├── string_bytes_iter.disl
+    └── string_chars_iter.disl
 ```
 
 ---
 
-## Prelude (Auto-Imported)
+## Prelude
 
-Imported into every program automatically — no `use` required.
+`prelude.disl` is imported into every program automatically. It contains only `@external("llvm")` intrinsics,
+generic over their operand type:
 
-### Comparisons
+| Group                 | Intrinsics                                             |
+|-----------------------|--------------------------------------------------------|
+| Integer arithmetic    | `add`, `sub`, `mul`                                    |
+| Signed / unsigned compare | `slt`, `sgt`, `sle`, `sge` / `ult`, `ugt`, `ule`, `uge` |
+| Division              | `sdiv`, `srem`, `udiv`, `urem`                         |
+| Bitwise               | `band`, `bor`, `bxor`, `bnot`                          |
+| Equality              | `ieq`, `ine`                                           |
+| Shifts                | `shl`, `ashr`, `lshr`                                  |
+| Float arithmetic      | `fadd`, `fsub`, `fmul`, `fdiv`                         |
+| Float compare (ordered) | `feq`, `fne`, `flt`, `fgt`, `fle`, `fge`             |
+| Conversions           | `sext`, `zext`, `trunc`, `bitcast`, `fptosi`, `sitofp`, `fpext`, `fptrunc`, `ptrtoint`, `inttoptr` |
+| Bit intrinsics        | `popcount`, `clz`, `ctz`, `bswap`                      |
+| Control               | `trap()` (`@noreturn`)                                 |
 
-| Routines                                 | Description      |
-|------------------------------------------|------------------|
-| `slt`, `sgt`, `sle`, `sge`               | Signed compare   |
-| `ult`, `ugt`, `ule`, `uge`               | Unsigned compare |
-| `feq`, `fne`, `flt`, `fgt`, `fle`, `fge` | Float compare    |
+User code normally calls the per-type methods that wrap these (`%a.add(%b)` rather than `add<I64>(%a, %b)`).
+See [Operations → Two Layers](Operations#two-layers).
 
-### Division
-
-| Routines       | Description                 |
-|----------------|-----------------------------|
-| `sdiv`, `srem` | Signed quotient/remainder   |
-| `udiv`, `urem` | Unsigned quotient/remainder |
-
-### Shift
-
-| Routine  | Description                     |
-|----------|---------------------------------|
-| `shl`    | left shift                      |
-| `ashr`   | arithmetic right shift (signed) |
-| `lshr`   | logical right shift (unsigned)  |
-
-### Type Conversions
-
-`to_i<N>`, `to_u<N>`, `to_f<N>`, `trunc`, `bitcast`
-
-### Float Arithmetic
-
-`fadd`, `fsub`, `fmul`, `fdiv`
-
-### Bit Builtins
-
-`popcount`, `clz`, `ctz`, `bswap`
-
-> `clz` and `ctz` take a second `Bool` argument (`%is_zero_undef`) — pass `false` for safe behavior on zero input.
-
-### Type Information
-
-`sizeof<T>()`, `alignof<T>()`
-
-### Control
-
-`trap()` — `@noreturn`, lowered to `llvm.trap`
+`sizeof<T>()`, `alignof<T>()`, `max(...)`, and `min(...)` in constant expressions are compiler intrinsics. They
+aren't declared in the prelude.
 
 ---
 
-## Memory
+## Primitive Types (`types/`)
+
+| Type                  | Methods (summary)                                           |
+|-----------------------|-------------------------------------------------------------|
+| `I8` `I16` `I32` `I64` | arithmetic, `sdiv`/`udiv`/…, bitwise, shifts, `rotl`/`rotr`, signed and unsigned comparisons, `abs`/`min`/`max`, bit counting, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX` |
+| `F32` `F64`           | `add`/`sub`/`mul`/`fdiv`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN` |
+| `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_i8`/`to_i32`/`to_i64`, `zext<To>` |
+| `Ptr<T>`              | `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset`, `cast<U>` |
+| `Void`                | —                                                           |
+
+Every primitive except `Void` and `Ptr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
+method list is in [Operations](Operations).
+
+---
+
+## Memory (`memory.disl`)
 
 ```disl
-; Allocator struct
 struct Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr<Void>, I64), Ptr<Void>>
-    realloc_fn: Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>, I64), Ptr<Void>>
-    free_fn:    Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>), Void>
+    alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
+    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
+    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
     state: Ptr
 
-; default heap allocator (backed by libc malloc/free)
-routine make_heap_allocator() -> Allocator
+routine make_heap_allocator() -> Allocator          ; libc malloc / realloc / free
 
-; generic helpers
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
-require T: typename
 routine realloc<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>, %new_count: I64) -> Ptr<T>
-require T: typename
 routine free<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>) -> Void
-require T: typename
 routine zero<T>(#ptr: Ptr<T>, %count: I64) -> Void
-require T: typename
 routine copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: I64) -> Void
-require T: typename
+
+; FFI bridging, one definition per @target(size: …)
+routine i64_to_csize(%n: I64) -> CSize
+routine csize_to_i64(%n: CSize) -> I64
 ```
+
+`alloc` and `realloc` return `null` on failure; the collections check for it and `trap()`. See
+[Memory Model](Memory-Model#heap-allocation-allocator-pattern).
 
 ---
 
-## I/O
+## I/O (`io.disl`)
+
+Thin wrappers over POSIX `write(2)` on stdout:
 
 ```disl
 routine print(#str: Ptr<I8>, %len: I64) -> Void
 routine println(#str: Ptr<I8>, %len: I64) -> Void
-routine print_slice(%slice: StringSlice) -> Void
-routine println_slice(%slice: StringSlice) -> Void
-routine print_int(%n: I64) -> Void       ; no allocation (20-byte stack buffer)
+routine print_slice(%slice: String) -> Void
+routine println_slice(%slice: String) -> Void
+routine print_int(%n: I64) -> Void            ; no allocation (20-byte stack buffer)
 ```
-
----
-
-## Math
-
-All math routines are generic over their numeric type.
 
 ```disl
-routine abs_int<T>(%x: T) -> T
-require T: typename
-routine min_int<T>(%a: T, %b: T) -> T
-require T: typename
-routine max_int<T>(%a: T, %b: T) -> T
-require T: typename
-
-routine abs_float<T>(%x: T) -> T
-require T: typename
-routine min_float<T>(%a: T, %b: T) -> T
-require T: typename
-routine max_float<T>(%a: T, %b: T) -> T
-require T: typename
+print_slice("hello, ")
+println_slice("world")
+print_int(-42)
 ```
 
 ---
 
-## UTF-8
+## Hashing (`hash.disl`)
+
+A reference xxHash64, bit-for-bit compatible with upstream. The primitives' `hash()` methods and all
+`HashMap` / `HashSet` hashing go through it.
 
 ```disl
-routine utf8_decode(#bytes: Ptr<I8>, %pos: I64) -> (I32, I64)  ; (codepoint, width)
-routine utf8_encode(%cp: I32, #out: Ptr<I8>) -> I64             ; bytes written
+routine xxh64(#data: Ptr<I8>, %len: I64, %seed: I64) -> I64      ; one-shot byte hash
+routine xxh64_hash_i64(%v: I64, %seed: I64) -> I64               ; fast path for one 8-byte value
+routine xxh64_combine2(%h1: I64, %h2: I64, %seed: I64) -> I64    ; combine two hashes
 ```
 
 ---
 
-## I8 Classification
+## UTF-8 (`utf8.disl`)
+
+Codepoints are `I32`; bytes are `I8`.
 
 ```disl
-routine is_ascii_digit(%c: I8) -> Bool
-routine is_ascii_alpha(%c: I8) -> Bool
-routine is_ascii_space(%c: I8) -> Bool
-routine is_ascii_upper(%c: I8) -> Bool
-routine is_ascii_lower(%c: I8) -> Bool
-routine to_ascii_upper(%c: I8) -> I8
-routine to_ascii_lower(%c: I8) -> I8
+struct Utf8Decoded
+    codepoint: I32       ; -1 on malformed input
+    next_pos:  I64
+
+routine utf8_decode(#bytes: Ptr<I8>, %pos: I64, %len: I64) -> Utf8Decoded
+routine utf8_encode(%cp: I32, #out: Ptr<I8>) -> I64   ; bytes written (1–4), 0 if invalid; #out needs 4 bytes
 ```
 
 ---
 
-## Type Helpers
-
-For each integer type (`I8`, `I16`, `I32`, `I64`):
-
-```disl
-routine I32.count_ones(%x: I32) -> I32
-routine I32.leading_zeros(%x: I32) -> I32
-routine I32.trailing_zeros(%x: I32) -> I32
-routine I32.swap_bytes(%x: I32) -> I32
-routine I32.abs(%x: I32) -> I32
-
-; conversions
-routine I32.to_i8(%x: I32) -> I8
-routine I32.to_i64(%x: I32) -> I64
-; ...
-```
-
----
-
-## String (stdlib type)
+## String
 
 ```disl
 struct String
-    data:   Ptr<I8>
-    length: I64
+conform Equal<String>, Compare<String>, Hash<String>
+    data:   Ptr<I8>     ; null-terminated for C interop
+    length: I64         ; byte count, excluding the terminator
 ```
 
-- Non-owning immutable view over a UTF-8 byte sequence (analogous to Rust's `&str`)
-- String literals desugar directly to a `String` constant — no heap allocation, no allocator
-- For heap-owned mutable buffers, use `List<I8>`
-- The caller is responsible for ensuring the pointed-to data outlives the `String`
+- `String` is a non-owning, immutable view over UTF-8 bytes, analogous to Rust's `&str`.
+- String literals desugar directly to a `String` constant, with no allocation.
+- For heap-owned mutable buffers, use `List<I8>`, and build a view with `String.from_ptr`.
+- The caller must make sure the bytes outlive the `String`.
 
 ```disl
 ; construction
-routine String.empty() -> String
-routine String.from_ptr(#data: Ptr<I8>, %length: I64) -> String
+routine String.empty() -> Self
+routine String.from_ptr(#data: Ptr<I8>, %length: I64) -> Self
 
-; predicates
-routine String.is_empty(%self: String) -> Bool
+; queries (by pointer)
+routine String.is_empty(#self: Ptr<Self>) -> Bool
+routine String.byte_at(#self: Ptr<Self>, %index: I64) -> I8              ; traps if out of bounds
+routine String.slice(#self: Ptr<Self>, %start: I64, %end: I64) -> Self   ; [start, end), traps if invalid
+routine String.starts_with(#self: Ptr<Self>, %prefix: String) -> Bool
+routine String.ends_with(#self: Ptr<Self>, %suffix: String) -> Bool
+routine String.find(#self: Ptr<Self>, %needle: String) -> Option<I64>    ; byte index of first match
+routine String.contains(#self: Ptr<Self>, %needle: String) -> Bool
 
-; element access
-routine String.byte_at(%self: String, %index: I64) -> I8    ; traps on out-of-bounds
+; Equal / Compare / Hash (by value)
+routine String.eq(%self: Self, %other: Self) -> Bool
+routine String.compare(%self: Self, %other: Self) -> I32                 ; bytewise, unsigned
+routine String.hash(%self: Self) -> I64                                  ; xxh64 of the bytes
 
-; slicing
-routine String.slice(%self: String, %start: I64, %end: I64) -> String  ; [start, end), traps on OOB
-
-; heap-allocating operations (caller must free data via free<I8>)
-routine String.concat(%a: String, %b: String, #alloc: Ptr<Allocator>) -> String
+; allocating — caller frees the data with free<I8>
+routine String.concat(%a: Self, %b: Self, #alloc: Ptr<Allocator>) -> Self
 
 ; iterators
-routine String.bytes(%self: String) -> StringBytesIter
-routine String.chars(%self: String) -> StringCharsIter
+routine String.bytes(#self: Ptr<Self>) -> StringBytesIter    ; Iterator<I8, StringBytesIter>
+routine String.chars(#self: Ptr<Self>) -> StringCharsIter    ; Iterator<I32, StringCharsIter>; malformed → some(-1)
 ```
 
 ---
 
-## Collections Summary
+## Option and KVPair (`types/option.disl`)
 
-See [Collections](Collections) for full details.
+`Option<T>` is the stdlib's "maybe" value, returned by iterators and `String.find`. `KVPair<K, V>` is what map
+iterators yield. See [Collections](Collections#optiont).
 
-| Collection         | Description                   |
-|--------------------|-------------------------------|
-| `Option<T>`        | Some/None tagged sum type     |
-| `List<T>`          | Dynamic array                 |
-| `Array<T, N>`      | Fixed-size array helpers      |
-| `Deque<T>`         | Double-ended queue            |
-| `HashMap<K, V>`    | Hash map                      |
-| `HashSet<K>`       | Hash set                      |
-| `BTreeMap<K, V>`   | Sorted map (B-tree)           |
-| `BTreeSet<K>`      | Sorted set (B-tree)           |
-| `BTreeList<T>`     | Index-optimized list (B-tree) |
-| `PriorityQueue<T>` | Priority queue (min-heap)     |
+---
+
+## Collections
+
+See [Collections](Collections) for the full API.
+
+| Collection         | Description                                   |
+|--------------------|-----------------------------------------------|
+| `Array<T, N>`      | Fixed-size inline array                       |
+| `List<T>`          | Dynamic array                                 |
+| `Deque<T>`         | Double-ended queue                            |
+| `HashMap<K, V>`    | Hash map, iterates in insertion order         |
+| `HashSet<T>`       | Hash set, iterates in insertion order         |
+| `BTreeMap<K, V>`   | Sorted map with order statistics              |
+| `BTreeSet<T>`      | Sorted set with order statistics              |
+| `BTreeList<T>`     | Sequence with O(log n) insert/remove at index |
+| `PriorityQueue<T>` | Binary min-heap                               |
+
+---
+
+## Algorithms
+
+- `List<T>.sort()` is a stable hybrid merge sort that requires `Compare<T>`.
+- Concepts: `Equal`, `Hash`, `HashEqual`, `Compare`, `Priority`, `Iterator`.
+
+See [Algorithms and Concepts](Algorithms-and-Concepts).

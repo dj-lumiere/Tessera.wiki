@@ -1,17 +1,41 @@
 # Collections
 
-All collections take an explicit `Allocator`.
+## Conventions
+
+These apply to every collection in `stdlib/collection/`:
+
+- **The allocator is given once.** `new(#alloc)` stores it in the struct, and every later growth and `free()` uses
+  it. Other operations take no allocator argument.
+- **Operate through a pointer.** Members take `#self: Ptr<Self>`. `new` returns a value, so put it on the stack (or
+  the heap) first:
+
+  ```disl
+  %list_val: List<I32> = List<I32>.new(#alloc)
+  #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+  ```
+
+- **Contract violations trap.** Out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection, and `get` of a
+  missing key call `trap()`. Check first with `length()` / `contains()`, or use `Option`-returning APIs where they
+  exist.
+- **Allocation failure traps.**
+- **`free()` releases storage and resets the struct to empty.** It doesn't free the elements' own resources. For
+  example, a `List<Ptr<List<Edge>>>` must free each inner list first.
+- **Iterators are separate structs** created with `XIter.new(#collection)`. They borrow the collection, which must
+  outlive them and must not be mutated during iteration.
 
 ---
 
 ## Option\<T>
 
-Some/None tagged sum type — used for iterator return values, search results, etc.
+A tagged "maybe" value, returned by iterators and `String.find` (`stdlib/types/option.disl`).
 
 ```disl
 struct Option<T>
-    tag: Bool      ; true = Some, false = None
-    value: T
+conform Equal<Option<T>> require T: typename, Equal<T>
+conform Hash<Option<T>>  require T: typename, Hash<T>
+require T: typename
+    tag: Bool      ; true = Some
+    value: T       ; meaningful only when tag is true
 ```
 
 ```disl
@@ -19,23 +43,63 @@ struct Option<T>
 %some: Option<I32> = Option<I32>.some(42)
 %none: Option<I32> = Option<I32>.none()
 
-; predicates
+; predicates and extraction take a pointer
+#opt: Ptr<Option<I32>> = alloca<Option<I32>>([%some])
 %is_some: Bool = #opt.is_some()
 %is_none: Bool = #opt.is_none()
+%val: I32 = #opt.unwrap()          ; traps on None
 
-; value extraction (verify Some first)
-%val: I32 = #opt.unwrap()
+; or read the fields of the value directly
+%tag: Bool = %some.tag
+%v:   I32  = %some.value
 ```
+
+---
+
+## KVPair\<K, V>
+
+The element type yielded by `HashMapIter` and `BTreeMapIter`.
+
+```disl
+struct KVPair<K, V>
+require K: typename, V: typename
+    key:   K
+    value: V
+```
+
+It conforms to `Equal` and `Hash` when `K` and `V` do.
+
+---
+
+## Array\<T, N>
+
+A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `I64`.
+
+```disl
+#arr: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>([1, 2, 3, 4, 5, 6, 7, 8])
+
+%len:  I64 = Array<I32, 8>.length()        ; = 8 (typewise)
+%elem: I32 = #arr.get(%i)                  ; traps if out of bounds
+#arr.set(%i, %val)                         ; traps if out of bounds
+#first: Ptr<I32> = #arr.as_ptr()           ; pointer to element 0
+%same: Bool = #arr.eq(#other)              ; element-wise, needs Equal<T>
+
+; in-place range helpers — half-open [start, end), no bounds checks
+#arr.shift_right(%start, %end)             ; move [start, end) one slot right
+#arr.shift_left(%start, %end)              ; move [start, end) one slot left
+#arr.copy(%dst_start, #src, %src_start, %count)
+```
+
+**Iterator:** `ArrayIter<T, N>.new(#arr)` → `Iterator<T, ArrayIter<T, N>>`.
 
 ---
 
 ## List\<T>
 
-Dynamic array — capacity managed automatically.
+A dynamic array. Capacity starts at 4 and doubles.
 
 ```disl
 struct List<T>
-require T: typename
     data: Ptr<T>
     length: I64
     capacity: I64
@@ -43,237 +107,234 @@ require T: typename
 ```
 
 ```disl
-; construction
-%list: List<I32> = List<I32>.new(#alloc)
+%list_val: List<I32> = List<I32>.new(#alloc)
+#list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
 
-; add/remove
-#list.push(%val, #alloc)
-%val: I32 = #list.pop()
+#list.push(%val)
+%last: I32 = #list.pop()              ; traps if empty
+%elem: I32 = #list.get(%i)            ; traps if out of bounds
+#list.set(%i, %val)                   ; traps if out of bounds
 
-; access
-%elem: I32 = #list.get(%i)
-#list.set(%i, %val)
-
-; info
-%len: I64 = #list.length()
-
-; reserve capacity
-#list.reserve(%capacity, #alloc)
-
-; free
-#list.free(#alloc)
+%len:   I64  = #list.length()
+%empty: Bool = #list.is_empty()
+#list.reserve(%capacity)              ; grow to at least %capacity
+#list.clear()                         ; length = 0, keeps capacity
+#list.sort()                          ; stable, needs Compare<T>
+#list.free()
 ```
 
-**Iterator:**
-
-```disl
-%iter: ListIter<I32> = #list.iter()
-; satisfies Iterator<I32, ListIter<I32>>
-%opt: Option<I32> = #iter.next()
-```
-
----
-
-## Array\<T, N>
-
-Fixed-size array — size is a compile-time constant.
-
-```disl
-; construction
-#arr: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>([1,2,3,4,5,6,7,8])
-
-; stdlib helpers (Array<T, N>)
-%len: I64 = Array<I32, 8>.length()    ; = 8
-%elem: I32 = Array<I32, 8>.get(#arr, %i)
-Array<I32, 8>.set(#arr, %i, %val)
-```
+**Iterator:** `ListIter<T>.new(#list)` → `Iterator<T, ListIter<T>>`.
 
 ---
 
 ## Deque\<T>
 
-Double-ended queue — O(1) insert/remove at both ends.
+A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
 ```disl
-%deque: Deque<I32> = Deque<I32>.new(#alloc)
+%dq_val: Deque<I32> = Deque<I32>.new(#alloc)
+#deque: Ptr<Deque<I32>> = alloca<Deque<I32>>([%dq_val])
 
-#deque.push_back(%val, #alloc)
-#deque.push_front(%val, #alloc)
-%back: I32 = #deque.pop_back()
-%front: I32 = #deque.pop_front()
-%len: I64 = #deque.length()
-#deque.free(#alloc)
+#deque.push_back(%val)                ; also: push
+#deque.push_front(%val)
+%back:  I32 = #deque.pop_back()       ; also: pop — traps if empty
+%front: I32 = #deque.pop_front()      ; traps if empty
+%elem:  I32 = #deque.get(%i)          ; logical index from the front
+#deque.set(%i, %val)
+
+%len:   I64  = #deque.length()
+%empty: Bool = #deque.is_empty()
+#deque.clear()
+#deque.free()
 ```
+
+**Iterator:** `DequeIter<T>.new(#deque)` → front to back.
 
 ---
 
 ## HashMap\<K, V>
 
-Open-addressing hash map (linear probing), struct-of-arrays layout.
+An **insertion-ordered** open-addressing hash map. `K` needs `HashEqual<K>`.
 
-- Requires `HashEqual<K>` concept
+It has two layers:
+
+- **Entries arrays** (`keys`, `values`, `hashes`, `entry_states`) hold entries in the order they were first
+  inserted. Iteration walks these.
+- **Slots** is an index table with linear probing. Each cell is `-1` (empty), `-2` (tombstone), or an entry index.
+
+`remove` marks the entry dead and leaves a tombstone, so the survivors keep their order. A rehash compacts dead
+entries away. Updating an existing key keeps its original position.
 
 ```disl
-%map: HashMap<I32, I64> = HashMap<I32, I64>.new(#alloc)
+%map_val: HashMap<I32, I64> = HashMap<I32, I64>.new(#alloc)
+#map: Ptr<HashMap<I32, I64>> = alloca<HashMap<I32, I64>>([%map_val])
 
-; insert/lookup/remove
-#map.insert(%key, %val, #alloc)
-%opt: Option<I64> = #map.get(%key)
-%removed: Bool = #map.remove(%key)
-
-; predicates
+#map.put(%key, %val)                  ; insert or update in place
 %has: Bool = #map.contains(%key)
+%v:   I64  = #map.get(%key)           ; traps if missing — check contains() first
+%removed: Bool = #map.remove(%key)    ; false if absent
+
 %len: I64 = #map.length()
-#map.free(#alloc)
+%same: Bool = #map.eq(#other)         ; same key→value pairs, order ignored
+#map.free()
 ```
+
+**Iterator:** `HashMapIter<K, V>.new(#map)` → `KVPair<K, V>` in insertion order.
 
 ---
 
-## HashSet\<K>
+## HashSet\<T>
 
-Open-addressing hash set — backed by HashMap.
-
-- Requires `HashEqual<K>` concept
+An **insertion-ordered** open-addressing hash set with the same two-layer design as `HashMap` (keys only). `T` needs
+`HashEqual<T>`.
 
 ```disl
-%set: HashSet<I32> = HashSet<I32>.new(#alloc)
+%set_val: HashSet<I32> = HashSet<I32>.new(#alloc)
+#set: Ptr<HashSet<I32>> = alloca<HashSet<I32>>([%set_val])
 
-#set.insert(%key, #alloc)
-%has: Bool = #set.contains(%key)
-%removed: Bool = #set.remove(%key)
-%len: I64 = #set.length()
-#set.free(#alloc)
+%added:   Bool = #set.add(%key)       ; false if already present
+%has:     Bool = #set.contains(%key)
+%removed: Bool = #set.remove(%key)    ; false if absent
+%len:     I64  = #set.length()
+#set.free()
 ```
+
+**Iterator:** `HashSetIter<T>.new(#set)` → insertion order.
 
 ---
 
 ## BTreeMap\<K, V>
 
-Sorted map — B-tree (NODE_KEYS=7). Supports order statistics.
-
-- Requires `Compare<K>` concept
+A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
 ```disl
-%map: BTreeMap<I32, I64> = BTreeMap<I32, I64>.new(#alloc)
+%map_val: BTreeMap<I32, I64> = BTreeMap<I32, I64>.new(#alloc)
+#map: Ptr<BTreeMap<I32, I64>> = alloca<BTreeMap<I32, I64>>([%map_val])
 
-#map.insert(%key, %val, #alloc)
-%opt: Option<I64> = #map.get(%key)
+#map.put(%key, %val)                  ; insert or update
 %has: Bool = #map.contains(%key)
-%removed: Bool = #map.remove(%key, #alloc)
+%v:   I64  = #map.get(%key)           ; traps if missing
+%removed: Bool = #map.remove(%key)
 
-; info
+; order statistics — rank 0 is the smallest key; traps if out of range
+%k: I32 = #map.key_order(%rank)
+%w: I64 = #map.get_order(%rank)
+
 %len: I64 = #map.length()
-
-; iterator (sorted order)
-%iter: BTreeMapIter<I32, I64> = #map.iter()
-%kv: Option<KVPair<I32, I64>> = #iter.next()
-#map.free(#alloc)
+#map.free()
 ```
+
+**Iterator:** `BTreeMapIter<K, V>.new(#map)` → `KVPair<K, V>` in ascending key order. Each `next()` costs
+O(log n), which keeps the iterator allocation-free.
 
 ---
 
-## BTreeSet\<K>
+## BTreeSet\<T>
 
-Sorted set — backed by BTreeMap.
-
-- Requires `Compare<K>` concept
+A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```disl
-%set: BTreeSet<I32> = BTreeSet<I32>.new(#alloc)
+%set_val: BTreeSet<I32> = BTreeSet<I32>.new(#alloc)
+#set: Ptr<BTreeSet<I32>> = alloca<BTreeSet<I32>>([%set_val])
 
-#set.insert(%key, #alloc)
-%has: Bool = #set.contains(%key)
-#set.remove(%key, #alloc)
-%len: I64 = #set.length()
-#set.free(#alloc)
+%added:   Bool = #set.add(%key)       ; false if already present
+%has:     Bool = #set.contains(%key)
+%removed: Bool = #set.remove(%key)
+%k:       I32  = #set.get_order(%rank) ; rank-th smallest; traps if out of range
+%len:     I64  = #set.length()
+#set.free()
 ```
+
+**Iterator:** `BTreeSetIter<T>.new(#set)` → ascending order.
 
 ---
 
 ## BTreeList\<T>
 
-B-tree-based list — optimized for indexed access.
+A sequence stored in a B-tree keyed by position (subtree counts, no keys). Insert and remove at any index cost
+O(log n).
 
 ```disl
-%list: BTreeList<I32> = BTreeList<I32>.new(#alloc)
+%list_val: BTreeList<I32> = BTreeList<I32>.new(#alloc)
+#list: Ptr<BTreeList<I32>> = alloca<BTreeList<I32>>([%list_val])
 
-#list.insert(%i, %val, #alloc)
-%val: I32 = #list.get(%i)
-#list.remove(%i, #alloc)
+#list.push(%val)                      ; append
+#list.insert(%i, %val)                ; insert before position %i
+%v: I32 = #list.get(%i)
+#list.set(%i, %val)
+%old: I32 = #list.remove(%i)          ; returns the removed element
 %len: I64 = #list.length()
-#list.free(#alloc)
+#list.free()
 ```
+
+**Iterator:** `BTreeListIter<T>.new(#list)` → index order.
 
 ---
 
 ## PriorityQueue\<T>
 
-Min-heap priority queue.
-
-- Requires `Priority<T>` concept
+A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
 ```disl
-%pq: PriorityQueue<I32> = PriorityQueue<I32>.new(#alloc)
+%pq_val: PriorityQueue<Task> = PriorityQueue<Task>.new(#alloc)
+#pq: Ptr<PriorityQueue<Task>> = alloca<PriorityQueue<Task>>([%pq_val])
 
-#pq.push(%val, #alloc)
-%min: I32 = #pq.peek()
-%min: I32 = #pq.pop()
-%len: I64 = #pq.length()
+#pq.push(%task)
+%top:  Task = #pq.peek()              ; traps if empty
+%next: Task = #pq.pop()               ; traps if empty
+%len:   I64  = #pq.length()
 %empty: Bool = #pq.is_empty()
-#pq.free(#alloc)
+#pq.reserve(%capacity)
+#pq.clear()
+#pq.free()
 ```
 
 ---
 
 ## Iterator Pattern
 
-All collections provide an iterator satisfying `Iterator<T, Iter>`.
+Every iterator conforms to `Iterator<T, Iter>`:
 
 ```disl
 concept Iterator<T, Iter>
-    routine Iter.next(#self: Ptr<Iter>) -> Option<T>
+require T: typename
+    routine Self.next(#self: Ptr<Self>) -> Option<T>
 ```
+
+`next` mutates the iterator, so the iterator lives in a stack slot too:
 
 ```disl
-; List traversal example
-%iter: ListIter<I32> = #list.iter()
-jump iter_loop()
+routine sum_list(#list: Ptr<List<I64>>) -> I64
+    block entry():
+        %it_val: ListIter<I64> = ListIter<I64>.new(#list)
+        #it: Ptr<ListIter<I64>> = alloca<ListIter<I64>>([%it_val])
+        jump loop(#it, 0)
 
-block iter_loop():
-    %opt: Option<I32> = #iter.next()
-    %done: Bool = #opt.is_none()
-    branch %done ? return() : iter_body()
+    block loop(#it: Ptr<ListIter<I64>>, %acc: I64):
+        %opt: Option<I64> = #it.next()
+        %has: Bool = %opt.tag
+        branch %has ? body(#it, %acc, %opt) : return(%acc)
 
-block iter_body():
-    %val: I32 = #opt.unwrap()
-    ; ... process
-    jump iter_loop()
+    block body(#it: Ptr<ListIter<I64>>, %acc: I64, %opt: Option<I64>):
+        %v: I64 = %opt.value
+        jump loop(#it, %acc.add(%v))
 ```
 
----
-
-## KVPair\<K, V>
-
-Key-value pair returned by BTreeMap/HashMap iterators.
-
-```disl
-struct KVPair<K, V>
-require K: typename, V: typename
-    key: K
-    value: V
-```
+For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct. See
+[Control Flow → Loop Patterns](Control-Flow#loop-patterns).
 
 ---
 
 ## Complexity Summary
 
-| Collection    | Lookup    | Insert         | Delete   | Notes         |
-|---------------|-----------|----------------|----------|---------------|
-| List          | O(n)      | O(1) amortized | O(n)     | dynamic array |
-| Deque         | O(n)      | O(1)           | O(1)     | both ends     |
-| HashMap       | O(1) avg  | O(1) avg       | O(1) avg | hash          |
-| HashSet       | O(1) avg  | O(1) avg       | O(1) avg | hash          |
-| BTreeMap      | O(log n)  | O(log n)       | O(log n) | sorted        |
-| BTreeSet      | O(log n)  | O(log n)       | O(log n) | sorted        |
-| BTreeList     | O(log n)  | O(log n)       | O(log n) | indexed       |
-| PriorityQueue | O(1) peek | O(log n)       | O(log n) | min-heap      |
+| Collection    | Lookup            | Insert           | Delete            | Iteration order |
+|---------------|-------------------|------------------|-------------------|-----------------|
+| Array         | O(1) index        | —                | —                 | index           |
+| List          | O(1) index        | O(1) amortized push | O(1) pop       | index           |
+| Deque         | O(1) index        | O(1) amortized both ends | O(1) both ends | front → back |
+| HashMap       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
+| HashSet       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
+| BTreeMap      | O(log n)          | O(log n)         | O(log n)          | sorted          |
+| BTreeSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
+| BTreeList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
+| PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | —               |

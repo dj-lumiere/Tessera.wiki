@@ -1,6 +1,6 @@
 # Control Flow
 
-Disl's control flow is completely explicit. No hidden jumps, no implicit loops.
+Control flow in Disl is completely explicit: no hidden jumps, no implicit loops.
 
 ---
 
@@ -14,38 +14,72 @@ block name(%param: Type, ...):
     ; must end with a terminator
 ```
 
-- Block parameters handle cross-block dataflow — replacing LLVM IR's phi nodes
-- Empty parameters: `block name():`
-- Indentation: 4 spaces (convention, not syntax)
-- Each block must end with a terminator
+- Block parameters carry dataflow across blocks, replacing LLVM IR's phi nodes.
+- A block with no parameters is written `block name():`.
+- Each block ends with exactly one terminator.
+- The first block of a routine is `entry`, and it has no parameters.
 
 ```disl
 routine example(%n: I32) -> I32
-    block entry():           ; always starts with entry
+    block entry():
         %doubled: I32 = %n.mul(2)
         return(%doubled)
 ```
 
 ---
 
-## Terminator List
+## Visibility
 
-Each block must end with exactly one of these.
+Inside a block, you can refer to:
+
+1. The **routine's parameters**, from any block
+2. The block's **own parameters**
+3. Values **defined earlier in the same block**
+
+Nothing else is in scope. A value defined in one block reaches another block only as a block argument. This keeps
+every cross-block dependency visible in the `jump` / `branch` that carries it:
+
+```disl
+routine scale_all(#data: Ptr<I64>, %len: I64, %factor: I64) -> Void
+    block entry():
+        %limit: I64 = %len.sub(1)
+        jump loop(0, %limit)                  ; %limit must be passed on
+
+    block loop(%i: I64, %limit: I64):
+        %done: Bool = %i.sgt(%limit)          ; %len, %factor, #data: routine params — visible here
+        branch %done ? return() : body(%i, %limit)
+
+    block body(%i: I64, %limit: I64):
+        %x: I64 := #data[%i]
+        #data[%i] = %x.mul(%factor)
+        jump loop(%i.add(1), %limit)
+```
+
+Each block is also its own naming scope, so two blocks can define values with the same name (the stdlib reloads
+`#data: Ptr<T> := #self.data` in each block that needs it).
+
+---
+
+## Terminators
+
+Each block ends with exactly one of these.
 
 | Terminator                   | Description            |
 |------------------------------|------------------------|
 | `jump target(args)`          | Unconditional branch   |
 | `branch %cond ? then : else` | Two-way branch         |
 | `select: ...`                | Multi-condition branch |
-| `switch %val: ...`     | Value-based jump table |
+| `switch %val: ...`           | Value-based jump table |
 | `return([value])`            | Routine return         |
 | `unreachable`                | Mark unreachable       |
+
+A call to a `@noreturn` routine (such as `trap()`) can also end a block.
 
 ---
 
 ## jump
 
-Unconditional branch — always a block call.
+An unconditional branch to a block.
 
 ```disl
 jump loop(0, 100)          ; with arguments
@@ -56,20 +90,20 @@ jump exit()                ; no arguments
 
 ## branch
 
-Two-way branch — jumps to one of two blocks based on a condition.
+A two-way branch: jumps to one of two targets based on a `Bool`.
 
 ```disl
-branch %cond ? then_target : else_target
+branch %cond ? then_target(args) : else_target(args)
 ```
 
 ```disl
 branch %is_done ? exit() : continue(%i)
 ```
 
-### Inline Terminator
+### Inline Terminators
 
-You can use an inline terminator instead of a block call at each target site. This avoids creating a separate block for
-common patterns (bounds check, null check, early return).
+Each target can be an inline terminator instead of a block call, which saves a block for common patterns such as
+bounds checks, null checks, and early returns.
 
 ```disl
 ; @noreturn routine call
@@ -81,13 +115,15 @@ branch %known_true ? continue() : unreachable
 ; inline return
 branch %is_error ? return(-1) : do_work()
 branch %is_done ? return(%result) : continue(%i)
+branch %enough ? return() : grow(%capacity)
 ```
 
 ---
 
 ## select
 
-Multi-way branch on boolean expressions — cascade evaluation.
+A multi-way branch on boolean expressions. Conditions are evaluated in order, and control goes to the first true
+one.
 
 ```disl
 select:
@@ -104,7 +140,7 @@ select:
     _ -> default()
 ```
 
-Inline terminators can be used at each branch:
+Inline terminators can be used in each arm:
 
 ```disl
 select:
@@ -113,14 +149,13 @@ select:
     _ -> return(-1)
 ```
 
-- `_` — default (wildcard)
-- Evaluated in order (branches at first true condition)
+- `_` is the default arm.
 
 ---
 
 ## switch
 
-Jump table based on value equality — works naturally with enums.
+A jump table on value equality. It works naturally with enums.
 
 ```disl
 switch %value:
@@ -136,7 +171,7 @@ switch %op:
     3 -> mul_op()
     _ -> unknown_op()
 
-; exhaustive — tells the compiler all cases are handled
+; exhaustive — tells the compiler every case is handled
 switch %tag:
     0 -> handle_zero()
     1 -> handle_one()
@@ -147,8 +182,8 @@ Inline terminators can be used:
 
 ```disl
 switch %kind:
-    TokenKind.EOF -> handle_eof()
-    TokenKind.NUMBER -> return(parse_number())
+    TokenKind.EOF -> return(0)
+    TokenKind.NUMBER -> read_number()
     _ -> trap()
 ```
 
@@ -156,18 +191,19 @@ switch %kind:
 
 ## return
 
-Routine exit.
+Exits the routine.
 
 ```disl
 return(%result)    ; return a value
-return()           ; return Void
+return(0)          ; literals are fine
+return()           ; Void
 ```
 
 ---
 
 ## unreachable
 
-Mark unreachable — informs the optimizer. Generates no code.
+Marks a point as unreachable. It informs the optimizer and generates no code.
 
 ```disl
 ; standalone (block terminator)
@@ -175,29 +211,21 @@ block dead_code():
     unreachable
 
 ; inline (common usage)
-select:
-    %tag.eq(1) -> handle_a()
-    %tag.eq(2) -> handle_b()
+switch %tag:
+    ResultTag.Ok -> print_ok()
+    ResultTag.Err -> print_err()
     _ -> unreachable
-
-branch %known_true ? continue() : unreachable
 ```
 
 ---
 
 ## trap()
 
-Intentional crash — a `@noreturn` routine in the prelude (lowered to `llvm.trap`).
-It is a routine, not a keyword.
+An intentional crash. `trap` is a `@noreturn` routine in the prelude (lowered to `llvm.trap`), not a keyword.
 
 ```disl
-; standalone
-block abort_block():
-    trap()
-
-; inline (common usage)
 %bounds_ok: Bool = %i.ult(%len)
-branch %bounds_ok ? continue() : trap()
+branch %bounds_ok ? access(%i) : trap()
 
 select:
     %is_valid -> process()
@@ -205,36 +233,40 @@ select:
     _ -> handle_other()
 ```
 
+The stdlib traps on contract violations: out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection,
+`get` of a missing key, `unwrap` of `None`, and allocation failure.
+
 ---
 
 ## Value Select (ternary)
 
-Value selection, not block branching — generates branchless code.
+Selects a value rather than branching between blocks, so it generates branchless code.
 
 ```disl
 %result: T = %cond ? %a : %b
 ```
 
 ```disl
-%neg: Bool = %x.slt(0)
-%abs: I32 = %neg ? neg(%x) : %x
+%is_neg: Bool = %x.slt(0)
+%neg_x:  I32  = 0.sub(%x)
+%abs:    I32  = %is_neg ? %neg_x : %x
 
-%gt: Bool = %a.sgt(%b)
-%max: I32 = %gt ? %a : %b
+%gt:  Bool = %a.sgt(%b)
+%max: I32  = %gt ? %a : %b
 
-%neg2: Bool = %x.slt(0)
-%sign: I32 = %neg2 ? -1 : 1
+%sign: I32 = %is_neg ? -1 : 1
 ```
 
-- **Both expressions are evaluated** (not short-circuit)
-- Optimizer may generate `cmov`
-- Not recommended for calls with side effects
+- The operands are already-computed values or literals. Compute both sides first; value select doesn't
+  short-circuit.
+- The optimizer may emit `cmov`.
+- For a choice between side effects, use `branch`.
 
 ---
 
 ## Loop Patterns
 
-Disl has no `for` or `while` keywords. Loops are implemented with block parameters.
+Disl has no `for` or `while` keywords. Loops are built from block parameters.
 
 ### Basic Loop
 
@@ -246,88 +278,87 @@ routine sum(%n: I64) -> I64
 
     block loop(%i: I64, %acc: I64):
         %done: Bool = %i.sge(%n)
-        branch %done ? finish(%acc) : body(%i, %acc)
+        branch %done ? return(%acc) : body(%i, %acc)
 
     block body(%i: I64, %acc: I64):
         %new_acc: I64 = %acc.add(%i)
-        %next_i: I64 = %i.add(1)
-        jump loop(%next_i, %new_acc)
-
-    block finish(%result: I64):
-        return(%result)
+        jump loop(%i.add(1), %new_acc)
 ```
 
 ### Array Traversal
 
 ```disl
-block entry():
-    jump loop(0)
+routine process_all(#arr: Ptr<I32>, %len: I64) -> Void
+    block entry():
+        jump loop(0)
 
-block loop(%i: I64):
-    %done: Bool = %i.sge(%len)
-    branch %done ? exit() : process(%i)
+    block loop(%i: I64):
+        %done: Bool = %i.sge(%len)
+        branch %done ? return() : process(%i)
 
-block process(%i: I64):
-    %elem: I32 := #arr[%i]
-    ; ... process
-    %next: I64 = %i.add(1)
-    jump loop(%next)
-
-block exit():
-    return()
+    block process(%i: I64):
+        %elem: I32 := #arr[%i]
+        ; ... process
+        jump loop(%i.add(1))
 ```
 
 ### Loop with Mutable State
 
+Combine an `alloca` slot with a block-parameter loop. The slot's pointer is threaded through like any other
+cross-block value:
+
 ```disl
-; combine alloca stack variable with block parameter loop
-#total: Ptr<I64> = alloca<I64>
-#total = 0
-jump loop(0)
+routine sum_slot(%n: I64) -> I64
+    block entry():
+        #total: Ptr<I64> = alloca<I64>([0])
+        jump loop(0, #total)
 
-block loop(%i: I64):
-    %done: Bool = %i.sge(%n)
-    branch %done ? exit() : update(%i)
+    block loop(%i: I64, #total: Ptr<I64>):
+        %done: Bool = %i.sge(%n)
+        branch %done ? finish(#total) : update(%i, #total)
 
-block update(%i: I64):
-    %cur: I64 := #total
-    %new_total: I64 = %cur.add(%i)
-    #total = %new_total
-    %next_i: I64 = %i.add(1)
-    jump loop(%next_i)
+    block update(%i: I64, #total: Ptr<I64>):
+        %cur: I64 := #total
+        #total = %cur.add(%i)
+        jump loop(%i.add(1), #total)
+
+    block finish(#total: Ptr<I64>):
+        %result: I64 := #total
+        return(%result)
 ```
+
+For a single accumulator, a block parameter (as in [Basic Loop](#basic-loop)) is simpler. Reach for a slot when
+the state has to be addressed, for example when a callee writes through it.
 
 ---
 
 ## Nested Loops
 
 ```disl
-block outer_loop(%i: I64):
-    %i_done: Bool = %i.sge(%rows)
-    branch %i_done ? outer_exit() : inner_start(%i)
+routine visit_grid(%rows: I64, %cols: I64) -> Void
+    block entry():
+        jump outer_loop(0)
 
-block inner_start(%i: I64):
-    jump inner_loop(%i, 0)
+    block outer_loop(%i: I64):
+        %i_done: Bool = %i.sge(%rows)
+        branch %i_done ? return() : inner_loop(%i, 0)
 
-block inner_loop(%i: I64, %j: I64):
-    %j_done: Bool = %j.sge(%cols)
-    branch %j_done ? next_row(%i) : inner_body(%i, %j)
+    block inner_loop(%i: I64, %j: I64):
+        %j_done: Bool = %j.sge(%cols)
+        branch %j_done ? outer_loop(%i.add(1)) : inner_body(%i, %j)
 
-block inner_body(%i: I64, %j: I64):
-    ; ... process
-    %next_j: I64 = %j.add(1)
-    jump inner_loop(%i, %next_j)
-
-block next_row(%i: I64):
-    %next_i: I64 = %i.add(1)
-    jump outer_loop(%next_i)
+    block inner_body(%i: I64, %j: I64):
+        ; ... process (%i, %j)
+        jump inner_loop(%i, %j.add(1))
 ```
 
 ---
 
 ## Summary: Block Design Principles
 
-- Each block has **one purpose** (initialization, loop header, loop body, exit)
-- Block parameters handle **state passing** — replacing phi nodes
-- Terminators **express the next flow clearly**
-- Inline terminators **eliminate boilerplate for simple cases**
+- Each block has **one purpose**: initialization, loop header, loop body, or exit.
+- Block parameters **carry all cross-block state**, replacing phi nodes.
+- Terminators **name the next step explicitly**.
+- Inline terminators **remove boilerplate for simple cases**.
+
+For more on naming and decomposition, see [Style Guide](Style-Guide).

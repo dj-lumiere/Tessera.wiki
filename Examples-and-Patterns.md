@@ -1,5 +1,7 @@
 # Examples and Patterns
 
+The full programs live in `playground/`. The examples here are self-contained excerpts.
+
 ---
 
 ## Binary Search
@@ -11,34 +13,23 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
 
     block loop(%lo: I64, %hi: I64):
         %done: Bool = %lo.sge(%hi)
-        branch %done ? not_found() : check(%lo, %hi)
+        branch %done ? return(-1) : check(%lo, %hi)
 
     block check(%lo: I64, %hi: I64):
-        %diff: I64 = %hi.sub(%lo)
-        %half: I64 = %diff.sdiv(2)
-        %mid: I64 = %lo.add(%half)
-        %v: I32 := #arr[%mid]
+        %half: I64 = %hi.sub(%lo).sdiv(2)
+        %mid:  I64 = %lo.add(%half)
+        %v:    I32 := #arr[%mid]
         select:
-            %v.eq(%target) -> found(%mid)
-            %v.slt(%target) -> loop_higher(%mid, %hi)
+            %v.eq(%target) -> return(%mid)
+            %v.slt(%target) -> loop(%mid.add(1), %hi)
             _ -> loop(%lo, %mid)
-
-    block loop_higher(%mid: I64, %hi: I64):
-        %new_lo: I64 = %mid.add(1)
-        jump loop(%new_lo, %hi)
-
-    block found(%i: I64):
-        return(%i)
-
-    block not_found():
-        return(-1)
 ```
 
 **Key patterns:**
 
-- Loop state via block parameters (`%lo`, `%hi`)
-- Three-way condition via `select`
-- Early exit via dedicated block
+- Loop state lives in block parameters (`%lo`, `%hi`).
+- `select` handles the three-way decision.
+- Inline `return` covers both exits, so there are no wrapper blocks.
 
 ---
 
@@ -47,22 +38,15 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
 ```disl
 routine caesar_shift(%c: I8, %shift: I32) -> I8
     block entry():
-        %is_upper_lo: Bool = %c.sge(b'A')
-        %is_upper_hi: Bool = %c.sle(b'Z')
-        %is_upper: Bool = %is_upper_lo.bitand(%is_upper_hi)
-        branch %is_upper ? shift_it() : keep_it()
+        %is_upper: Bool = %c.sge(b'A').bitand(%c.sle(b'Z'))
+        branch %is_upper ? shift_it() : return(%c)
 
     block shift_it():
-        %c_a: I8 = %c.sub(b'A')
-        %offset: I32 = %c_a.to_i32()
-        %sum: I32 = %offset.add(%shift)
-        %shifted: I32 = %sum.srem(26)
-        %new_offset: I8 = %shifted.trunc<I8>()
-        %new_c: I8 = %new_offset.add(b'A')
+        %offset:     I32 = %c.sub(b'A').to_i32()
+        %shifted:    I32 = %offset.add(%shift).srem(26)
+        %new_offset: I8  = %shifted.to_i8()
+        %new_c:      I8  = %new_offset.add(b'A')
         return(%new_c)
-
-    block keep_it():
-        return(%c)
 
 routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>) -> Void
     block entry():
@@ -73,11 +57,10 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
         branch %done ? finish() : process(%i)
 
     block process(%i: I64):
-        %c: I8 := #text[%i]
-        %new_c: I8 = caesar_shift(%c, %shift)
+        %c:     I8 := #text[%i]
+        %new_c: I8  = caesar_shift(%c, %shift)
         #out[%i] = %new_c
-        %next: I64 = %i.add(1)
-        jump loop(%next)
+        jump loop(%i.add(1))
 
     block finish():
         #out[%length] = b'\0'
@@ -86,214 +69,233 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
 
 **Key patterns:**
 
-- I8 arithmetic: `%c.sub(b'A')` → I8 result
-- Explicit type conversions: `to_i<N>`, `to_u<N>`, `trunc`
-- Array traversal loop
+- `I8` arithmetic with byte literals: `%c.sub(b'A')`.
+- Explicit width changes: `to_i32()` to widen, `to_i8()` to truncate.
+- Routine parameters (`%shift`, `%length`, `#out`) are visible in every block.
 
 ---
 
 ## Dijkstra's Shortest Path
 
+Condensed from `playground/dijkstra.disl`.
+
 ```disl
 struct Edge
-    to: I64
-    weight: I32
+    to:     I64
+    weight: I64
 
-struct State
-    dist: I32
+struct DijkstraEntry
+conform Priority<DijkstraEntry>
+    dist: I64
     node: I64
 
-; Priority comparison (smaller distance = higher priority)
-struct StatePriority
-
-routine StatePriority.higher_priority(%a: State, %b: State) -> Bool
+; lower distance = higher priority
+routine DijkstraEntry.less(%a: Self, %b: Self) -> Bool
     block entry():
-        %ad: I32 = %a.dist
-        %bd: I32 = %b.dist
-        %r: Bool = %ad.slt(%bd)
-        return(%r)
+        %a_dist: I64  = %a.dist
+        %b_dist: I64  = %b.dist
+        %result: Bool = %a_dist.slt(%b_dist)
+        return(%result)
 
+; #adj[u] is a heap-allocated List<Edge>; #dist has %n slots
 routine dijkstra(
-    #graph: Ptr<List<List<Edge>>>,
-    %src: I64,
-    %n: I64,
-    #dist_out: Ptr<I32>,
-    #alloc: Ptr<Allocator>
+    #adj:    Ptr<List<Ptr<List<Edge>>>>,
+    %n:      I64,
+    %source: I64,
+    #dist:   Ptr<I64>,
+    #alloc:  Ptr<Allocator>
 ) -> Void
     block entry():
-        ; initialize distance array
-        jump init_loop(0)
+        %pq_val: PriorityQueue<DijkstraEntry> = PriorityQueue<DijkstraEntry>.new(#alloc)
+        #pq: Ptr<PriorityQueue<DijkstraEntry>> = alloca<PriorityQueue<DijkstraEntry>>([%pq_val])
+        jump fill_inf(0, #pq)
 
-    block init_loop(%i: I64):
+    block fill_inf(%i: I64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
         %done: Bool = %i.sge(%n)
-        branch %done ? init_done() : init_set(%i)
+        branch %done ? seed(#pq) : write_inf(%i, #pq)
 
-    block init_set(%i: I64):
-        #dist_out[%i] = 0x7fffffff   ; INF
-        %next_i: I64 = %i.add(1)
-        jump init_loop(%next_i)
+    block write_inf(%i: I64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        #dist[%i] = I64.MAX
+        jump fill_inf(%i.add(1), #pq)
 
-    block init_done():
-        #dist_out[%src] = 0
-        %pq: PriorityQueue<State> = PriorityQueue<State, StatePriority>.new(#alloc)
-        #pq.push(State { dist: 0, node: %src }, #alloc)
-        jump pq_loop()
+    block seed(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        #dist[%source] = 0
+        %first: DijkstraEntry = DijkstraEntry { dist: 0, node: %source }
+        #pq.push(%first)
+        jump main_loop(#pq)
 
-    block pq_loop():
+    block main_loop(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
         %empty: Bool = #pq.is_empty()
-        branch %empty ? done() : process_top()
+        branch %empty ? done(#pq) : dequeue(#pq)
 
-    block process_top():
-        %state: State = #pq.pop()
-        %cur_dist: I32 := #dist_out[%state.node]
-        %sd: I32 = %state.dist
-        %stale: Bool = %sd.sgt(%cur_dist)
-        branch %stale ? pq_loop() : relax(%state)
+    block dequeue(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        %entry: DijkstraEntry = #pq.pop()
+        %d:     I64  = %entry.dist
+        %u:     I64  = %entry.node
+        %best:  I64 := #dist[%u]
+        %stale: Bool = %d.sgt(%best)
+        ; re-push instead of decrease-key leaves stale entries — skip them
+        branch %stale ? main_loop(#pq) : scan(%u, %d, #pq)
 
-    block relax(%state: State):
-        %edges: List<Edge> = #graph.get(%state.node)
-        jump edge_loop(%state, 0)
+    block scan(%u: I64, %d: I64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        #list: Ptr<List<Edge>> = #adj.get(%u)
+        %len:  I64 = #list.length()
+        jump edge_loop(0, %len, %d, #list, #pq)
 
-    block edge_loop(%state: State, %i: I64):
-        %edge_count: I64 = %edges.length()
-        %done: Bool = %i.sge(%edge_count)
-        branch %done ? pq_loop() : process_edge(%state, %i)
+    block edge_loop(%i: I64, %len: I64, %d: I64, #list: Ptr<List<Edge>>, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        %done: Bool = %i.sge(%len)
+        branch %done ? main_loop(#pq) : relax(%i, %len, %d, #list, #pq)
 
-    block process_edge(%state: State, %i: I64):
-        %edge: Edge = %edges.get(%i)
-        %sd: I32 = %state.dist
-        %ew: I32 = %edge.weight
-        %new_dist: I32 = %sd.add(%ew)
-        %old_dist: I32 := #dist_out[%edge.to]
-        %better: Bool = %new_dist.slt(%old_dist)
-        branch %better ? update(%state, %i, %edge, %new_dist) : next_edge(%state, %i)
+    block relax(%i: I64, %len: I64, %d: I64, #list: Ptr<List<Edge>>, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        %edge:     Edge = #list.get(%i)
+        %v:        I64  = %edge.to
+        %w:        I64  = %edge.weight
+        %new_dist: I64  = %d.add(%w)
+        %best:     I64 := #dist[%v]
+        %better:   Bool = %new_dist.slt(%best)
+        branch %better ? improve(%i, %len, %d, #list, #pq, %v, %new_dist) \
+                       : edge_loop(%i.add(1), %len, %d, #list, #pq)
 
-    block update(%state: State, %i: I64, %edge: Edge, %new_dist: I32):
-        #dist_out[%edge.to] = %new_dist
-        #pq.push(State { dist: %new_dist, node: %edge.to }, #alloc)
-        jump next_edge(%state, %i)
+    block improve(
+        %i: I64, %len: I64, %d: I64,
+        #list: Ptr<List<Edge>>,
+        #pq:   Ptr<PriorityQueue<DijkstraEntry>>,
+        %v: I64, %new_dist: I64
+    ):
+        #dist[%v] = %new_dist
+        %entry: DijkstraEntry = DijkstraEntry { dist: %new_dist, node: %v }
+        #pq.push(%entry)
+        jump edge_loop(%i.add(1), %len, %d, #list, #pq)
 
-    block next_edge(%state: State, %i: I64):
-        %next_i: I64 = %i.add(1)
-        jump edge_loop(%state, %next_i)
-
-    block done():
-        #pq.free(#alloc)
+    block done(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        #pq.free()
         return()
 ```
 
 **Key patterns:**
 
-- PriorityQueue with custom `Priority` Ops
-- Stale entry skip: compare dist before relaxing
-- Nested loops: outer (PQ), inner (edge traversal)
+- `Priority<T>` implemented by a plain `less` routine, with conformance declared on the struct.
+- The collection value goes into a stack slot (`alloca<...>([%pq_val])`) so its `#self` methods can be called.
+- Stale entries are skipped by comparing distances before relaxing.
+- Nested loops (queue drain, then edge scan) carry all their state in block parameters.
+- Long parameter lists span lines inside `( )`, and a long `branch` uses `\`.
 
 ---
 
-## Lazy Segment Tree Pattern
+## Lazy Segment Tree Ops
+
+`playground/segment_tree_lazy_iterative.disl` implements `LazySegmentTree<T, L>` generically over the
+`LazySegmentOps<T, L>` concept. To use it for range add / range sum on `I64`, give `I64` the required routines:
 
 ```disl
-; Range sum + range add
-; T = I64 (aggregate value), L = I64 (additive lazy tag)
-; Both roles satisfied by adding the required routines to I64.
-
-routine I64.combine(%self: I64, %right: I64) -> I64
+routine I64.combine(%self: Self, %right: Self) -> Self
     block entry():
         %sum: I64 = %self.add(%right)
         return(%sum)
 
-routine I64.apply(%self: I64, %lazy: I64, %len: I64) -> I64
+routine I64.apply(%self: Self, %lazy: I64, %len: I64) -> Self
     block entry():
-        %product: I64 = %lazy.mul(%len)
-        %result: I64 = %self.add(%product)
-        return(%result)
+        %r: I64 = %self.add(%lazy.mul(%len))
+        return(%r)
 
-; T.identity() and L.identity() both resolve to I64.identity() when T = L = I64.
-routine I64.identity() -> I64
+; T.identity() and L.identity() both resolve here when T = L = I64
+routine I64.identity() -> Self
     block entry():
         return(0)
 
-routine I64.compose(%self: I64, %older: I64) -> I64
+routine I64.compose(%self: Self, %older: Self) -> Self
     block entry():
         %sum: I64 = %self.add(%older)
         return(%sum)
 
-routine I64.is_identity_lazy(%self: I64) -> Bool
+routine I64.is_identity_lazy(%self: Self) -> Bool
     block entry():
         %r: Bool = %self.eq(0)
         return(%r)
 
 ; usage
-%tree: LazySegmentTree<I64, I64> = LazySegmentTree<I64, I64>.new(%n, #alloc)
+%tree_val: LazySegmentTree<I64, I64> = LazySegmentTree<I64, I64>.new(%n, #alloc)
 ```
 
-The segment tree core is implemented generically with a `LazySegmentOps<T, L>` concept.
+> A multi-type concept like this has no single `struct … conform` site. How its conformance is declared is still open.
+> See [Roadmap](Roadmap#open-questions).
 
 ---
 
-## Manual Union Pattern (Result\<T, E>)
+## Manual Union Pattern
+
+Disl has no `union` keyword. A struct whose only field is a suitably aligned byte buffer gives the same layout, and
+views are explicit pointer casts. From `playground/union_demo.disl`:
 
 ```disl
-; compute size/alignment with sizeof + alignof
-const RESULT_SIZE: I64 = max(sizeof<I64>(), sizeof<I32>())
-const RESULT_ALIGN: I64 = max(alignof<I64>(), alignof<I32>())
+struct UnionTwo<A, B>
+require A: typename, B: typename
+    @aligned(max(alignof<A>(), alignof<B>()))
+    storage: Array<I8, max(sizeof<A>(), sizeof<B>())>
 
-struct ResultStorage
-    @aligned(RESULT_ALIGN)
-    data: Array<I8, RESULT_SIZE>
-    tag: Bool    ; true = Ok, false = Err
+enum ResultTag: I32
+    Ok:  0
+    Err: 1
 
-routine ResultStorage.set_ok(#self: Ptr<ResultStorage>, %val: I64) -> Void
+struct Result
+    tag: ResultTag
+    payload: UnionTwo<I64, I32>
+
+routine Result.print(#self: Ptr<Self>) -> Void
     block entry():
-        #ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
-        #ptr = %val
-        #self.tag = true
+        %tag: ResultTag := #self.tag
+        switch %tag:
+            ResultTag.Ok -> print_ok()
+            ResultTag.Err -> print_err()
+            _ -> unreachable
+
+    block print_ok():
+        #payload: Ptr<UnionTwo<I64, I32>> = #self.payload     ; field address
+        #ok_view: Ptr<I64> = #payload.cast<I64>()
+        %v: I64 := #ok_view
+        ; ...
         return()
 
-routine ResultStorage.get_ok(#self: Ptr<ResultStorage>) -> I64
-    block entry():
-        #ptr: Ptr<I64> = bitcast<Ptr<Array<I8, RESULT_SIZE>>, Ptr<I64>>(#self.data)
-        %val: I64 := #ptr
-        return(%val)
+    block print_err():
+        #payload: Ptr<UnionTwo<I64, I32>> = #self.payload
+        #err_view: Ptr<I32> = #payload.cast<I32>()
+        %code: I32 := #err_view
+        ; ...
+        return()
 ```
 
 **Key patterns:**
 
-- `sizeof`, `alignof`, `max` to compute union size
-- `bitcast` to reinterpret the same memory as a different type
-- tag field to track which variant is active
+- `sizeof`, `alignof`, and `max` size the storage at compile time.
+- A pointer cast reinterprets the same bytes as a different type.
+- An enum tag records which view is active. Checking it is the caller's job.
 
 ---
 
 ## Allocator Pattern
 
 ```disl
-; using the heap allocator
-routine create_data(#alloc: Ptr<Allocator>) -> Ptr<I32>
+routine create_data(#alloc: Ptr<Allocator>, %n: I64) -> Ptr<I32>
     block entry():
-        #p: Ptr<I32> = alloc<I32>(#alloc, 100)
-        jump fill(0)
+        #p: Ptr<I32> = alloc<I32>(#alloc, %n)
+        %failed: Bool = #p.is_null()
+        branch %failed ? trap() : fill(0, #p)
 
-    block fill(%i: I64):
-        %done: Bool = %i.sge(100)
-        branch %done ? return_ptr() : set_val(%i)
+    block fill(%i: I64, #p: Ptr<I32>):
+        %done: Bool = %i.sge(%n)
+        branch %done ? return(#p) : set_val(%i, #p)
 
-    block set_val(%i: I64):
-        %v: I32 = %i.trunc<I32>()
-        #p[%i] = %v
-        %next: I64 = %i.add(1)
-        jump fill(%next)
+    block set_val(%i: I64, #p: Ptr<I32>):
+        #p[%i] = %i.to_i32()
+        jump fill(%i.add(1), #p)
 
-    block return_ptr():
-        return(#p)
-
-; caller decides the allocator
+; the caller chooses the allocator
 routine main() -> I32
     block entry():
-        %heap_alloc: Allocator = make_heap_allocator()
-        #alloc: Ptr<Allocator> = alloca<Allocator>(%heap_alloc)
+        %heap: Allocator = make_heap_allocator()
+        #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
-        #data: Ptr<I32> = create_data(#alloc)
+        #data: Ptr<I32> = create_data(#alloc, 100)
         ; ... use
         free<I32>(#alloc, #data)
         return(0)
@@ -304,40 +306,37 @@ routine main() -> I32
 ## C FFI Pattern
 
 ```disl
-; declarations
 @[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
+routine c_printf_i(#fmt: Ptr<I8>, %x: I64) -> I32
 
 @[external("c"), callconv("c"), symbol("fopen")]
-routine c_fopen(#path: Ptr<I8>, #mode: Ptr<I8>) -> Ptr<Void>
+routine c_fopen(#path: Ptr<I8>, #mode: Ptr<I8>) -> Ptr
 
 @[external("c"), callconv("c"), symbol("fclose")]
-routine c_fclose(#file: Ptr<Void>) -> I32
+routine c_fclose(#file: Ptr) -> CInt
 
-; usage
 routine main() -> I32
     block entry():
-        c_printf("Hello, %lld!\n", 42)
-
-        #f: Ptr<Void> = c_fopen("data.txt", "r")
+        c_printf_i("Hello, %lld!\n", 42)
+        #f: Ptr = c_fopen("data.txt", "r")
         %f_null: Bool = #f.is_null()
-        branch %f_null ? open_failed() : opened(#f)
+        branch %f_null ? return(1) : opened(#f)
 
-    block open_failed():
-        c_printf("Failed to open\n", 0)
-        return(1)
-
-    block opened(#f: Ptr<Void>):
+    block opened(#f: Ptr):
         ; ... file processing
         c_fclose(#f)
         return(0)
 ```
 
+- Pointer parameters use `#`. An opaque C handle (`FILE*`) is the untyped `Ptr`.
+- String literals passed to `Ptr<I8>` parameters are null-terminated static bytes.
+- `%lld` matches `I64`.
+
 ---
 
 ## Loop Pattern Collection
 
-### check-first loop
+### Check-first (while)
 
 ```disl
 jump loop()
@@ -349,12 +348,9 @@ block loop():
 block body():
     ; process
     jump loop()
-
-block exit():
-    return()
 ```
 
-### for i pattern
+### Counted (for i)
 
 ```disl
 ; for (i = 0; i < n; i++) { body(i) }
@@ -366,75 +362,29 @@ block loop(%i: I64):
 
 block body(%i: I64):
     ; use %i
-    %next: I64 = %i.add(1)
-    jump loop(%next)
-
-block exit():
-    return()
+    jump loop(%i.add(1))
 ```
 
-### body-first loop
+### Body-first (do-while)
 
 ```disl
 jump body()
 
 block body():
     ; process
-    %cond: Bool = ...
-    branch %cond ? body() : exit()
-
-block exit():
-    return()
+    %again: Bool = ...
+    branch %again ? body() : exit()
 ```
 
-### break pattern
+### Early Exit (break)
 
 ```disl
-; conditional exit from loop
 block loop(%i: I64):
     %found: Bool = ...
-    branch %found ? break_out(%i) : continue_loop(%i)
+    branch %found ? return(%i) : next(%i)
 
-block break_out(%i: I64):
-    ; post-exit processing
-    return(%i)
-
-block continue_loop(%i: I64):
-    ; next iteration
-    %next: I64 = %i.add(1)
-    jump loop(%next)
+block next(%i: I64):
+    jump loop(%i.add(1))
 ```
 
----
-
-## Antipatterns
-
-### Wrapper block for a single return
-
-Jumping to a block whose only statement is `return` is noise — use the inline terminator directly.
-
-```disl
-; antipattern
-branch %done ? finish(%result) : continue(%i)
-
-block finish(%v: T):
-    return(%v)
-
-; correct
-branch %done ? return(%result) : continue(%i)
-```
-
-The same applies to unconditional jumps:
-
-```disl
-; antipattern
-jump done(%result)
-
-block done(%v: T):
-    return(%v)
-
-; correct
-return(%result)
-```
-
-`return` is an inline terminator — it can appear anywhere a block call can. A single-statement return block adds indirection without adding meaning.
+For block naming, wrapper blocks, and when to name intermediates, see [Style Guide](Style-Guide).

@@ -4,163 +4,96 @@
 
 ## What is a Concept?
 
-A Concept is a **compile-time contract** — it defines the set of routines a type must provide.
+A concept is a **compile-time contract**: a named set of routines that a type must provide.
 
-- Not a runtime interface — no vtable, no boxing
-- Explicit — a type declares conformance with `conform`
-- Checked at compile time, zero runtime overhead
+- It isn't a runtime interface: no vtable, no boxing.
+- Conformance is **explicit**: a type declares it with `conform`, and the compiler checks that the required routines
+  exist.
+- It costs nothing at runtime.
 
 ```disl
 concept Name<T>
-    routine T.required_method(...) -> ...
+require T: typename
+    routine Self.required_method(...) -> ...
+```
+
+Inside a concept, **`Self` is the conforming type**, the type that writes `conform Name<...>`. For
+`struct I64 conform Equal<I64>`, `Self` is `I64`. For `struct ListIter<T> conform Iterator<T, ListIter<T>>`, `Self`
+is `ListIter<T>`.
+
+A concept that constrains several types at once has no single conformer. Its required routines name their owner
+explicitly (from the playground's lazy segment tree):
+
+```disl
+concept LazySegmentOps<T, L>
+require T: typename, L: typename
+    routine T.combine(%self: Self, %right: Self) -> Self
+    routine T.apply(%self: Self, %lazy: L, %length: I64) -> Self
+    routine L.compose(%self: Self, %older: Self) -> Self
+    routine T.identity() -> Self
+    routine L.identity() -> Self
 ```
 
 ---
 
 ## Declaring Conformance
 
-Use `conform` as part of the struct declaration to state which concepts a type satisfies.
-The compiler verifies that the required routines exist.
+`conform` goes at column 0 right after the struct header, before `require`.
 
-**Unconditional** — the type always satisfies the concept:
+**Unconditional**: the type always satisfies the concept.
 
 ```disl
 struct I64
 conform Equal<I64>, Compare<I64>, Hash<I64>
+
+struct String
+conform Equal<String>, Compare<String>, Hash<String>
+    data:   Ptr<I8>
+    length: I64
 ```
 
-**Conditional** — the type satisfies the concept only when its type parameters do:
-
-```disl
-struct List<T>
-conform Equal<List<T>>
-require T: typename, Equal<T>
-```
-
-**Multiple conditional conformances with different constraints:**
+**Conditional**: the type satisfies the concept only when its parameters do. Each `conform` line carries its own
+`require`:
 
 ```disl
 struct Option<T>
 conform Equal<Option<T>> require T: typename, Equal<T>
 conform Hash<Option<T>>  require T: typename, Hash<T>
 require T: typename
+    tag: Bool
+    value: T
 ```
 
----
-
-## Defined Concepts
-
-### `Equal<T>`
-
-Equality comparison.
+The routines that implement a conditional conformance repeat the constraint:
 
 ```disl
-concept Equal<T>
-    routine T.eq(%a: T, %b: T) -> Bool
+routine Option<T>.eq(%self: Self, %other: Self) -> Bool
+require T: typename, Equal<T>
+    block entry():
+        ; ...
 ```
 
-### `Compare<T>`
+> The collections currently declare `conform Equal<List<T>>` unconditionally, with `Equal<T>` placed in the struct's
+> own `require` clause. Read literally, that makes `Equal<T>` mandatory for every `List<T>`. See
+> [Roadmap](Roadmap#open-questions).
 
-Three-way comparison — used by BTreeMap, BTreeSet, BTreeList, and sort.
-
-```disl
-concept Compare<T>
-    routine T.compare(%self: T, %other: T) -> I32
-    ; return: negative = self < other, 0 = equal, positive = self > other
-```
-
-### `Hash<T>`
-
-Hash value computation.
-
-```disl
-concept Hash<T>
-    routine T.hash(%self: T) -> I64
-```
-
-### `HashEqual<T>`
-
-Hash + equality — used by HashMap, HashSet.
+**Refinement**: a concept can require another concept with `conform`:
 
 ```disl
 concept HashEqual<T>
-    require Equal<T>
-    require Hash<T>
-```
-
-### `Priority<T>`
-
-Priority comparison — used by PriorityQueue.
-
-```disl
-concept Priority<T>
-    routine T.less(%a: T, %b: T) -> Bool
-    ; true = a should be closer to the top than b
-```
-
-### `Iterator<T, Iter>`
-
-Traversal — all collection iterators satisfy this.
-
-```disl
-concept Iterator<T, Iter>
-    routine Iter.next(#self: Ptr<Iter>) -> Option<T>
+conform Equal<T>, Hash<T>
+require T: typename
 ```
 
 ---
 
-## Concept Implementation Examples
+## Using Concepts as Constraints
 
-### Integer Comparison
-
-```disl
-struct I32
-conform Equal<I32>, Compare<I32>, Hash<I32>
-
-routine I32.eq(%self: I32, %other: I32) -> Bool
-    block entry():
-        %r: Bool = %self.ieq(%other)
-        return(%r)
-
-routine I32.compare(%self: I32, %other: I32) -> I32
-    block entry():
-        %lt: Bool = %self.slt(%other)
-        branch %lt ? return(-1) : maybe_gt(%self, %other)
-
-    block maybe_gt(%self: I32, %other: I32):
-        %gt: Bool = %self.sgt(%other)
-        branch %gt ? return(1) : return(0)
-
-routine I32.hash(%self: I32) -> I64
-    block entry():
-        %v: I64 = %self.to_u64()
-        %h: I64 = xxh64_hash_i64(%v, 0)
-        return(%h)
-```
-
-### Conditional Conformance
+List the concept in a generic routine's `require` clause. Inside the body, the concept's routines are callable on
+`T` values, either as methods or through the explicit namespace:
 
 ```disl
-struct List<T>
-conform Equal<List<T>>
-require T: typename, Equal<T>
-
-routine List<T>.eq(%self: List<T>, %other: List<T>) -> Bool
-require T: typename, Equal<T>
-    ; ... element-wise comparison
-```
-
----
-
-## Concept Usage
-
-```disl
-; generic algorithm with concept constraint
-routine binary_search<T>(
-    #arr: Ptr<T>,
-    %len: I64,
-    %target: T
-) -> I64
+routine binary_search<T>(#arr: Ptr<T>, %len: I64, %target: T) -> I64
 require T: typename, Compare<T>
     block entry():
         jump loop(0, %len)
@@ -170,32 +103,155 @@ require T: typename, Compare<T>
         branch %done ? return(-1) : check(%lo, %hi)
 
     block check(%lo: I64, %hi: I64):
-        %diff: I64 = %hi.sub(%lo)
-        %half: I64 = %diff.sdiv(2)
+        %half: I64 = %hi.sub(%lo).sdiv(2)
         %mid: I64 = %lo.add(%half)
         %v: T := #arr[%mid]
-        %cmp: I32 = %v.compare(%target)
-        %found: Bool = %cmp.eq(0)
-        %less: Bool = %cmp.slt(0)
-        %mid_next: I64 = %mid.add(1)
-        branch %found ? return(%mid) : check_less(%less, %lo, %hi, %mid, %mid_next)
-
-    block check_less(%less: Bool, %lo: I64, %hi: I64, %mid: I64, %mid_next: I64):
-        branch %less ? loop(%mid_next, %hi) : loop(%lo, %mid)
+        %cmp: I32 = %v.compare(%target)          ; or: T.compare(%v, %target)
+        select:
+            %cmp.eq(0) -> return(%mid)
+            %cmp.slt(0) -> loop(%mid.add(1), %hi)
+            _ -> loop(%lo, %mid)
 ```
 
 ---
 
-## Required Concepts per Collection
+## Stdlib Concepts
 
-| Collection         | Required Concept              | Conforms To                  |
-|--------------------|-------------------------------|------------------------------|
-| `HashMap<K, V>`    | `HashEqual<K>`, `Equal<V>`    | `Equal<HashMap<K, V>>`       |
-| `HashSet<T>`       | `HashEqual<T>`                | `Equal<HashSet<T>>`          |
-| `BTreeMap<K, V>`   | `Compare<K>`, `Equal<V>`      | `Equal<BTreeMap<K, V>>`      |
-| `BTreeSet<T>`      | `Compare<T>`                  | `Equal<BTreeSet<T>>`         |
-| `BTreeList<T>`     | `Equal<T>` (for eq only)      | `Equal<BTreeList<T>>`        |
-| `List<T>`          | `Equal<T>` (for eq only)      | `Equal<List<T>>`             |
-| `Deque<T>`         | `Equal<T>` (for eq only)      | `Equal<Deque<T>>`            |
-| `Array<T, N>`      | `Equal<T>` (for eq only)      | `Equal<Array<T, N>>`         |
-| `PriorityQueue<T>` | `Priority<T>`                 | —                            |
+Defined in `stdlib/algorithm/concepts.disl`.
+
+### `Equal<T>`
+
+```disl
+concept Equal<T>
+require T: typename
+    routine Self.eq(%a: Self, %b: Self) -> Bool
+```
+
+### `Hash<T>`
+
+```disl
+concept Hash<T>
+require T: typename
+    routine Self.hash(%value: Self) -> I64
+```
+
+### `HashEqual<T>`
+
+`Equal` + `Hash`, used by `HashMap` and `HashSet`.
+
+```disl
+concept HashEqual<T>
+conform Equal<T>, Hash<T>
+require T: typename
+```
+
+### `Compare<T>`
+
+A three-way comparison, used by `BTreeMap`, `BTreeSet`, and `List.sort`.
+
+```disl
+concept Compare<T>
+require T: typename
+    ; < 0 when a < b, 0 when equal, > 0 when a > b
+    routine Self.compare(%a: Self, %b: Self) -> I32
+```
+
+### `Priority<T>`
+
+The heap ordering used by `PriorityQueue`.
+
+```disl
+concept Priority<T>
+require T: typename
+    ; true when a should be closer to the top than b
+    routine Self.less(%a: Self, %b: Self) -> Bool
+```
+
+### `Iterator<T, Iter>`
+
+Traversal. Every collection iterator conforms to this.
+
+```disl
+concept Iterator<T, Iter>
+require T: typename
+    ; the next element, or Option<T>.none() when exhausted
+    routine Self.next(#self: Ptr<Self>) -> Option<T>
+```
+
+---
+
+## Implementing a Concept
+
+```disl
+struct Task
+conform Priority<Task>
+    deadline: I64
+    id: I64
+
+routine Task.less(%a: Self, %b: Self) -> Bool
+    block entry():
+        %da: I64 = %a.deadline
+        %db: I64 = %b.deadline
+        %r: Bool = %da.slt(%db)
+        return(%r)
+
+; Task can now be used in PriorityQueue<Task>
+```
+
+How the stdlib implements `Compare` for integers (`stdlib/types/i64.disl`):
+
+```disl
+routine I64.compare(%self: Self, %other: Self) -> I32
+    block entry():
+        %lt: Bool = %self.slt(%other)
+        branch %lt ? return(-1) : maybe_gt(%self, %other)
+
+    block maybe_gt(%self: Self, %other: Self):
+        %gt: Bool = %self.sgt(%other)
+        branch %gt ? return(1) : return(0)
+
+routine I64.hash(%self: Self) -> I64
+    block entry():
+        %h: I64 = xxh64_hash_i64(%self, 0)
+        return(%h)
+```
+
+---
+
+## Requirements per Collection
+
+| Collection         | Element requirement                     | Conforms to              |
+|--------------------|-----------------------------------------|--------------------------|
+| `HashMap<K, V>`    | `HashEqual<K>`, `Equal<V>`              | `Equal<HashMap<K, V>>`   |
+| `HashSet<T>`       | `HashEqual<T>`                          | `Equal<HashSet<T>>`      |
+| `BTreeMap<K, V>`   | `Compare<K>`, `Equal<V>`                | `Equal<BTreeMap<K, V>>`  |
+| `BTreeSet<T>`      | `Compare<T>`                            | `Equal<BTreeSet<T>>`     |
+| `BTreeList<T>`     | `Equal<T>`                              | `Equal<BTreeList<T>>`    |
+| `List<T>`          | `Equal<T>`; `Compare<T>` for `sort()`   | `Equal<List<T>>`         |
+| `Deque<T>`         | `Equal<T>`                              | `Equal<Deque<T>>`        |
+| `Array<T, N>`      | `Equal<T>`                              | `Equal<Array<T, N>>`     |
+| `PriorityQueue<T>` | `Priority<T>`                           | —                        |
+| iterators          | —                                       | `Iterator<…>`            |
+
+> **Signature mismatch:** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value. `List.eq` and `Option.eq` match
+> that, but the other collections define `eq(#self: Ptr<Self>, #other: Ptr<Self>)`. See
+> [Roadmap](Roadmap#open-questions).
+
+---
+
+## Sorting
+
+`stdlib/algorithm/sort.disl` provides a stable hybrid merge sort for `List<T>`:
+
+```disl
+routine List<T>.sort(#self: Ptr<Self>) -> Void
+require T: typename, Compare<T>
+```
+
+- **Length ≤ 32:** in-place insertion sort, no allocation.
+- **Longer lists:** insertion-sort runs of 32, then merge them bottom-up using a scratch buffer from the list's own
+  allocator. The buffers ping-pong, and the result is copied back if it ends up in the scratch buffer.
+- **Stable:** on ties, the merge takes from the left run.
+
+The building blocks are generic over a raw buffer: `sort_insertion<T>(#data, %lo, %hi)` and
+`sort_merge<T>(#src, #dst, %lo, %mid, %hi)`.

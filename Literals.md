@@ -12,7 +12,10 @@
 0o17         ; octal
 ```
 
-- Polymorphic type — inferred from context
+- Integer literals are untyped. They take their type from context: the annotated binding, the parameter they're
+  passed to, or the other operand of an operation.
+- Values beyond the signed range are written in two's complement. For example, xxHash's `0x9E3779B185EBCA87` is
+  written as `-7046029288634856825` in `stdlib/hash.disl`.
 
 ---
 
@@ -35,7 +38,7 @@ false
 
 ---
 
-## I8 character literal (`b'...'`)
+## I8 Byte Literal (`b'...'`)
 
 ```disl
 b'A'         ; ASCII byte
@@ -47,12 +50,12 @@ b'\''        ; single quote
 b'\xFF'      ; hex escape
 ```
 
-- `b` prefix → I8 (single byte)
-- Multi-byte characters like `b'한'` are rejected — must fit in one byte
+- The `b` prefix gives an `I8` (one byte).
+- Multi-byte characters such as `b'한'` are rejected because they don't fit in one byte.
 
 ---
 
-## I32 character literal (`'...'`)
+## I32 Character Literal (`'...'`)
 
 ```disl
 'A'          ; Unicode scalar value (U+0041)
@@ -61,7 +64,7 @@ b'\xFF'      ; hex escape
 '\u{1F600}'  ; emoji codepoint
 ```
 
-- No `b` prefix → I32 (Unicode scalar value)
+- Without the prefix, a character literal is an `I32` Unicode scalar value.
 
 ---
 
@@ -73,8 +76,19 @@ b'\xFF'      ; hex escape
 "line1\nline2"
 ```
 
-- String literals desugar to a `String` constant (`data: Ptr<I8>`, `length: I64`) — no heap allocation
-- The pointed-to data is static; the `String` is a non-owning view
+- A string literal is a static, null-terminated UTF-8 byte sequence.
+- Where a `String` is expected, it becomes a `String` constant (`data: Ptr<I8>`, `length: I64`). There's no heap
+  allocation, and the `String` is a non-owning view.
+- Where a `Ptr<I8>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
+
+  ```disl
+  @[external("c"), callconv("c"), symbol("printf")]
+  routine c_printf_s(#fmt: Ptr<I8>) -> I32
+
+  c_printf_s("hello\n")
+  ```
+
+> The `Ptr<I8>` form is what the playground examples rely on. See [Roadmap](Roadmap#open-questions).
 
 ---
 
@@ -85,13 +99,15 @@ b'\xFF'      ; hex escape
 [[1, 2, 3], [4, 5, 6]]
 ```
 
-Used as the argument to `alloca<Array<...>>`:
+Array literals appear only as the initializer of `alloca`:
 
 ```disl
 #arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
 ```
 
-- Element count mismatch with Array size → compile error
+- A mismatch between the element count and the Array size is a compile error.
+- A scalar or struct `alloca` uses a one-element list for its initial value: `alloca<Allocator>([%alloc])`. See
+  [Memory Model](Memory-Model#stack-allocation-alloca).
 
 ---
 
@@ -100,7 +116,10 @@ Used as the argument to `alloca<Array<...>>`:
 ```disl
 Vector3D { x: 1.0, y: 2.0, z: 3.0 }
 Pair<I32, Bool> { first: 42, second: true }
+Self { data: null, length: 0 }          ; inside a type-associated routine
 ```
+
+Struct literals may span lines inside the braces. See [Lexical Structure](Lexical-Structure#line-continuation).
 
 ---
 
@@ -121,15 +140,22 @@ enum Color: I8
     Blue
 ```
 
-Variants without `:` auto-increment from 0 (or from the previous value + 1).
+A variant without `:` takes the previous value + 1, starting from 0.
+
+---
+
+## Null
+
+```disl
+#p: Ptr<I32> = null     ; typed null — Ptr<T> taken from context
+```
 
 ---
 
 ## Inline Literal Arguments
 
-Integer and boolean literals may appear directly as operation arguments when
-the type can be inferred from the other operand. At least one operand must be
-a typed SSA value.
+Integer and boolean literals may appear directly as operation arguments, or as the receiver, when the type can be
+inferred from the other operand. At least one operand must be a typed SSA value.
 
 ```disl
 ; ok — %cmp: I32 resolves 0 to I32
@@ -138,8 +164,9 @@ a typed SSA value.
 ; ok — %len: I64 resolves 1 to I64
 %next: I64 = %len.add(1)
 
-; ok — literal as receiver, type inferred from argument
+; ok — literal as receiver, type inferred from the argument
 %width: I64 = 1.shl(%height)
+%neg:   I32 = 0.sub(%x)
 
 ; rejected — both operands are untyped literals
 %bad: Bool = 0.eq(1)
@@ -158,43 +185,7 @@ This avoids naming single-use literal intermediates:
 
 ---
 
-## Null
+## Constants
 
-```disl
-null    ; typed null (Ptr<T> inferred from context)
-```
-
-```disl
-#p: Ptr<I32> = null
-```
-
----
-
-## `const` (Compile-Time Constants)
-
-```disl
-const PI: F64 = 3.14159265358979
-const MAX_SIZE: I64 = 1024
-const NODE_CHILDREN: I64 = NODE_KEYS.add(1)
-const ALIGN: I64 = max(alignof<I64>(), alignof<F64>())
-```
-
-**Valid positions:**
-
-- `N` in `Array<T, N>`
-- `@aligned(N)`
-- Generic arguments
-- Enum values
-- Other consts
-- Regular value positions (compile-time value substituted at use site)
-
-**Allowed RHS:**
-
-- Integer/boolean/float arithmetic
-- Other consts
-- `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`
-
-**Rejected RHS:**
-
-- Regular routine calls
-- Runtime-dependent expressions
+Named compile-time constants (`const`) are covered in
+[Type System → const](Type-System#const-compile-time-constants).

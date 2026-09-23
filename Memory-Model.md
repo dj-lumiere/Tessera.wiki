@@ -1,216 +1,234 @@
 # Memory Model
 
-Disl's memory is completely explicit. No hidden allocation, no automatic deallocation, no implicit copies.
+Memory in Disl is completely explicit: no hidden allocation, no automatic deallocation, no implicit copies.
 
 ---
 
-## Load / Store
+## The Rule
 
-| Operation   | Syntax         | LLVM IR               |
-|-------------|----------------|-----------------------|
-| **Binding** | `%x: T = expr` | SSA value definition  |
-| **Store**   | `#p = %v`      | `store T %v, Ptr #p`  |
-| **Load**    | `%v: T := #p`  | `%v = load T, Ptr #p` |
+| Syntax                        | Meaning               | LLVM IR                         |
+|-------------------------------|-----------------------|---------------------------------|
+| `%x: T = expr`                | **binding**           | SSA value definition            |
+| `#p: Ptr<T> = expr`           | **binding** (pointer) | SSA value definition / GEP      |
+| `#p = %v`, `#p.f = %v`, `#p[i] = %v` | **store**      | `getelementptr` + `store`       |
+| `%v: T := #p`, `:= #p.f`, `:= #p[i]` | **load**       | `getelementptr` + `load`        |
 
-**LHS sigil distinguishes the meaning:**
+- **`:=` always reads memory.**
+- **`=` never reads memory.** With a type annotation it's a binding; without one (the target is an existing
+  pointer, field, or element) it's a store.
 
 ```disl
-%v: I32 = 42           ; binding (LHS is %)
-#p = %v                ; store (LHS is #)
-%w: I32 := #p          ; load (RHS is Ptr, uses :=)
+%v: I32 = 42           ; binding
+#p = %v                ; store — no annotation
+%w: I32 := #p          ; load
 ```
 
-> `:=` is always a load; `=` is binding or store — distinguished by the LHS sigil.
+A place expression (`#p.field`, `#p[i]`, `#p.field[i]`) on the right of an annotated `=` is its **address**, not
+its value:
+
+```disl
+#from: Ptr<I8>      = #base[%start]    ; pointer to element %start (GEP only)
+#pay:  Ptr<Payload> = #self.payload    ; pointer to a struct field (GEP only)
+%byte: I8          := #base[%start]    ; the byte itself (GEP + load)
+```
+
+On a **value** struct, `%s.field` extracts the field. That touches no memory, so it uses `=`:
+
+```disl
+%len:  I64     = %self.length
+#data: Ptr<T>  = %self.data           ; pointer-typed field of a value struct
+```
 
 ---
 
 ## Stack Allocation (alloca)
 
 ```disl
-#x: Ptr<T> = alloca<T>                          ; uninitialized
-#x: Ptr<T> = alloca<T>(initial_value)           ; initialized (scalar)
-#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>    ; array, uninitialized
+#x:   Ptr<T>           = alloca<T>                     ; uninitialized
+#x:   Ptr<T>           = alloca<T>([%initial])         ; initialized with one value
+#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>           ; array, uninitialized
+#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([a, b, …]) ; array, initialized
 ```
 
-### Array Literal Sugar
+The initializer is always a bracketed list; a scalar or struct slot takes a one-element list:
 
 ```disl
-#arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
-#matrix: Ptr<Array<Array<I32, 3>, 2>> = alloca<Array<Array<I32, 3>, 2>>([[1,2,3],[4,5,6]])
+%heap: Allocator = make_heap_allocator()
+#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
+
+#matrix: Ptr<Array<Array<I32, 3>, 2>> = alloca<Array<Array<I32, 3>, 2>>([[1, 2, 3], [4, 5, 6]])
 ```
 
-- Element count mismatch with Array size → compile error
-- Element type inferred or explicit
+- A mismatch between the element count and the Array size is a compile error.
+- `alloca` is **stack-only**. Heap allocation uses the [Allocator pattern](#heap-allocation-allocator-pattern).
+- A common idiom is to materialize a struct value on the stack to call `#self` methods on it:
 
-> `alloca` is **stack-only**. Heap allocation uses the Allocator pattern.
+  ```disl
+  %list_val: List<I32> = List<I32>.new(#alloc)
+  #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+  #list.push(1)
+  ```
 
 ---
 
-## Field / Index Access (sugar)
+## Field / Index Access
 
-These syntaxes are lowered to LLVM IR's `getelementptr` + load/store at compile time.
+These lower to LLVM `getelementptr`, followed by `load` / `store` when used with `:=` or as a store target.
 
 ### Struct Fields
 
 ```disl
-; read value field (extract)
-%px: F32 = %point.x
-
-; read pointer field (elementptr + load)
-%px: F32 := #ptr.x
-
-; store pointer field (elementptr + store)
-#ptr.x = 3.14
+%px: F32 = %point.x         ; value struct: extract
+%px: F32 := #ptr.x          ; pointer: GEP + load
+#ptr.x = 3.14               ; pointer: GEP + store
+#px_ptr: Ptr<F32> = #ptr.x  ; pointer: GEP only (field address)
 ```
 
-### Array Index
+### Pointer Index
+
+`#p[i]` addresses the `i`-th `T` from `#p: Ptr<T>`.
 
 ```disl
-; index read
-%elem: I32 := #arr[%i]
-
-; index store
-#arr[%i] = %val
-
-; constant index
-%first: I32 := #arr[0]
+%elem: I32 := #data[%i]     ; load
+#data[%i] = %val            ; store
+%first: I32 := #data[0]     ; constant index
+#elem_ptr: Ptr<I32> = #data[%i]   ; element address
 ```
 
 ### Nested Access
 
 ```disl
-; struct inside struct
-%value: I32 := #node.inner.value
-
-; struct inside array
-%x: F32 := #points[%i].x
+%value: I32 := #node.inner.value      ; struct inside struct
+%key:   K   := #node.keys[%i]         ; Array<K, N> field, indexed in place
+%x:     F32 := #points[%i].x          ; struct inside a pointer-indexed buffer
 #points[%i].x = 1.0
+```
+
+### Arrays Behind a Pointer
+
+For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert to an element pointer:
+
+```disl
+%e: I32 = #arr.get(2)                      ; Array<I32, 5>.get — traps if out of bounds
+#elems: Ptr<I32> = #arr.cast<I32>()        ; Ptr<Array<I32, 5>> → Ptr<I32>
+%e2: I32 := #elems[2]
 ```
 
 ---
 
 ## Heap Allocation (Allocator Pattern)
 
-`alloca` is stack-only — heap allocation goes through external functions and the Allocator pattern.
-
-### Allocator Struct
+`alloca` is stack-only. Heap allocation goes through an `Allocator`, a manual vtable of C-ABI callbacks
+(`stdlib/memory.disl`):
 
 ```disl
 struct Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr<Void>, I64), Ptr<Void>>
-    realloc_fn: Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>, I64), Ptr<Void>>
-    free_fn:    Callable<@callconv("c"), (Ptr<Void>, Ptr<Void>), Void>
+    alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
+    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
+    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
     state: Ptr
 ```
 
-Manual vtable — implemented with function pointers, no interfaces or traits.
+The callbacks are FFI types (`Ptr`, `CSize`); user-facing sizes stay `I64`, and the conversion happens once inside
+the helpers.
 
 ### Default Heap Allocator
 
 ```disl
-; backed by libc malloc/free
-%alloc: Allocator = make_heap_allocator()
-#alloc_ptr: Ptr<Allocator> = alloca<Allocator>(%alloc)
+; backed by libc malloc / realloc / free
+%heap: Allocator = make_heap_allocator()
+#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 ```
 
-### Generic Helper Functions (stdlib)
+### Generic Helpers
 
 ```disl
-; allocate sizeof(T) * count bytes
-#p: Ptr<T> = alloc<T>(#alloc, %count)
-
-; reallocate
-#p: Ptr<T> = realloc<T>(#alloc, #old_ptr, %new_count)
-
-; free
-free<T>(#alloc, #ptr)
-
-; zero-initialize
-zero<T>(#ptr, %count)
-
-; copy
-copy<T>(#dst, #src, %count)
+#p: Ptr<T> = alloc<T>(#alloc, %count)          ; sizeof<T>() * count bytes (null on failure)
+#p: Ptr<T> = realloc<T>(#alloc, #old, %count)  ; resize
+free<T>(#alloc, #p)                            ; release
+zero<T>(#p, %count)                            ; memset 0
+copy<T>(#dst, #src, %count)                    ; memcpy (non-overlapping)
 ```
 
-### Usage Pattern
+### Who Holds the Allocator
 
-Every routine that performs dynamic allocation **takes an allocator as an argument**. This is the core of cost
+The allocator is always an explicit argument at the point where ownership begins. This is the core of cost
 visibility.
 
-```disl
-routine create_list<T>(#alloc: Ptr<Allocator>) -> List<T>
-require T: typename
-    block entry():
-        %list: List<T> = List<T>.new(#alloc)
-        return(%list)
+- **Free-standing allocations** take the allocator at every call: `alloc`, `realloc`, `free`, `String.concat`.
+- **Collections** take it once, in `new`, store it in the struct, and use it for every later growth and for `free`.
+  Nothing is passed to `push`, `put`, `free`, and so on:
 
-routine push_item<T>(#list: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
-require T: typename
-    block entry():
-        #list.push(%val, #alloc)
-        return()
-```
+  ```disl
+  %list_val: List<I32> = List<I32>.new(#alloc)   ; the allocator is recorded here
+  #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+  #list.push(42)                                  ; may grow via the stored allocator
+  #list.free()                                    ; releases via the stored allocator
+  ```
 
 ---
 
 ## Pointer Arithmetic
 
 ```disl
-; add offset to Ptr<T> (stdlib Ptr<T> helper)
-#next: Ptr<I32> = Ptr<I32>.add(#p, %offset)
-#prev: Ptr<I32> = Ptr<I32>.sub(#p, %offset)
+; element-wise: address of element i (preferred)
+#next: Ptr<I32> = #p[%i]
 
-; raw bitcast (type conversion)
-#typed: Ptr<I32> = bitcast<Ptr<Void>, Ptr<I32>>(#raw)
-#raw: Ptr<Void> = bitcast<Ptr<I32>, Ptr<Void>>(#typed)
+; byte-wise: Ptr<T>.offset(%bytes)
+#q: Ptr<I32> = #p.offset(8)
+
+; reinterpret
+#bytes: Ptr<I8> = #p.cast<I8>()
+#raw:   Ptr     = bitcast<Ptr<I32>, Ptr>(#p)
+#typed: Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
 ```
 
 ---
 
 ## Memory Copy / Initialization
 
+Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs declared in `stdlib/memory.disl`:
+
 ```disl
-; direct C library use
 @[external("c"), callconv("c"), symbol("memcpy")]
-routine c_memcpy(#dst: Ptr<Void>, #src: Ptr<Void>, %n: I64) -> Void
+routine c_memcpy(#dst: Ptr, #src: Ptr, %size: CSize) -> Void
 
 @[external("c"), callconv("c"), symbol("memset")]
-routine c_memset(#ptr: Ptr<Void>, %val: I32, %n: I64) -> Void
-
-; or stdlib copy<T>, zero<T>
-copy<I32>(#dst, #src, %count)
-zero<I32>(#buf, %count)
+routine c_memset(#ptr: Ptr, %value: CInt, %size: CSize) -> Void
 ```
 
 ---
 
 ## Pattern: Mutable State
 
-Disl is SSA-based, so there are no mutable variables. Mutable state is handled with pointers + alloca.
+Disl is SSA-based, so there are no mutable variables. Mutable state lives in memory behind a pointer. Because
+values don't cross block boundaries implicitly (see [Control Flow → Visibility](Control-Flow#visibility)), pass the
+pointer along:
 
 ```disl
-; counter pattern
-#counter: Ptr<I64> = alloca<I64>
-#counter = 0
+block entry():
+    #counter: Ptr<I64> = alloca<I64>([0])
+    jump update(#counter)
 
-; read and write within a block
-block update():
+block update(#counter: Ptr<I64>):
     %cur: I64 := #counter
-    %next: I64 = %cur.add(1)
-    #counter = %next
+    #counter = %cur.add(1)
     jump ...
 ```
 
-Loop "variables" are passed as block parameters — see [Control Flow](Control-Flow).
+Loop "variables" that don't need an address are passed as block parameters directly. See
+[Control Flow](Control-Flow#loop-patterns).
 
 ---
 
 ## Safety Rules
 
-Disl does not guarantee memory safety at the compiler level. User responsibilities:
+Disl doesn't guarantee memory safety at the compiler level. The user is responsible for:
 
-- Bounds check: verify directly with `%i.ult(%len)`
-- Null check: verify directly with `#p.is_null()`
-- Lifetimes: call `free` explicitly after `alloc`
+- **Bounds**: check directly with `%i.ult(%len)`, or use the stdlib accessors (`List.get`, `Array.get`, …), which
+  `trap()` when out of bounds.
+- **Null**: check directly with `#p.is_null()`.
+- **Lifetimes**: call `free` after `alloc`, and `.free()` on collections. A `String` or iterator must not outlive
+  the memory it views.
 
-This is intentional design — part of cost visibility.
+This is intentional design and part of cost visibility.

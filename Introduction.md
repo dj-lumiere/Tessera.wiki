@@ -50,6 +50,7 @@ The core of Disl is **IR discipline** — the set of properties that make IRs st
 | **Namespace**           | Name organization          |
 | **Inline terminator**   | Avoids block boilerplate   |
 | **Array literal sugar** | Initialization convenience |
+| **Concepts**            | Compile-time contracts     |
 
 ### Features that break IR discipline (rejected by Disl)
 
@@ -60,7 +61,7 @@ The core of Disl is **IR discipline** — the set of properties that make IRs st
 | ❌ Defer                | Hides automatic cleanup cost |
 | ❌ Exception            | Hides control flow           |
 | ❌ Virtual dispatch     | Hides cost                   |
-| ❌ Operator overloading | Hides routine call cost      |
+| ❌ Operators / overloading | Hide which operation (and signedness) runs |
 | ❌ Closure              | Hides capture mechanism      |
 | ❌ Async                | Hides state machine          |
 | ❌ Macro                | Hides code generation        |
@@ -88,10 +89,10 @@ The core of Disl is **IR discipline** — the set of properties that make IRs st
 ## Design Principles
 
 1. **Explicitness first** — all control flow, memory, and conversions are visible
-2. **Small specification** — ~17 core keywords, learn once to know everything
+2. **Small specification** — 19 keywords, learn once to know everything
 3. **Cost visibility** — all routine calls, allocations, and dispatches are explicit
 4. **Single-threaded v0.1** — multithreading in v0.5+
-5. **Minimal compiler core** — operations defined in stdlib prelude
+5. **Minimal compiler core** — even primitive types and their operations are defined in the stdlib (`@llvm` types, `@template` intrinsics)
 
 ---
 

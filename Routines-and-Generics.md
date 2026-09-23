@@ -8,6 +8,7 @@
 
 ```disl
 routine name<T1, T2>(%arg: T1, #arg: Ptr<T2>) -> ReturnType
+require T1: typename, T2: typename
     block entry():
         ; ...
         return(...)
@@ -25,89 +26,81 @@ require T: typename
         return(%x)
 ```
 
+Parameters follow the sigil rule: `#` for `Ptr` types, `%` for everything else.
+
 ### Type-Associated Routine (namespace)
 
-Type-associated routines live under a type's namespace. Whether the first parameter is `self` determines the calling style:
+A type-associated routine lives in a type's namespace (`Type.name`). Whether its first parameter is `self`
+determines how it's called:
 
-| First parameter       | Kind             | Called as                  |
-|-----------------------|------------------|----------------------------|
-| `%self: T`            | member routine   | `%val.method(args)`        |
-| `#self: Ptr<T>`       | member routine   | `#ptr.method(args)`        |
-| *(none / no self)*    | typewise routine | `Type.method(args)`        |
+| First parameter        | Kind             | Called as                  |
+|------------------------|------------------|----------------------------|
+| `%self: Self`          | member routine   | `%val.method(args)`        |
+| `#self: Ptr<Self>`     | member routine   | `#ptr.method(args)`        |
+| *(no `self`)*          | typewise routine | `Type.method(args)`        |
 
-**Member routines** dispatch off a receiver — the compiler resolves the type from the sigil and routes the call:
+**Member routines** dispatch off a receiver:
 
 ```disl
-routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
+routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
+require T: typename
     block entry():
         ; ...
 
-routine List<T>.length(%self: List<T>) -> I64
+routine String.eq(%self: Self, %other: Self) -> Bool
     block entry():
-        return(%self.length)
+        ; ...
 
-; called via receiver
-#list.push(42, #alloc)     ; #self dispatch
-%len: I64 = %list.length() ; %self dispatch
+#list.push(42)                 ; #self dispatch
+%same: Bool = %s.eq(%t)        ; %self dispatch
 ```
 
-**Typewise routines** have no receiver — they are factory or identity operations that belong to the type but do not operate on an instance. Called with an explicit type namespace:
+**Typewise routines** have no receiver. They are factories or constants that belong to the type but don't operate
+on an instance. Call them through the type's namespace:
 
 ```disl
-routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
+routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+require T: typename
     block entry():
         ; ...
 
-routine I64.identity() -> I64
-    block entry():
-        return(0)
-
-; called via type namespace
 %list: List<I32> = List<I32>.new(#alloc)
-%zero: I64 = I64.identity()
+%none: Option<I64> = Option<I64>.none()
 ```
 
-In generic code, the type parameter itself is used as the namespace:
+In generic code, the type parameter itself is the namespace:
 
 ```disl
-%id: T = T.identity()   ; resolves to the concrete type at monomorphization
+%id: T = T.identity()          ; resolved to the concrete type at monomorphization
+```
+
+A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
+The stdlib uses this when the receiver type is a generic parameter:
+
+```disl
+%hk: I64 = K.hash(%k)          ; same as %k.hash()
 ```
 
 **Rules:**
 
-- `Type<T>.method` namespace
-- `self` in the first parameter position (either `%self: T` or `#self: Ptr<T>`) enables method call sugar
-- No `self` → typewise routine, always called as `Type.method(...)`
-- Static dispatch (compile-time resolution)
-- No inheritance, no encapsulation, no virtual dispatch
-- Generic parameters inherited from the type — no `require` needed
+- The namespace is `Type<Params>.method`.
+- Dispatch is static and resolved at compile time. There's no inheritance, encapsulation, or virtual dispatch.
+- Generic types' routines carry their own `require` clause. See [Type System → require](Type-System#require-generic-parameter-declaration).
 
-### `Self` type alias
+### `Self` Type Alias
 
-Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all its parameters filled in. It is purely a shorthand — it desugars to the concrete type at compile time.
+Inside a type-associated routine, `Self` is the owning type with all its parameters filled in:
 
 ```disl
-; without Self — verbose with generics
+; without Self
 routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
-    block entry():
-        %list: List<T> = List<T> { data: null, length: 0, ... }
-        return(%list)
 
-; with Self — cleaner
+; with Self
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
-    block entry():
-        %list: Self = Self { data: null, length: 0, ... }
-        return(%list)
 ```
 
-`Self` is valid in:
-- The return type
-- Parameter types (e.g. `#self: Ptr<Self>`)
-- Value bindings and struct literals in the body
-
-```disl
-routine List<T>.push(#self: Ptr<Self>, %val: T) -> Void
-```
+`Self` is valid in the return type, in parameter types (`#self: Ptr<Self>`), and in bindings and struct literals in
+the body.
 
 ---
 
@@ -125,49 +118,46 @@ routine List<T>.push(#self: Ptr<Self>, %val: T) -> Void
 %r: I64 = identity(%x)
 ```
 
-### Typewise (explicit namespace)
+### Method Call Resolution
 
-Typewise routines (no `self`) are always called with the explicit type namespace:
+A method call is resolved from the receiver's static type. There's no overloading; the lookup is purely
+type-directed:
+
+| Receiver            | Looks up                     | Needs first parameter |
+|---------------------|------------------------------|-----------------------|
+| `%v.m(args)`, `%v: T` | `T.m(%v, args)`            | `%self: Self`         |
+| `#p.m(args)`, `#p: Ptr<T>` | `T.m(#p, args)`       | `#self: Ptr<Self>`    |
+| `#p.m(args)`, `#p: Ptr<T>` | `Ptr<T>.m(#p, args)`  | `#self: Self` (pointer's own routines: `is_null`, `cast`, …) |
+
+The receiver's sigil must match the kind of `self`. There's no implicit load or address-of: to call a
+`#self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```disl
-%list: List<I32> = List<I32>.new(#alloc)   ; typewise — no receiver
-%zero: I64 = I64.identity()                ; typewise — no receiver
-%id: T = T.identity()                      ; typewise in generic context
+%list_val: List<I32> = List<I32>.new(#alloc)
+#list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+%len: I64 = #list.length()
 ```
 
-### Member (method call sugar)
-
-Member routines (have `self`) support method call syntax. The type is resolved from the receiver's known SSA type — no overloading, purely type-directed lookup:
-
-```disl
-; pointer receiver: #obj.method(args) → Type.method(#obj, args)
-#list.push(42, #alloc)          ; List<I32>.push(#list, 42, #alloc)
-
-; value receiver: %obj.method(args) → Type.method(%obj, args)
-%lt: Bool = %a.slt(%b)          ; I32.slt(%a, %b)
-%len: I64 = %list.length()      ; List<I32>.length(%list)
-```
-
-The benefit is left-to-right readability — subject, then verb, then arguments — which matches natural reading order better than the free-routine form:
+Method calls read left to right (subject, verb, arguments), which follows natural reading order more closely than
+the free-routine form:
 
 ```disl
 %lt: Bool = %self.slt(%other)        ; reads: self is-less-than other
 %lt: Bool = slt<I32>(%self, %other)  ; reads: less-than of self and other
 ```
 
-**Chaining is not possible.** SSA requires every intermediate result to be named, so consecutive method calls must be written as separate assignments:
+### Chaining and Nesting
+
+Pure `%` calls may be chained, and calls may be nested as arguments:
 
 ```disl
-; not valid — intermediate has no SSA name
-%v: I64 = %wide.trunc<I32>().to_u64()
-
-; correct
-%narrow: I32 = %wide.trunc<I32>()
-%v: I64 = %narrow.to_u64()
+%is_right: Bool = %node.bitand(1).ne(0)
+%narrow:   I32  = %wide.trunc<I32>()
+c_write(1, #newline, i64_to_csize(1))
 ```
 
-- Compile-time resolution — static dispatch, no vtable
-- Identical semantics to the explicit namespace form
+Loads never appear inside an expression. For readability guidance, see
+[Style Guide](Style-Guide#chaining-and-inlining).
 
 ---
 
@@ -175,34 +165,11 @@ The benefit is left-to-right readability — subject, then verb, then arguments 
 
 ### Generic Parameter Declaration
 
-Generic parameters declare their kind with `require`. Placed at the top of a `routine` or `struct` body (before the
-first `block`).
-
 | Declaration form      | Meaning                                             |
 |-----------------------|-----------------------------------------------------|
 | `require T: typename` | T is an arbitrary type parameter                    |
 | `require N: I64`      | N is an I64 value parameter (compile-time constant) |
-
-```disl
-; free routine — require needed
-routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
-require T: typename
-    block entry():
-        ; ...
-
-; struct — require needed
-struct Array<T, N>
-require T: typename
-    require N: I64
-    ; ...
-
-; type-associated routine — inherits parameters from type, no require needed
-routine List<T>.push(#self: Ptr<List<T>>, %val: T, #alloc: Ptr<Allocator>) -> Void
-    block entry():
-        ; ...
-```
-
-### Type Parameters
+| `require Compare<T>`  | T must conform to `Compare` (combined in one clause: `require T: typename, Compare<T>`) |
 
 ```disl
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
@@ -214,144 +181,122 @@ require T: typename
         #b = %va
         return()
 
-struct Stack<T>
-require T: typename
-    data: Ptr<T>
-    top: I64
+struct Array<T, N>
+require T: typename, N: I64
+
+routine sort_insertion<T>(#data: Ptr<T>, %lo: I64, %hi: I64) -> Void
+require T: typename, Compare<T>
 ```
 
 ### Monomorphization
 
 ```disl
-swap<I32>(#x, #y)    ; generates swap_i32 instance
-swap<F64>(#p, #q)    ; generates swap_f64 instance
+swap<I32>(#x, #y)    ; instantiates @"_D.swap<I32>"
+swap<F64>(#p, #q)    ; instantiates @"_D.swap<F64>"
 ```
 
-- Concrete type versions generated at compile time
-- No runtime cost (no vtable, no boxing)
-- Code size may increase
-
-### Multiple Type Parameters
-
-```disl
-struct Pair<A, B>
-    require A: typename
-    require B: typename
-    first: A
-    second: B
-
-; type-associated routine — inherits A, B from Pair<A, B>, no require needed
-routine Pair<A, B>.new(%a: A, %b: B) -> Pair<A, B>
-    block entry():
-        %p: Pair<A, B> = Pair<A, B> { first: %a, second: %b }
-        return(%p)
-```
+- A concrete version is generated for each instantiation at compile time.
+- There's no runtime cost: no vtable and no boxing.
+- Code size may grow.
 
 ---
 
-## Concept Constraints
+## Concepts
 
-Compile-time contracts — not a runtime interface, no vtable.
+Concepts are compile-time contracts: named sets of required routines that a type conforms to explicitly with
+`conform`. They are not runtime interfaces and have no vtable.
 
 ```disl
-concept Equal<T>
-    routine Ops.equal(%a: T, %b: T) -> Bool
-
 concept Compare<T>
-    routine Ops.compare(%a: T, %b: T) -> I32
+require T: typename
+    routine Self.compare(%a: Self, %b: Self) -> I32
 
-concept Hash<T>
-    routine Ops.hash(%val: T) -> I64
+struct I64
+conform Equal<I64>, Compare<I64>, Hash<I64>
 
-concept Iterator<T, Iter>
-    routine Iter.next(#iter: Ptr<Iter>) -> Option<T>
+routine sort_insertion<T>(#data: Ptr<T>, %lo: I64, %hi: I64) -> Void
+require T: typename, Compare<T>
 ```
 
-### Concept Usage
-
-```disl
-routine sort<T>(#arr: Ptr<T>, %len: I64) -> Void
-    require Compare<T>
-    block entry():
-        ; ... uses Ops.compare
-```
-
-**Concept Rules:**
-
-- Satisfaction is structural — having the required routines is sufficient
-- No `impl` blocks — no opt-in
-- Compile-time only, zero runtime overhead
+The full definition (declaration syntax, conditional conformance, refinement, and the stdlib's concepts) is in
+[Algorithms and Concepts](Algorithms-and-Concepts).
 
 ---
 
 ## External Routines (FFI)
 
-### C FFI
+An external routine is declared without a body and carries `@external`.
+
+### C
 
 ```disl
 @[external("c"), callconv("c"), symbol("malloc")]
-routine c_malloc(%size: I64) -> Ptr<Void>
+routine c_malloc(%size: CSize) -> Ptr
 
 @[external("c"), callconv("c"), symbol("free")]
-routine c_free(#ptr: Ptr<Void>) -> Void
+routine c_free(#ptr: Ptr) -> Void
 
-@[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
+@[external("c"), callconv("c"), symbol("write")]
+routine c_write(%fd: CInt, #buf: Ptr<I8>, %count: CSize) -> CSize
 ```
 
-### LLVM Intrinsic
+Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C types whose width depends on the target.
+
+### Variadic C Routines
 
 ```disl
-@[external("llvm"), template("{result} = icmp slt {T} {%a}, {%b}")]
-routine slt<T>(%a: T, %b: T) -> Bool
-require T: typename
+@[external("c"), callconv("c"), symbol("printf"), variadic]
+routine c_printf(#fmt: Ptr<I8>) -> I32
+```
+
+The alternative is to declare one fixed-arity alias per call shape. Several Disl routines can bind the same symbol:
+
+```disl
+@[external("c"), callconv("c"), symbol("printf")]
+routine c_printf_nd(#fmt: Ptr<I8>, %node: I64, %dist: I64) -> I32
+```
+
+### LLVM Intrinsics (`@template`)
+
+`@external("llvm")` with a `@template` inlines an IR snippet with the generic types substituted. This is how the
+prelude is built:
+
+```disl
+@[external("llvm"), template("{result} = sext {From} {%val} to {To}")]
+routine sext<From, To>(%val: From) -> To
+require From: typename, To: typename
 
 @[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {%val})")]
 routine popcount<T>(%val: T) -> T
 require T: typename
 ```
 
-### Template Substitution
+Template variables:
 
-For intrinsics that need inline IR snippets:
-
-```disl
-@[external("llvm"), template("{result} = sext {T1} {%x} to {T2}")]
-routine sext<T1, T2>(%x: T1) -> T2
-    require T1: typename
-    require T2: typename
-```
-
-**Template variables:**
-
-- `{result}` — output value name
-- `{T}`, `{T1}`, `{T2}` — generic type parameters
-- `{%x}`, `{%a}`, `{%b}` — argument names with sigils
-
-### Variadic Routines
-
-```disl
-@[external("c"), callconv("c"), symbol("printf"), variadic]
-routine c_printf_va(#fmt: Ptr<I8>) -> I32
-```
+| Variable                 | Meaning                           |
+|--------------------------|-----------------------------------|
+| `{result}`               | the output SSA name               |
+| `{T}`, `{From}`, `{To}`  | generic type parameters, by name  |
+| `{%val}`, `{%a}`         | arguments, by name with sigil     |
 
 ---
 
 ## Calling Convention
 
 ```disl
-@callconv("c")      ; C ABI (default)
+@callconv("c")      ; C ABI
 @callconv("fast")   ; LLVM fastcc
 @callconv("cold")   ; rarely-called routine
 ```
 
-String-based — passed directly to LLVM.
+The string is passed directly to LLVM. A Disl routine used as a C callback (for example `heap_alloc_fn` in an
+`Allocator`) needs `@callconv("c")`.
 
 ---
 
 ## Symbol Names (Mangling)
 
-Disl uses LLVM IR's quoted identifiers to preserve source names as symbols without complex mangling.
+Disl uses LLVM IR's quoted identifiers, so source names become symbols without complex mangling.
 
 ```
 source name:        List<I32>.push
@@ -359,9 +304,9 @@ LLVM IR symbol:     @"_D.List<I32>.push"
 object file symbol: _D.List<I32>.push
 ```
 
-- Prefix `_D.` identifies Disl symbols
-- Source name preserved — no demangling tool needed
-- Profiler/debugger output is immediately readable
+- The `_D.` prefix identifies Disl symbols.
+- The source name is preserved, so no demangling tool is needed.
+- Profiler and debugger output is readable as-is.
 
 ### C-compatible Export
 
@@ -373,31 +318,46 @@ routine my_func(%x: I32) -> I32
         return(%r)
 ```
 
-`@export` adds a plain symbol alias (callable as `my_func` from C):
+`@export` adds a plain symbol alias, so C can call the routine as `my_func`:
 
 ```llvm
-define I32 @"_D.my_func"(I32 %x) { ... }
-@my_func = alias I32 (I32), Ptr @"_D.my_func"
+define i32 @"_D.my_func"(i32 %x) { ... }
+@my_func = alias i32 (i32), ptr @"_D.my_func"
 ```
 
 ---
 
 ## Pattern: Manual Vtable
 
-No virtual dispatch means dynamic dispatch requires a struct + Callable.
+Without virtual dispatch, dynamic dispatch is a struct of `Callable`s plus an opaque state pointer. The stdlib
+`Allocator` is exactly this.
 
 ```disl
 struct Animal
-    speak_fn: Callable<@callconv("c"), (Ptr<Void>,), Void>
-    state: Ptr<Void>
+    speak_fn: Callable<@callconv("c"), (Ptr,), Void>
+    state: Ptr
 
-routine Animal.speak(#self: Ptr<Animal>) -> Void
+@callconv("c")
+routine dog_speak(#state: Ptr) -> Void
     block entry():
-        #self.speak_fn(#self.state)
+        ; ...
         return()
 
 routine make_dog() -> Animal
     block entry():
         %dog: Animal = Animal { speak_fn: dog_speak, state: null }
         return(%dog)
+
+routine Animal.speak(#self: Ptr<Self>) -> Void
+    block entry():
+        #state: Ptr := #self.state
+        #self.speak_fn(#state)          ; call through the Callable field
+        return()
 ```
+
+`#obj.field(args)` where `field` is a `Callable` calls through the function pointer stored in that field. The call
+site makes it visible that this is an indirect call.
+
+> In `stdlib/memory.disl` the state argument is also written inline, as
+> `#alloc.alloc_fn(#alloc.state, %size)`. Whether a field read in argument position is an implicit load is an open
+> question. See [Roadmap](Roadmap#open-questions).

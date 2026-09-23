@@ -11,6 +11,7 @@
 
 ### Language Reference
 
+- [Lexical Structure](Lexical-Structure)
 - [Type System](Type-System)
 - [Memory Model](Memory-Model)
 - [Control Flow](Control-Flow)
@@ -27,6 +28,7 @@
 
 ### Further Reading
 
+- [Style Guide](Style-Guide)
 - [Examples and Patterns](Examples-and-Patterns)
 - [Compiler Architecture](Compiler-Architecture)
 - [Roadmap](Roadmap)

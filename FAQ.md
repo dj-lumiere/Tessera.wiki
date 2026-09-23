@@ -4,8 +4,8 @@
 
 ## Why are there no unsigned types (`u8`, `u32`, etc.)?
 
-Disl follows the LLVM IR model — integers are **bit patterns**, and signedness is an operation-level property, not a
-type-level property.
+Disl follows the LLVM IR model: integers are **bit patterns**, and signedness is a property of the operation, not
+of the type.
 
 ```disl
 ; same bits, different operation semantics
@@ -16,59 +16,60 @@ type-level property.
 
 **The C unsigned problem.** In C, `unsigned` carries two conflicting meanings:
 
-1. *Bit interpretation* — treat the bits as a non-negative value
-2. *Modular arithmetic* — wrapping on overflow is defined behavior
+1. *Bit interpretation*: treat the bits as a non-negative value.
+2. *Modular arithmetic*: wrapping on overflow is defined behavior.
 
-These are different things conflated into one type. `size_t` is unsigned not because array sizes are modular, but
-because C needed a "can't be negative" signal — and that conflation is the source of countless bugs: mixing `int` and
-`size_t` in comparisons silently coerces the signed value to unsigned, turning `-1` into `SIZE_MAX`.
+These are different things folded into one type. `size_t` is unsigned not because array sizes are modular, but
+because C needed a "can't be negative" signal. That conflation causes countless bugs: comparing an `int` with a
+`size_t` silently converts the signed value to unsigned, turning `-1` into `SIZE_MAX`.
 
-**Disl's answer.** There is no type-level signedness. Every integer is just bits. Signedness is declared at the
-operation site:
+**Disl's answer.** There is no type-level signedness. Every integer is just bits, and signedness is declared where
+the operation happens:
 
-| Operation     | Meaning                        |
-|---------------|--------------------------------|
-| `%a.slt(%b)`  | signed less-than               |
-| `%a.ult(%b)`  | unsigned less-than (same bits) |
-| `%a.sdiv(%b)` | signed division                |
-| `%a.udiv(%b)` | unsigned division (same bits)  |
+| Operation        | Meaning                           |
+|------------------|-----------------------------------|
+| `%a.slt(%b)`     | signed less-than                  |
+| `%a.ult(%b)`     | unsigned less-than (same bits)    |
+| `%a.sdiv(%b)`    | signed division                   |
+| `%a.udiv(%b)`    | unsigned division (same bits)     |
+| `%b.to_u64()`    | zero-extending widening           |
 
-This makes the intent visible at every use site without any implicit coercion between types. A value that happens to be
-non-negative is still an `I64` — you just use `ult`/`udiv` when unsigned semantics are needed.
+This makes the intent visible at every use site, with no implicit conversion between types. A value that happens
+to be non-negative is still an `I64`; you use `ult` / `udiv` when you need unsigned semantics.
 
-**CSize and friends.** C ABI aliases like `CSize` exist for FFI boundaries — they represent the C type at the ABI level.
-Once inside Disl, they are immediately converted to a fixed-width type (`I64` on 64-bit targets) and all operations use
-explicit signedness from that point on.
+**CSize and friends.** C ABI aliases like `CSize` exist for FFI boundaries, where they represent the C type at the
+ABI level. The stdlib converts them to `I64` right at the boundary (`csize_to_i64` / `i64_to_csize`). From then on,
+all operations use explicit signedness.
 
 ---
 
 ## Why are there no `for` or `while` loops?
 
-To preserve SSA discipline and keep control flow explicit. Block parameter loops directly express phi nodes, and state
-passing is always visible.
+To preserve SSA discipline and keep control flow explicit. Block-parameter loops express phi nodes directly, and
+the loop state is always visible.
 
 ```disl
 ; equivalent to for (i = 0; i < n; i++)
 jump loop(0)
 
 block loop(%i: I64):
-    %done: Bool = sge(%i, %n)
+    %done: Bool = %i.sge(%n)
     branch %done ? exit() : body(%i)
 ```
 
-`for`/`while` hide control flow and weaken Disl's identity as an IR-style language. Block parameters feel unfamiliar at
-first
-but become natural within a few days, and the state flow is always visible.
+`for` / `while` hide control flow and weaken Disl's identity as an IR-style language. Loop sugar (`while` / `again`)
+was tried and dropped: readability comes from decomposing code into well-named blocks, not from syntax. See
+[Style Guide](Style-Guide).
 
 ---
 
 ## Why is there no `defer`?
 
-`defer` hides cleanup — a violation of cost visibility. In Disl you call `free` explicitly.
+`defer` hides cleanup, which violates cost visibility. In Disl you call `free` explicitly.
 
 ```disl
-%alloc: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca<Allocator>(%alloc)
+%heap: Allocator = make_heap_allocator()
+#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 #data: Ptr<I32> = alloc<I32>(#alloc, 100)
 
 ; ... use
@@ -76,7 +77,7 @@ but become natural within a few days, and the state flow is always visible.
 free<I32>(#alloc, #data)   ; explicit release
 ```
 
-Resource release is explicit, so it's always visible in the code flow when deallocation happens.
+Because release is explicit, the code flow always shows when deallocation happens.
 
 ---
 
@@ -86,50 +87,53 @@ LLVM IR's phi syntax is awkward:
 
 ```llvm
 ; LLVM IR phi syntax
-%x = phi I32 [ 0, %entry ], [ %x_next, %loop_body ]
+%x = phi i32 [ 0, %entry ], [ %x_next, %loop_body ]
 ```
 
-Block parameters are natural like function arguments:
+Block parameters read like function arguments:
 
 ```disl
 block loop(%i: I64, %sum: I64):
-    ; %i and %sum are "inputs" to this block
+    ; %i and %sum are this block's inputs
 ```
 
-The semantics are identical; they are lowered to phi nodes during code generation.
+The semantics are identical, and block parameters are lowered to phi nodes during code generation. They also make
+the [visibility rule](Control-Flow#visibility) simple: a block sees only what it's given.
 
 ---
 
 ## Why no operators or operator overloading?
 
-Because operators hide what operation is happening and on what types. `%a.add(%b)` is unambiguously integer addition;
-a hypothetical `%a + %b` would require the reader to look up what `+` means for the type in scope. Explicit named
-method calls make signedness, semantics, and cost visible at every use site.
+Operators hide what operation happens, and on what types. `%a.add(%b)` is unambiguously wrapping integer addition,
+and `%a.sdiv(%b)` says it's signed. A hypothetical `%a / %b` would make the reader look up the type in scope to
+know whether it's `sdiv`, `udiv`, or `fdiv`. Named methods make signedness, semantics, and cost visible at every use
+site.
 
 ---
 
-## Why no inheritance / virtual dispatch?
+## Why no inheritance or virtual dispatch?
 
-The cost would be hidden. When dynamic dispatch is needed, use a manual vtable (struct + Callable):
+The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a struct of `Callable`s):
 
 ```disl
 struct Handler
-    handle_fn: Callable<@callconv("c"), (Ptr<Void>, I32), Void>
-    state: Ptr<Void>
+    handle_fn: Callable<@callconv("c"), (Ptr, I32), Void>
+    state: Ptr
 ```
 
-This makes it visible in code that "this call goes through a function pointer."
+This makes it visible in the code that "this call goes through a function pointer". The stdlib `Allocator` works
+this way.
 
 ---
 
 ## Why quoted identifiers instead of C++ mangling?
 
-C++ mangling is a historical artifact from 1980s linker constraints. Modern linkers (ELF, Mach-O, COFF) support
-arbitrary byte-sequence symbols. Using LLVM IR's `@"..."` quoted identifiers provides:
+C++ mangling is a historical artifact of 1980s linker constraints. Modern linkers (ELF, Mach-O, COFF) accept
+arbitrary byte-sequence symbols. Using LLVM IR's `@"..."` quoted identifiers means:
 
-- No demangling tool needed
-- Profiler/debugger output is immediately readable
-- Simple compiler implementation
+- No demangling tool is needed.
+- Profiler and debugger output is readable immediately.
+- The compiler implementation stays simple.
 
 ```
 C++:  _ZN4ListIiE4pushEi    (unreadable without c++filt)
@@ -138,58 +142,67 @@ Disl: _D.List<I32>.push     (immediately recognizable)
 
 ---
 
-## How do Concepts differ from Rust traits?
+## How do concepts differ from Rust traits?
 
-|                  | Rust trait                     | Disl concept                              |
-|------------------|--------------------------------|-------------------------------------------|
-| Implementation   | `impl Trait for Type` required | auto-satisfied if required routines exist |
-| Dynamic dispatch | possible via `dyn Trait`       | none (static only)                        |
-| vtable           | generated for `dyn`            | none                                      |
-| Runtime overhead | present for `dyn`              | none                                      |
+|                  | Rust trait                     | Disl concept                               |
+|------------------|--------------------------------|--------------------------------------------|
+| Conformance      | `impl Trait for Type`          | `conform Concept<Type>` on the struct      |
+| Implementations  | inside the `impl` block        | ordinary type-associated routines          |
+| Dynamic dispatch | possible via `dyn Trait`       | none (static only)                         |
+| vtable           | generated for `dyn`            | never                                      |
+| Runtime overhead | present for `dyn`              | none                                       |
 
-Disl concepts are purely compile-time tools.
+Both are nominal: a type conforms only when it says so. Disl concepts are purely compile-time. See
+[Algorithms and Concepts](Algorithms-and-Concepts).
 
 ---
 
 ## Why no exceptions?
 
-Exceptions hide control flow. In Disl, errors are handled via return values:
+Exceptions hide control flow. In Disl, errors are returned as values, and contract violations `trap()`:
 
 ```disl
-; Result pattern (manual)
 struct ParseResult
     ok: Bool
     value: I64
-    error: I32
 
-routine parse_int(#s: Ptr<I8>, %len: I64) -> ParseResult
+routine parse_digit(%c: I8) -> ParseResult
     block entry():
-        ; success
-        return(ParseResult { ok: true, value: %n, error: 0 })
-        ; failure
-        return(ParseResult { ok: false, value: 0, error: -1 })
+        %is_digit: Bool = %c.sge(b'0').bitand(%c.sle(b'9'))
+        branch %is_digit ? ok() : fail()
+
+    block fail():
+        %r: ParseResult = ParseResult { ok: false, value: 0 }
+        return(%r)
+
+    block ok():
+        %v: I64 = %c.sub(b'0').to_i64()
+        %r: ParseResult = ParseResult { ok: true, value: %v }
+        return(%r)
 ```
+
+For "maybe a value", the stdlib uses `Option<T>` (`String.find`, iterators).
 
 ---
 
 ## Why write the stdlib before the compiler exists?
 
-For language design validation. By writing real algorithms and data structures directly in Disl:
+To validate the language design. Writing real algorithms and data structures directly in Disl lets us:
 
-- Verify syntax ergonomics
-- Discover missing features (e.g., inline terminators)
-- Establish block parameter loop patterns
-- Validate the concept system design
+- Check syntax ergonomics
+- Find missing features (inline terminators and method chaining came from this)
+- Establish block-parameter loop patterns
+- Validate the concept system
 
-This approach thoroughly validates the language before investing in compiler implementation.
+The [open questions](Roadmap#open-questions) list is also a product of this process.
 
 ---
 
 ## What are the biggest constraints in v0.1?
 
-- **Loop verbosity** — block parameter loops need 3–5 more lines than `for`/`while`
-- **No automatic length inference** — string length must always be explicit
-- **Single-threaded** — multithreading in v0.5+
-- **Manual error handling** — errors via return values, no exceptions
+- **Loop verbosity**: block-parameter loops take 3–5 more lines than `for` / `while`.
+- **Explicit threading**: values reach other blocks only as block arguments, so parameter lists can grow.
+- **Single-threaded**: multithreading comes in v0.5+.
+- **Manual error handling**: errors are return values; there are no exceptions.
 
-These constraints are intentional trade-offs — choices to keep v0.1 scope realistic while preserving IR discipline.
+These constraints are intentional trade-offs, chosen to keep v0.1's scope realistic while preserving IR discipline.

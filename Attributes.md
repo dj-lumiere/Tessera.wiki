@@ -1,6 +1,6 @@
 # Attributes
 
-Attributes start with the `@` sigil and attach metadata to routines, structs, and arguments.
+Attributes start with the `@` sigil and attach metadata to routines, structs, fields, and parameters.
 
 ---
 
@@ -9,9 +9,11 @@ Attributes start with the `@` sigil and attach metadata to routines, structs, an
 ```disl
 @name                    ; standalone
 @name(arg)               ; with argument
-@[a, b, c]               ; multiple grouped
-@[a(x), b, c(y)]         ; grouped with arguments
+@[a, b, c]               ; multiple, grouped
+@[a(x), b, c(y)]         ; grouped, with arguments
 ```
+
+An attribute goes on the line before the declaration it annotates, or directly before a field or parameter.
 
 ---
 
@@ -19,22 +21,26 @@ Attributes start with the `@` sigil and attach metadata to routines, structs, an
 
 ### `@callconv`
 
-Calling convention — string passed directly to LLVM.
+The calling convention. The string is passed directly to LLVM.
 
 ```disl
-@callconv("c")      ; C ABI (default)
+@callconv("c")      ; C ABI
 @callconv("fast")   ; LLVM fastcc
 @callconv("cold")   ; rarely called
 ```
 
 ```disl
 @[external("c"), callconv("c"), symbol("malloc")]
-routine c_malloc(%size: I64) -> Ptr<Void>
+routine c_malloc(%size: CSize) -> Ptr
+
+; a Disl routine stored in a C-ABI Callable
+@callconv("c")
+routine heap_free_fn(#state: Ptr, #ptr: Ptr) -> Void
 ```
 
 ### `@variadic`
 
-Variadic routine (C printf style).
+A C variadic routine (printf style).
 
 ```disl
 @[external("c"), callconv("c"), symbol("printf"), variadic]
@@ -43,7 +49,7 @@ routine c_printf(#fmt: Ptr<I8>) -> I32
 
 ### `@zeroext` / `@signext`
 
-Argument extension mode.
+The argument extension mode for narrow integers at a C boundary.
 
 ```disl
 routine foo(@zeroext %x: I8) -> Void
@@ -52,22 +58,44 @@ routine bar(@signext %y: I16) -> Void
 
 ### `@aligned`
 
-Alignment specification.
+Alignment, on a struct or on a single field. The argument is any compile-time `I64` expression.
 
 ```disl
 @aligned(16)
 struct SimdVec
     data: Array<F32, 4>
-```
 
-With a const:
-
-```disl
 const MY_ALIGN: I64 = 32
 @aligned(MY_ALIGN)
 struct AlignedBuffer
     data: Array<I8, 64>
+
+; field-level — used for manual unions
+struct UnionTwo<A, B>
+require A: typename, B: typename
+    @aligned(max(alignof<A>(), alignof<B>()))
+    storage: Array<I8, max(sizeof<A>(), sizeof<B>())>
 ```
+
+### `@llvm`
+
+Maps a stdlib `struct` directly to an LLVM type instead of a struct layout. This is how the primitive types are
+defined. `{T}` / `{N}` are replaced with the generic arguments.
+
+```disl
+@llvm("i64")
+struct I64
+
+@llvm("ptr")
+struct Ptr<T>
+require T: typename
+
+@llvm("[{N} x {T}]")
+struct Array<T, N>
+require T: typename, N: I64, Equal<T>
+```
+
+`@llvm` is for the stdlib's primitive definitions; user code has no reason to use it.
 
 ---
 
@@ -75,19 +103,18 @@ struct AlignedBuffer
 
 ### `@noreturn`
 
-Marks a routine that never returns.
-Routines with this attribute can be used as inline targets in `branch`, `select`, and `switch`.
+Marks a routine that never returns. A call to it can end a block and can be an inline target in `branch`, `select`,
+and `switch`.
 
 ```disl
-@noreturn
+@[external("llvm"), template("call void @llvm.trap()"), noreturn]
 routine trap() -> Void
 
 @noreturn
-routine exit(%code: I32) -> Void
+routine fatal(%code: I32) -> Void
 ```
 
 ```disl
-; usable as inline target because @noreturn
 branch %valid ? process() : trap()
 select:
     %is_fatal -> trap()
@@ -96,19 +123,16 @@ select:
 
 ### `@nounwind`
 
-Routine does not throw exceptions (LLVM `nounwind` attribute).
+The routine doesn't unwind (LLVM `nounwind`).
 
 ```disl
 @nounwind
 routine safe_add(%a: I32, %b: I32) -> I32
-    block entry():
-        %r: I32 = %a.add(%b)
-        return(%r)
 ```
 
 ### `@pure`
 
-No side effects, same arguments always produce the same result (optimizer hint).
+No side effects; the same arguments always produce the same result. This is an optimizer hint.
 
 ```disl
 @pure
@@ -117,7 +141,7 @@ routine hash_value(%x: I32) -> I64
 
 ### `@readonly`
 
-Reads memory but does not write.
+The routine reads memory but doesn't write it.
 
 ```disl
 @readonly
@@ -126,15 +150,17 @@ routine string_length(#str: Ptr<I8>) -> I64
 
 ### `@inline`
 
-Inlining hint.
+An inlining hint.
 
 ```disl
 @inline
-routine min(%a: I32, %b: I32) -> I32
+routine min3(%a: I32, %b: I32, %c: I32) -> I32
     block entry():
-        %lt: Bool = %a.slt(%b)
-        return(%lt ? %a : %b)
+        %r: I32 = %a.min(%b).min(%c)
+        return(%r)
 ```
+
+> `@nounwind`, `@pure`, `@readonly`, and `@inline` are specified but not used anywhere in the current stdlib.
 
 ---
 
@@ -142,41 +168,32 @@ routine min(%a: I32, %b: I32) -> I32
 
 ### `@external`
 
-Declares a routine with an external implementation.
+Declares a routine whose implementation lives outside Disl. The routine has no body.
 
 ```disl
 @external("c")     ; C library function
-@external("llvm")  ; LLVM intrinsic
+@external("llvm")  ; LLVM instruction/intrinsic via @template
 ```
 
 ### `@symbol`
 
-Specifies the exact symbol name (for C linking or LLVM intrinsics).
+The exact linker symbol name. Several Disl declarations may bind the same symbol with different fixed signatures.
 
 ```disl
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: I64) -> Ptr<Void>
+routine c_malloc(%size: CSize) -> Ptr
 ```
 
 ### `@template`
 
-LLVM IR code template — substituted with generic arguments.
+An LLVM IR code template, substituted with generic arguments. See
+[Routines and Generics → LLVM Intrinsics](Routines-and-Generics#llvm-intrinsics-template).
 
 ```disl
-@[external("llvm"), template("{result} = sext {T1} {%x} to {T2}")]
-routine sext<T1, T2>(%x: T1) -> T2
-
-@[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {%val})")]
-routine popcount<T>(%val: T) -> T
+@[external("llvm"), template("{result} = sext {From} {%val} to {To}")]
+routine sext<From, To>(%val: From) -> To
+require From: typename, To: typename
 ```
-
-**Template variables:**
-
-| Variable               | Meaning                    |
-|------------------------|----------------------------|
-| `{result}`             | output value name          |
-| `{T}`, `{T1}`, `{T2}`  | generic type parameters    |
-| `{%x}`, `{%a}`, `{%b}` | argument names with sigils |
 
 ### `@export`
 
@@ -190,11 +207,9 @@ routine my_api_function(%x: I32) -> I32
         return(%r)
 ```
 
-Generated LLVM IR:
-
 ```llvm
-define I32 @"_D.my_api_function"(I32 %x) { ... }
-@my_api_function = alias I32 (I32), Ptr @"_D.my_api_function"
+define i32 @"_D.my_api_function"(i32 %x) { ... }
+@my_api_function = alias i32 (i32), ptr @"_D.my_api_function"
 ```
 
 ---
@@ -203,8 +218,8 @@ define I32 @"_D.my_api_function"(I32 %x) { ... }
 
 ### `@target`
 
-Selects a routine, struct, or declaration for inclusion only when the build target matches the predicate. Non-matching
-definitions are dropped before IR emission — the IR contains exactly one resolved version per overload set.
+Includes a routine, struct, or other declaration only when the build target matches the predicate. Non-matching
+definitions are dropped before IR emission, so the IR contains exactly one resolved version of each name.
 
 ```disl
 @target(size: 64)
@@ -223,13 +238,13 @@ definitions are dropped before IR emission — the IR contains exactly one resol
 | `os`   | `"linux"`, `"windows"`, `"macos"`, etc.      |
 | `arch` | `"x86_64"`, `"aarch64"`, `"i386"`, etc.      |
 
-Multiple definitions of the same routine may coexist if each is annotated with a `@target` predicate; the frontend picks
-exactly one based on the build target. Attempting to call into a target that has no matching definition is a compile
-error.
+Several definitions of the same routine may coexist if each carries a `@target` predicate. The frontend picks
+exactly one for the build target, and it's a compile error if none matches or more than one does.
+
+From `stdlib/memory.disl`:
 
 ```disl
-; Pick the right LLVM op per target.  CSize is I64 on 64-bit (no-op bitcast)
-; and I32 on 32-bit (truncation).
+; CSize is I64 on 64-bit (no-op bitcast) and I32 on 32-bit (truncation).
 
 @target(size: 64)
 routine i64_to_csize(%n: I64) -> CSize
@@ -244,9 +259,9 @@ routine i64_to_csize(%n: I64) -> CSize
         return(%r)
 ```
 
-`@target` is the **only** mechanism for target-conditional code. C ABI aliases (`CSize`, `CLong`, etc.) are resolved by
-the frontend and do not require `@target` at their use sites — only routines whose IR-level operations differ between
-targets need annotation.
+`@target` is the **only** mechanism for target-conditional code. C ABI aliases are resolved by the frontend and
+don't need `@target` where they're used. Only routines whose IR-level operations differ between targets need the
+annotation.
 
 ---
 
@@ -256,17 +271,17 @@ targets need annotation.
 @[external("c"), callconv("c"), symbol("printf"), variadic, nounwind]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
-@[external("llvm"), template("{result} = sext {T1} {%x} to {T2}"), pure, inline]
-routine sext<T1, T2>(%x: T1) -> T2
+@[external("llvm"), template("call void @llvm.trap()"), noreturn]
+routine trap() -> Void
 ```
 
 ---
 
 ## Summary
 
-| Category | Attributes                                                   |
-|----------|--------------------------------------------------------------|
-| ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned` |
-| Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`    |
-| External | `@external`, `@symbol`, `@template`, `@export`               |
-| Target   | `@target`                                                    |
+| Category | Attributes                                                              |
+|----------|-------------------------------------------------------------------------|
+| ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned`, `@llvm`   |
+| Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`               |
+| External | `@external`, `@symbol`, `@template`, `@export`                          |
+| Target   | `@target`                                                               |
