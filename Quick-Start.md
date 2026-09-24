@@ -4,6 +4,26 @@ A concise tour of Disl's core syntax. Each section links to the full reference.
 
 ---
 
+## Hello, World
+
+```disl
+routine main() -> I32
+    block entry():
+        println_slice("Hello, world!")
+        return(0)
+```
+
+```
+$ dotnet run --project DISL -- run hello.disl
+Hello, world!
+```
+
+- `main` returns the process exit code.
+- `println_slice` comes from `stdlib/io.disl`. The whole stdlib is available without imports.
+- The string literal becomes a `String` because that's the parameter type. See [Literals](Literals#string).
+
+---
+
 ## Token Set Summary
 
 **Keywords (19):**
