@@ -221,8 +221,9 @@ structs, consts, and externals. There is no compile-time `if` inside a routine b
 
 ### `@target`
 
-Includes a declaration only when the build target matches. The target is a quintuple
-`<arch>-<os>-<abi>-<size>-<endian>` (see [Compiler Architecture → Build Target](Compiler-Architecture#build-target-the-quintuple)).
+Includes a declaration only when the build target matches. The target is a triple
+`<arch>-<os>-<abi>` (see [Compiler Architecture → Build Target](Compiler-Architecture#build-target-the-triple)).
+`size` and `endian` aren't part of the triple; the compiler derives them from `arch` and `abi`.
 
 ```disl
 @target(size: 64)
@@ -236,11 +237,11 @@ Includes a declaration only when the build target matches. The target is a quint
 
 | Key      | Values                                                        |
 |----------|---------------------------------------------------------------|
-| `arch`   | `"x86_64"`, `"x86"`, `"aarch64"`, `"arm"`, `"riscv64"`, `"wasm32"`, … (no width/endian suffix) |
+| `arch`   | `"x86_64"`, `"x86"`, `"aarch64"`, `"aarch64_be"`, `"arm"`, `"riscv64"`, `"powerpc64le"`, `"wasm32"`, … (LLVM spelling) |
 | `os`     | `"linux"`, `"windows"`, `"macos"`, `"wasi"`, `"none"`, …      |
-| `abi`    | `"gnu"`, `"musl"`, `"msvc"`, `"eabihf"`, `"none"`, …          |
-| `size`   | `32`, `64`: pointer / `CSize` width in bits                   |
-| `endian` | `"le"`, `"be"`                                                |
+| `abi`    | `"gnu"`, `"gnux32"`, `"musl"`, `"msvc"`, `"eabihf"`, `"none"`, … |
+| `size`   | `32`, `64`: pointer / `CSize` width in bits (derived)         |
+| `endian` | `"le"`, `"be"` (derived)                                      |
 
 A value can be negated with `!`, as in `@target(os: !"windows")`.
 
