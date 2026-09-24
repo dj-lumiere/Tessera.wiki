@@ -137,29 +137,32 @@ A target is written as a **triple** with three mandatory components:
 
 | Component | Meaning                                              | Values                                                            |
 |-----------|------------------------------------------------------|-------------------------------------------------------------------|
-| `arch`    | instruction set, **including** width and endian variants, in LLVM spelling | `x86_64`, `x86`, `aarch64`, `aarch64_be`, `arm`, `armeb`, `riscv64`, `riscv32`, `powerpc64`, `powerpc64le`, `mips`, `mipsel`, `wasm32`, `wasm64`, … |
+| `arch`    | instruction set, **including** width variants, in LLVM spelling | `x86_64`, `x86`, `aarch64`, `arm`, `riscv64`, `riscv32`, `powerpc64le`, `mipsel`, `wasm32`, `wasm64`, … |
 | `os`      | operating system                                     | `linux`, `windows`, `macos`, `freebsd`, `wasi`, `none` (freestanding), … |
 | `abi`     | C library / ABI environment                          | `gnu`, `gnux32`, `gnu_ilp32`, `musl`, `msvc`, `android`, `eabi`, `eabihf`, `none`, … |
 
-Pointer width and byte order aren't written in the triple. The compiler **derives** them from `arch` and `abi`
-(`x86_64` + `gnux32` → 32-bit, `aarch64_be` → big-endian) and exposes them in the target context as `size` and
-`endian`, so `@target(size: 64)` and `@target(endian: "be")` still work as predicates.
+Pointer width isn't written in the triple. The compiler **derives** it from `arch` and `abi` (`x86_64` + `gnux32`
+→ 32-bit) and exposes it in the target context as `size`, so `@target(size: 64)` works as a predicate.
+
+**Disl supports little-endian targets only.** Big-endian triples (`aarch64_be-…`, `armeb-…`, `powerpc64-…`,
+`mips-…`, `s390x-…`) are rejected, and there is no `endian` predicate. Byte order in data (network order, file
+formats) is handled explicitly with `bswap`. If a big-endian target is ever needed, an `endian` predicate can be
+added then.
 
 The compiler checks each triple against a table of valid combinations. `x86_64-linux-eabihf` is rejected.
 
-| Disl triple              | LLVM triple                     | `size` | `endian` |
-|--------------------------|---------------------------------|--------|----------|
-| `x86_64-linux-gnu`       | `x86_64-unknown-linux-gnu`      | 64     | `le`     |
-| `x86_64-linux-musl`      | `x86_64-unknown-linux-musl`     | 64     | `le`     |
-| `x86_64-linux-gnux32`    | `x86_64-unknown-linux-gnux32`   | 32     | `le`     |
-| `x86_64-windows-msvc`    | `x86_64-pc-windows-msvc`        | 64     | `le`     |
-| `x86-windows-msvc`       | `i686-pc-windows-msvc`          | 32     | `le`     |
-| `aarch64-macos-none`     | `arm64-apple-macosx`            | 64     | `le`     |
-| `aarch64_be-linux-gnu`   | `aarch64_be-unknown-linux-gnu`  | 64     | `be`     |
-| `powerpc64le-linux-gnu`  | `powerpc64le-unknown-linux-gnu` | 64     | `le`     |
-| `mipsel-linux-gnu`       | `mipsel-unknown-linux-gnu`      | 32     | `le`     |
-| `wasm32-wasi-none`       | `wasm32-unknown-wasi`           | 32     | `le`     |
-| `arm-none-eabihf`        | `armv7-none-eabihf`             | 32     | `le`     |
+| Disl triple              | LLVM triple                     | `size` |
+|--------------------------|---------------------------------|--------|
+| `x86_64-linux-gnu`       | `x86_64-unknown-linux-gnu`      | 64     |
+| `x86_64-linux-musl`      | `x86_64-unknown-linux-musl`     | 64     |
+| `x86_64-linux-gnux32`    | `x86_64-unknown-linux-gnux32`   | 32     |
+| `x86_64-windows-msvc`    | `x86_64-pc-windows-msvc`        | 64     |
+| `x86-windows-msvc`       | `i686-pc-windows-msvc`          | 32     |
+| `aarch64-macos-none`     | `arm64-apple-macosx`            | 64     |
+| `powerpc64le-linux-gnu`  | `powerpc64le-unknown-linux-gnu` | 64     |
+| `mipsel-linux-gnu`       | `mipsel-unknown-linux-gnu`      | 32     |
+| `wasm32-wasi-none`       | `wasm32-unknown-wasi`           | 32     |
+| `arm-none-eabihf`        | `armv7-none-eabihf`             | 32     |
 
 LLVM's vendor component (`unknown`, `pc`, `apple`) has no counterpart; the compiler fills it in.
 
@@ -190,7 +193,6 @@ target_context {
     os:       "linux",
     abi:      "gnu",
     size:     64,      ; derived from arch + abi
-    endian:   "le",    ; derived from arch
     cpu:      "x86-64-v3",
     features: { sse2, sse4.2, popcnt, avx, avx2, bmi1, bmi2, fma, … },
     llvm_triple: "x86_64-unknown-linux-gnu",

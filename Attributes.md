@@ -223,11 +223,11 @@ structs, consts, and externals. There is no compile-time `if` inside a routine b
 
 Includes a declaration only when the build target matches. The target is a triple
 `<arch>-<os>-<abi>` (see [Compiler Architecture → Build Target](Compiler-Architecture#build-target-the-triple)).
-`size` and `endian` aren't part of the triple; the compiler derives them from `arch` and `abi`.
+`size` isn't part of the triple; the compiler derives it from `arch` and `abi`. Only little-endian targets are
+supported, so there is no `endian` key.
 
 ```disl
 @target(size: 64)
-@target(endian: "be")
 @target(os: "windows")
 @target(os: "linux", abi: "musl")          ; several keys = all must match
 @target(arch: "aarch64", os: "macos")
@@ -237,11 +237,10 @@ Includes a declaration only when the build target matches. The target is a tripl
 
 | Key      | Values                                                        |
 |----------|---------------------------------------------------------------|
-| `arch`   | `"x86_64"`, `"x86"`, `"aarch64"`, `"aarch64_be"`, `"arm"`, `"riscv64"`, `"powerpc64le"`, `"wasm32"`, … (LLVM spelling) |
+| `arch`   | `"x86_64"`, `"x86"`, `"aarch64"`, `"arm"`, `"riscv64"`, `"powerpc64le"`, `"wasm32"`, … (LLVM spelling) |
 | `os`     | `"linux"`, `"windows"`, `"macos"`, `"wasi"`, `"none"`, …      |
 | `abi`    | `"gnu"`, `"gnux32"`, `"musl"`, `"msvc"`, `"eabihf"`, `"none"`, … |
 | `size`   | `32`, `64`: pointer / `CSize` width in bits (derived)         |
-| `endian` | `"le"`, `"be"` (derived)                                      |
 
 A value can be negated with `!`, as in `@target(os: !"windows")`.
 
