@@ -73,7 +73,7 @@ An interface for importers is the same module with the implementations emptied o
 records how to link and call it (symbol, calling convention), the way `@external` routines are declared today:
 
 ```disl
-@[symbol("_D.Std.Format.write_str"), callconv("c")]
+@[symbol("_ZN3Std6Format9write_strEPNS0_8FdWriterENS_6StringE"), callconv("c")]
 routine write_str(#out: Ptr<FdWriter>, %text: String) -> Void
 ```
 
@@ -115,8 +115,13 @@ The stdlib is a module, so it's on the depending side: it depends on shared libr
 Disl code crosses a shared library's boundary through a Disl-to-Disl ABI, not only the C ABI through `@export`. That
 makes two things part of the ABI:
 
-- **Symbol mangling**, including the module path.
+- **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, so
+  symbols follow C++'s namespace mangling (Itanium): `Std::Format::write_str` becomes `_ZN3Std6Format9write_strE`
+  followed by its parameter types. That keeps the ABI close to C++'s.
 - **Struct layout.** The default follows std430. std140 and other layouts are chosen per struct with an attribute.
+
+The stdlib's root module is `Std`. It aims to follow the system ABI; where it can't, adapter modules translate
+between the two.
 
 ---
 
@@ -127,5 +132,5 @@ makes two things part of the ABI:
 | M3 | **The rest of an interface.** Struct fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
 | M6 | **The built-in types' path.** `I64`, `Bool`, and `Ptr<T>` need an alias, so they need a path to alias. Which module holds them? |
 | M8 | **A shared library written in Disl.** If one uses the stdlib, does it compile a copy of the stdlib into itself? A Disl ABI lets Disl types cross the boundary, so could a stdlib type from that copy be passed to a caller that has its own copy? |
-| M9 | **The mangling scheme.** Mangling is now part of the ABI. What's the scheme, and how do generic instantiations and methods appear in it? |
-| M10 | **Name of the stdlib's root module.** `Std`, `Disl`, or something else? Also: how submodules map onto the current `stdlib/` files. |
+| M9 | **Mangling generics and methods.** Namespace mangling follows C++. Do a type's methods mangle like C++ member functions (`Std::Arch::F128.from_bits` as `_ZN3Std4Arch4F1289from_bitsE…`) and generic instantiations like templates? How are Disl-only types (`Ptr<T>`, `I128`, `BF16`) and the value / pointer sigils encoded? |
+| M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? |
