@@ -37,9 +37,13 @@ as unsigned). `I128` division and some conversions lower to compiler-rt calls on
 | `BF16` | `bfloat` | 2 bytes |
 | `F32`  | `float`  | 4 bytes |
 | `F64`  | `double` | 8 bytes |
+| `F128` | (`i128` bits) | 16 bytes |
 
-`F16` is IEEE half precision; `BF16` is bfloat16 (an `F32` with the low 16 mantissa bits dropped). There's no `F128`
-yet (see [Roadmap](Roadmap#open-questions) #29).
+`F16` is IEEE half precision; `BF16` is bfloat16 (an `F32` with the low 16 mantissa bits dropped). `F128` is IEEE
+binary128 implemented in software: an ordinary struct holding its bits in an `I128`, with arithmetic written as integer
+code, so it needs no `fp128` support or compiler-rt routines and gives the same bits on every target. It has `add`,
+`sub`, `mul`, `div`, `sqrt` (all correctly rounded), comparisons, and conversions to and from the other float types and
+`I128`; formatting, parsing, and transcendental functions are still to come (see [Roadmap](Roadmap#open-questions) #29).
 
 Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `MIN_POSITIVE`, `EPSILON`, and the math
 constants `PI`, `TAU`, `E`, `FRAC_PI_2`, `FRAC_PI_4`, `FRAC_1_PI`, `SQRT_2`, `FRAC_1_SQRT_2`, `LN_2`, `LN_10`,
