@@ -61,6 +61,29 @@ routine write_str(#out: Ptr<FdWriter>, %text: String) -> Void
 
 It's the same language, not a separate header format. It controls what other compilation units see.
 
+An emptied module is written by hand, and nothing marks it as special: a module whose implementations are empty is
+just a module with no implementations. Which sources get compiled is the programmer's choice too. To build against a
+unit through its interface, compile the emptied module instead of the full source.
+
+### Checking declarations against implementations
+
+| Case | Result |
+|------|--------|
+| an implementation with no matching declaration | compile error |
+| a declaration with no implementation, used | link error |
+| a declaration with no implementation, unused | fine |
+
+So an implementation can't drift from its declaration the way C code drifts from its header: a changed signature no
+longer matches, and the compiler rejects it.
+
+### What an interface keeps
+
+The author of an emptied module chooses what to empty. Two cases:
+
+- **Struct fields** can be kept or emptied, per type. Kept, the size is public and importers can `alloca` the struct.
+  Emptied, only the API is left, and importers hold it through `Ptr<Foo>`.
+- **Const values** always stay. Importers need them in compile-time expressions, so an interface can't empty them.
+
 ### Link dependencies go one way
 
 A module may depend on other modules and on shared libraries. A shared library must not depend on a module: it is
@@ -73,9 +96,7 @@ boundary. Most code links statically, so a shared library is a separate, less co
 
 | # | Question |
 |---|----------|
-| M1 | **Emptied modules.** Emptying a module is mechanical: does the compiler or a tool produce it, or is it written by hand? How does an importer pick the emptied module rather than the full source, and what marks a file as one? |
-| M2 | **Checking declarations against implementations.** When a declaration and its implementation are in different files, the compiler should reject a mismatch. C doesn't check, which lets headers and code drift silently. |
-| M3 | **What can't be emptied.** Generic routine bodies, since importers instantiate them. Struct fields: kept (the size is public, so importers can `alloca` it) or dropped (opaque, `Ptr<Foo>` only), chosen per type? Const values used in compile-time expressions. `concept` declarations and `conform` clauses. Which attributes stay (`@target`, `@nounwind`). |
+| M3 | **The rest of an interface.** Struct fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
 | M4 | **"Script unit".** `priv` means the file "or the same script unit". What exactly is a script unit? |
 | M5 | **Alias syntax.** For example `alias Std::Types::F128 as F128`. Can an alias name a whole module? |
 | M6 | **Built-in types.** Do `I64`, `Bool`, and `Ptr<T>`, which the compiler provides, need a path or an alias like everything else? |
