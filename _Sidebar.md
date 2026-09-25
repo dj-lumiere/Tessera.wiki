@@ -20,6 +20,7 @@
 - [Attributes](Attributes)
 - [Literals](Literals)
 - [Concurrency](Concurrency) *(draft)*
+- [Modules](Modules) *(draft)*
 
 ### Standard Library
 

@@ -139,4 +139,4 @@ A file is a sequence of top-level declarations:
 | attributes (`@...`)      | [Attributes](Attributes)                           |
 
 > **Open question:** Disl has no import/module syntax yet. The stdlib files refer to each other's declarations
-> directly, and the prelude is described as auto-imported. See [Roadmap](Roadmap#open-questions).
+> directly. The planned design is in [Modules](Modules) (draft).
