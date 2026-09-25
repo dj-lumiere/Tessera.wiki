@@ -271,13 +271,13 @@ O(log n).
 
 ---
 
-## PriorityQueue\<T>
+## BinaryHeap\<T>
 
 A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
 ```disl
-%pq_val: PriorityQueue<Task> = PriorityQueue<Task>.new(#alloc)
-#pq: Ptr<PriorityQueue<Task>> = alloca<PriorityQueue<Task>>([%pq_val])
+%pq_val: BinaryHeap<Task> = BinaryHeap<Task>.new(#alloc)
+#pq: Ptr<BinaryHeap<Task>> = alloca<BinaryHeap<Task>>([%pq_val])
 
 #pq.push(%task)
 %top:  Task = #pq.peek()              ; traps if empty
@@ -337,4 +337,4 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 | BTreeMap      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | BTreeSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | BTreeList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
-| PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | —               |
+| BinaryHeap | O(1) peek         | O(log n)         | O(log n) pop      | —               |

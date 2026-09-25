@@ -106,29 +106,29 @@ routine dijkstra(
     #alloc:  Ptr<Allocator>
 ) -> Void
     block entry():
-        %pq_val: PriorityQueue<DijkstraEntry> = PriorityQueue<DijkstraEntry>.new(#alloc)
-        #pq: Ptr<PriorityQueue<DijkstraEntry>> = alloca<PriorityQueue<DijkstraEntry>>([%pq_val])
+        %pq_val: BinaryHeap<DijkstraEntry> = BinaryHeap<DijkstraEntry>.new(#alloc)
+        #pq: Ptr<BinaryHeap<DijkstraEntry>> = alloca<BinaryHeap<DijkstraEntry>>([%pq_val])
         jump fill_inf(0, #pq)
 
-    block fill_inf(%i: I64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block fill_inf(%i: I64, #pq: Ptr<BinaryHeap<DijkstraEntry>>):
         %done: Bool = %i.sge(%n)
         branch %done ? seed(#pq) : write_inf(%i, #pq)
 
-    block write_inf(%i: I64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block write_inf(%i: I64, #pq: Ptr<BinaryHeap<DijkstraEntry>>):
         #dist[%i] = I64.MAX
         jump fill_inf(%i.add(1), #pq)
 
-    block seed(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block seed(#pq: Ptr<BinaryHeap<DijkstraEntry>>):
         #dist[%source] = 0
         %first: DijkstraEntry = DijkstraEntry { dist: 0, node: %source }
         #pq.push(%first)
         jump main_loop(#pq)
 
-    block main_loop(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block main_loop(#pq: Ptr<BinaryHeap<DijkstraEntry>>):
         %empty: Bool = #pq.is_empty()
         branch %empty ? done(#pq) : dequeue(#pq)
 
-    block dequeue(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block dequeue(#pq: Ptr<BinaryHeap<DijkstraEntry>>):
         %entry: DijkstraEntry = #pq.pop()
         %d:     I64  = %entry.dist
         %u:     I64  = %entry.node
@@ -137,16 +137,16 @@ routine dijkstra(
         ; re-push instead of decrease-key leaves stale entries — skip them
         branch %stale ? main_loop(#pq) : scan(%u, %d, #pq)
 
-    block scan(%u: I64, %d: I64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block scan(%u: I64, %d: I64, #pq: Ptr<BinaryHeap<DijkstraEntry>>):
         #list: Ptr<List<Edge>> = #adj.get(%u)
         %len:  I64 = #list.length()
         jump edge_loop(0, %len, %d, #list, #pq)
 
-    block edge_loop(%i: I64, %len: I64, %d: I64, #list: Ptr<List<Edge>>, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block edge_loop(%i: I64, %len: I64, %d: I64, #list: Ptr<List<Edge>>, #pq: Ptr<BinaryHeap<DijkstraEntry>>):
         %done: Bool = %i.sge(%len)
         branch %done ? main_loop(#pq) : relax(%i, %len, %d, #list, #pq)
 
-    block relax(%i: I64, %len: I64, %d: I64, #list: Ptr<List<Edge>>, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block relax(%i: I64, %len: I64, %d: I64, #list: Ptr<List<Edge>>, #pq: Ptr<BinaryHeap<DijkstraEntry>>):
         %edge:     Edge = #list.get(%i)
         %v:        I64  = %edge.to
         %w:        I64  = %edge.weight
@@ -159,7 +159,7 @@ routine dijkstra(
     block improve(
         %i: I64, %len: I64, %d: I64,
         #list: Ptr<List<Edge>>,
-        #pq:   Ptr<PriorityQueue<DijkstraEntry>>,
+        #pq:   Ptr<BinaryHeap<DijkstraEntry>>,
         %v: I64, %new_dist: I64
     ):
         #dist[%v] = %new_dist
@@ -167,7 +167,7 @@ routine dijkstra(
         #pq.push(%entry)
         jump edge_loop(%i.add(1), %len, %d, #list, #pq)
 
-    block done(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
+    block done(#pq: Ptr<BinaryHeap<DijkstraEntry>>):
         #pq.free()
         return()
 ```

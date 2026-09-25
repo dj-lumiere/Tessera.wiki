@@ -33,7 +33,7 @@ Implement the current specification.
 - Memory + Allocator pattern
 - String, Option, Result, Unit, UTF-8, xxHash64
 - I/O (`print`, `println`, `print_int`)
-- Collections: List, Deque, HashMap, HashSet, BTreeMap, BTreeSet, BTreeList, PriorityQueue, Array
+- Collections: List, Deque, HashMap, HashSet, BTreeMap, BTreeSet, BTreeList, BinaryHeap, Array
 
 **Documentation and examples:**
 

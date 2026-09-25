@@ -158,7 +158,7 @@ require T: typename
 
 ### `Priority<T>`
 
-The heap ordering used by `PriorityQueue`.
+The heap ordering used by `BinaryHeap`.
 
 ```disl
 concept Priority<T>
@@ -195,7 +195,7 @@ routine Task.less(%a: Self, %b: Self) -> Bool
         %r: Bool = %da.slt(%db)
         return(%r)
 
-; Task can now be used in PriorityQueue<Task>
+; Task can now be used in BinaryHeap<Task>
 ```
 
 How the stdlib implements `Compare` for integers (`stdlib/types/i64.disl`):
@@ -230,7 +230,7 @@ routine I64.hash(%self: Self) -> I64
 | `List<T>`          | `Equal<T>`; `Compare<T>` for `sort()`   | `Equal<List<T>>`         |
 | `Deque<T>`         | `Equal<T>`                              | `Equal<Deque<T>>`        |
 | `Array<T, N>`      | `Equal<T>`                              | `Equal<Array<T, N>>`     |
-| `PriorityQueue<T>` | `Priority<T>`                           | —                        |
+| `BinaryHeap<T>` | `Priority<T>`                           | —                        |
 | iterators          | —                                       | `Iterator<…>`            |
 
 > **Signature mismatch:** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value. `List.eq` and `Option.eq` match

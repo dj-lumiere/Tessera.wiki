@@ -43,7 +43,7 @@ stdlib/
 │   ├── BTreeSetIter.disl
 │   ├── BTreeList.disl        ; BTreeList<T> (indexed sequence)
 │   ├── BTreeListIter.disl
-│   └── PriorityQueue.disl    ; PriorityQueue<T>
+│   └── BinaryHeap.disl    ; BinaryHeap<T>
 └── types/
     ├── I8.disl  I16.disl  I32.disl  I64.disl  I128.disl
     ├── F16.disl  BF16.disl  F32.disl  F64.disl  F128.disl (software binary128)
@@ -398,7 +398,7 @@ See [Collections](Collections) for the full API.
 | `BTreeMap<K, V>`   | Sorted map with order statistics              |
 | `BTreeSet<T>`      | Sorted set with order statistics              |
 | `BTreeList<T>`     | Sequence with O(log n) insert/remove at index |
-| `PriorityQueue<T>` | Binary min-heap                               |
+| `BinaryHeap<T>` | Binary min-heap                               |
 
 ---
 
