@@ -17,6 +17,7 @@ stdlib/
 ├── format.disl               ; Writer, Format, FdWriter, integer / float / Bool / String formatting
 ├── ryu.disl                  ; shortest float-to-decimal (Ryu)
 ├── ryu_tables.disl           ; Ryu's 5^k tables (generated)
+├── float_parse.disl          ; F64 / F32 / F16 / BF16 .parse (correctly rounded), BigNat
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
@@ -174,6 +175,27 @@ that `has_failed()` reports.
 Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.disl`, with generated tables in
 `ryu_tables.disl`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
 power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`).
+
+---
+
+## Parsing Floats (`float_parse.disl`)
+
+`F64.parse`, `F32.parse`, `F16.parse`, and `BF16.parse` take a `String` and return `Result<T, ParseFloatError>`.
+The result is correctly rounded (to nearest, ties to even) however many digits the text has.
+
+```disl
+%parsed: Result<F64, ParseFloatError> = F64.parse("2.5e-3")
+```
+
+| Accepted | Examples |
+|----------|----------|
+| `[+-] digits [. digits] [(e\|E) [+-] digits]` | `1`, `-0.5`, `.5`, `5.`, `6.02e23`, `1E-7` |
+| `[+-] inf \| infinity \| nan`, any case | `inf`, `-Infinity`, `NaN` |
+
+`ParseFloatError.Empty` is for `""`; everything else that doesn't match, including surrounding whitespace, is
+`ParseFloatError.Invalid`. The conversion is exact rather than fast: the value becomes a fraction of big naturals
+(`BigNat`, fixed capacity, no heap), and only the first 800 significant digits are kept, the rest recorded as "some
+nonzero digit was dropped", which is enough to round correctly.
 
 ---
 
