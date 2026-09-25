@@ -14,6 +14,7 @@ stdlib/
 ├── memory.disl               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
 ├── io.disl                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
 ├── panic.disl                ; TrapCode, panic, panic_msg
+├── format.disl               ; Writer, Format, FdWriter, integer / Bool / String formatting
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
@@ -138,6 +139,34 @@ print_slice("hello, ")
 println_slice("world")
 print_int(-42)
 ```
+
+---
+
+## Formatting (`format.disl`)
+
+Values are written into a `Writer`, any type with `write_bytes(#self, #data: Ptr<I8>, %length: I64)`. There's no
+format string: each value is one visible call, nothing allocates unless the Writer does, and a type that can't be
+formatted is a compile error instead of printf's undefined behavior.
+
+```disl
+%out_val: FdWriter      = FdWriter.stdout()
+#out:     Ptr<FdWriter> = alloca<FdWriter>([%out_val])
+write_str(#out, "x = ")
+%x.format(#out)
+write_line(#out)
+```
+
+| Routine | Writes |
+|---------|--------|
+| `%n.format(#out)` | `I8` … `I128` as signed decimal |
+| `%n.uformat(#out)` | the same bits as unsigned decimal |
+| `%n.format_hex(#out)` | the bits in lowercase hex, no prefix |
+| `%b.format(#out)` | `true` / `false` |
+| `%s.format(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
+| `write_line(#out)` | `"\n"` |
+
+`FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
+that `has_failed()` reports. Floats aren't formattable yet; see [Roadmap](Roadmap#open-questions) #32.
 
 ---
 
