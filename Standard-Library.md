@@ -20,6 +20,7 @@ stdlib/
 ├── float_parse.disl          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
 ├── bignat.disl               ; BigNat<N>: fixed-capacity big naturals for exact float text
 ├── wide_div.disl             ; 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
+├── f128_math.disl            ; F128 exp, ln, sin, cos, tan (192-bit intermediate, Payne-Hanek)
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
