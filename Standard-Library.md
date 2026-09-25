@@ -17,7 +17,9 @@ stdlib/
 ├── format.disl               ; Writer, Format, FdWriter, integer / float / Bool / String formatting
 ├── ryu.disl                  ; shortest float-to-decimal (Ryu)
 ├── ryu_tables.disl           ; Ryu's 5^k tables (generated)
-├── float_parse.disl          ; F64 / F32 / F16 / BF16 .parse (correctly rounded), BigNat
+├── float_parse.disl          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
+├── bignat.disl               ; BigNat<N>: fixed-capacity big naturals for exact float text
+├── wide_div.disl             ; 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
@@ -43,7 +45,7 @@ stdlib/
 │   └── PriorityQueue.disl    ; PriorityQueue<T>
 └── types/
     ├── I8.disl  I16.disl  I32.disl  I64.disl  I128.disl
-    ├── F16.disl  BF16.disl  F32.disl  F64.disl
+    ├── F16.disl  BF16.disl  F32.disl  F64.disl  F128.disl (software binary128)
     ├── Bool.disl  Void.disl  Unit.disl  Ptr.disl
     ├── Overflowing.disl      ; Overflowing<T>, the result of overflowing_* methods
     ├── Option.disl           ; Option<T>, KVPair<K, V>
@@ -164,23 +166,24 @@ write_line(#out)
 | `%n.format(#out)` | `I8` … `I128` as signed decimal |
 | `%n.uformat(#out)` | the same bits as unsigned decimal |
 | `%n.format_hex(#out)` | the bits in lowercase hex, no prefix |
-| `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
+| `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`, `F128`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
 | `%b.format(#out)` | `true` / `false` |
 | `%s.format(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
 | `write_line(#out)` | `"\n"` |
 
 `FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
-that `has_failed()` reports.
+that `has_failed()` reports. `SliceWriter.new(#buffer, %capacity)` writes into a caller's buffer instead (no heap;
+`as_string()` views the result, and text that doesn't fit sets `has_overflowed()`).
 
 Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.disl`, with generated tables in
 `ryu_tables.disl`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
-power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`).
+power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
 
 ---
 
 ## Parsing Floats (`float_parse.disl`)
 
-`F64.parse`, `F32.parse`, `F16.parse`, and `BF16.parse` take a `String` and return `Result<T, ParseFloatError>`.
+`F64.parse`, `F32.parse`, `F16.parse`, `BF16.parse`, and `F128.parse` take a `String` and return `Result<T, ParseFloatError>`.
 The result is correctly rounded (to nearest, ties to even) however many digits the text has.
 
 ```disl
@@ -194,8 +197,9 @@ The result is correctly rounded (to nearest, ties to even) however many digits t
 
 `ParseFloatError.Empty` is for `""`; everything else that doesn't match, including surrounding whitespace, is
 `ParseFloatError.Invalid`. The conversion is exact rather than fast: the value becomes a fraction of big naturals
-(`BigNat`, fixed capacity, no heap), and only the first 800 significant digits are kept, the rest recorded as "some
-nonzero digit was dropped", which is enough to round correctly.
+(`BigNat<N>`, fixed capacity, no heap). Only the first significant digits are kept, the rest recorded as "some
+nonzero digit was dropped": 800 for the formats up to `F64` and 11,600 for `F128`, enough because an exactly
+halfway decimal has at most 767 (F64) or 11,563 (F128) significant digits.
 
 ---
 
