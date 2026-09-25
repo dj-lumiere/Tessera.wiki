@@ -92,7 +92,7 @@ The core of Disl is **IR discipline** — the set of properties that make IRs st
 2. **Small specification** — 19 keywords, learn once to know everything
 3. **Cost visibility** — all routine calls, allocations, and dispatches are explicit
 4. **Single-threaded v0.1** — multithreading in v0.5+
-5. **Minimal compiler core** — even primitive types and their operations are defined in the stdlib (`@llvm` types, `@template` intrinsics)
+5. **Minimal compiler core** — even integers, floats, `Bool`, and `Ptr`, and their operations, are defined in the stdlib (`@llvm` types, `@template` intrinsics)
 
 ---
 

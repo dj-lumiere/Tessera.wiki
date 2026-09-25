@@ -82,10 +82,10 @@ b'\xFF'      ; hex escape
 - Where a `Ptr<I8>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
 
   ```disl
-  @[external("c"), callconv("c"), symbol("printf")]
-  routine c_printf_s(#fmt: Ptr<I8>) -> I32
+  @[external("c"), callconv("c"), symbol("printf"), variadic]
+  routine c_printf(#fmt: Ptr<I8>) -> I32
 
-  c_printf_s("hello\n")
+  c_printf("hello\n")
   ```
 
 > The `Ptr<I8>` form is what the playground examples rely on. See [Roadmap](Roadmap#open-questions).

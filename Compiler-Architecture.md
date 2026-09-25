@@ -80,7 +80,7 @@ Key transformations:
 - Place expressions (`#p.f`, `#p[i]`) → `getelementptr`
 - `branch`, `select`, `switch` → `br`, `switch`
 - `@template` routines → template substitution
-- `@llvm("…")` structs → the named LLVM type (primitives, `Ptr`, `Array`)
+- `@llvm("…")` structs → the named LLVM type (integers, floats, `Bool`, `Ptr`, `Array`)
 
 **Estimated effort:** 1–2 weeks
 
@@ -218,7 +218,7 @@ check for the current target.
 
 ### C ABI Alias Resolution
 
-`CInt`, `CLong`, `CSize`, `CWChar` resolve to fixed-width primitives from the target context:
+`CInt`, `CLong`, `CSize`, `CWChar` resolve to fixed-width integers from the target context:
 
 | Alias    | Rule                                                        |
 |----------|-------------------------------------------------------------|
@@ -234,7 +234,7 @@ check for the current target.
 | `CSize`  | `I64`                    | `I64`                       | `I32`                 | `I32`                          |
 | `CWChar` | `I32`                    | `I16`                       | `I32`                 | `I32`                          |
 
-After resolution, the typed AST contains only fixed-width primitives. `CSize` doesn't appear in the IR or in any
+After resolution, the typed AST contains only fixed-width integers. `CSize` doesn't appear in the IR or in any
 later analysis.
 
 ### Operation Restrictions on C Aliases
@@ -248,7 +248,7 @@ C aliases are boundary markers. The semantic analyzer rejects:
 Permitted:
 
 - Use in `@external` routine declarations and FFI struct fields.
-- Explicit conversion via the prelude intrinsics `bitcast` / `trunc` / `zext` / `sext` to a fixed-width primitive.
+- Explicit conversion via the prelude intrinsics `bitcast` / `trunc` / `zext` / `sext` to a fixed-width integer.
 
 This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business logic operates on fixed-width types only.
 

@@ -249,12 +249,11 @@ Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C type
 routine c_printf(#fmt: Ptr<I8>) -> I32
 ```
 
-The alternative is to declare one fixed-arity alias per call shape. Several Disl routines can bind the same symbol:
-
-```disl
-@[external("c"), callconv("c"), symbol("printf")]
-routine c_printf_nd(#fmt: Ptr<I8>, %node: I64, %dist: I64) -> I32
-```
+Arguments after the declared ones get C's default promotions. Always bind a variadic C routine with `@variadic`,
+never with a fixed-arity signature such as `routine c_printf_f(#fmt: Ptr<I8>, %x: F64) -> I32`. A variadic call
+passes arguments differently: on Windows x64 a double also goes in an integer register, and on x86-64 SysV the
+caller sets `%al` to the number of vector registers used. A fixed-arity binding skips both, so printf reads the
+wrong register (a playground printed `0.000000` for `3.14` this way).
 
 ### LLVM Intrinsics (`@template`)
 

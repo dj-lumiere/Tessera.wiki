@@ -56,7 +56,7 @@ routine add(%a: I32, %b: I32) -> I32
 ## Types
 
 ```disl
-%a: I32  = 42          ; 32-bit integer (I8, I16, I32, I64 — no unsigned types)
+%a: I32  = 42          ; 32-bit integer (I8 to I128 — no unsigned types)
 %b: F64  = 3.14        ; 64-bit float
 %c: Bool = true
 %d: I8   = b'A'        ; byte literal
@@ -239,10 +239,10 @@ See [Collections](Collections).
 ## C FFI
 
 ```disl
-@[external("c"), callconv("c"), symbol("printf")]
-routine c_printf(#fmt: Ptr<I8>, %x: I64) -> I32
+@[external("c"), callconv("c"), symbol("printf"), variadic]
+routine c_printf(#fmt: Ptr<I8>) -> I32
 
-c_printf("value: %lld\n", %val)
+c_printf("value: %lld\n", %val)      ; extra arguments get C's default promotions
 ```
 
 ---

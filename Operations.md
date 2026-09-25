@@ -67,7 +67,7 @@ types spelled out, for example `ptrtoint<Ptr<T>, I64>(#p)`.
 
 ## Integer Methods
 
-Available on `I8`, `I16`, `I32`, `I64`. Both operands have the same type.
+Available on `I8`, `I16`, `I32`, `I64`, `I128`. Both operands have the same type.
 
 ### Arithmetic
 
@@ -135,7 +135,7 @@ keeps the result defined for 0. Pass `true` only as an optimizer hint when `%x` 
 
 ## Float Methods
 
-Available on `F32`, `F64`.
+Available on `F16`, `BF16`, `F32`, `F64`.
 
 ```disl
 %c: F64 = %a.add(%b)
@@ -176,17 +176,13 @@ Available on `F32`, `F64`.
 
 ## Type Conversions
 
-| From  | Methods                                                  |
-|-------|----------------------------------------------------------|
-| `I8`  | `to_i16`, `to_i32`, `to_i64` (sign-extend); `to_u16`, `to_u32`, `to_u64` (zero-extend) |
-| `I16` | `to_i8` (truncate); `to_i32`, `to_i64` (sign-extend); `to_u32`, `to_u64` (zero-extend) |
-| `I32` | `to_i8`, `to_i16` (truncate); `to_i64` (sign-extend); `to_u64` (zero-extend); `to_f32`, `to_f64` |
-| `I64` | `to_i8`, `to_i16`, `to_i32` (truncate); `to_f32`, `to_f64` |
-| `F32` | `to_f64`; `to_i32`, `to_i64` (truncate toward zero)       |
-| `F64` | `to_f32`; `to_i32`, `to_i64` (truncate toward zero); `fptrunc<To>`, `fptosi<To>` |
-| `Bool`| `to_i8`, `to_i32`, `to_i64`, `zext<To>`                   |
-| any   | `bitcast<U>()`, `trunc<U>()` (`stdlib/conversions.disl`) |
-| `Ptr<T>` | `cast<U>()` → `Ptr<U>`                                |
+| From | Methods |
+|------|---------|
+| `I8` … `I128` | `to_i8` … `to_i128` (truncate to a narrower type, sign-extend to a wider one); `to_uN` to a wider width (zero-extend); `to_f32`, `to_f64` (signed), `uto_f32`, `uto_f64` (unsigned); `to_be`, `from_be`, `to_le`, `from_le` |
+| `F16` `BF16` `F32` `F64` | `to_f16`, `to_bf16`, `to_f32`, `to_f64`; `to_i8` … `to_i128`, `to_u8` … `to_u128` (toward zero, saturating: NaN gives 0, out-of-range values clamp); `to_bits` / `from_bits` (same-width integer); `to_degrees`, `to_radians` |
+| `Bool` | `to_i8`, `to_i32`, `to_i64` |
+| any | `bitcast<U>()`, `trunc<U>()` (`stdlib/conversions.disl`) |
+| `Ptr<T>` | `cast<U>()` → `Ptr<U>` |
 
 `to_uN` is the unsigned (zero-extending) widening. Since there are no unsigned types, it returns the signed type of
 that width: `%b.to_u64()` is an `I64` holding `0..255` for an `I8`.

@@ -2,10 +2,11 @@
 
 ---
 
-## Primitive Types
+## Core Types
 
-In the stdlib, every primitive is an ordinary `struct` mapped to an LLVM type with [`@llvm`](Attributes#llvm).
-Methods on primitives are ordinary type-associated routines (`stdlib/types/*.disl`).
+Integers, floats, `Bool`, and `Ptr` live in `stdlib/types/` like any other type. Each is an ordinary `struct` mapped
+to an LLVM type with [`@llvm`](Attributes#llvm), and its methods are ordinary type-associated routines. There's no
+separate category of built-in types.
 
 ### Integers (signed only)
 
@@ -15,6 +16,7 @@ Methods on primitives are ordinary type-associated routines (`stdlib/types/*.dis
 | `I16` | `i16` | 2 bytes |
 | `I32` | `i32` | 4 bytes |
 | `I64` | `i64` | 8 bytes |
+| `I128` | `i128` | 16 bytes |
 
 > **No type-level signedness:** unsigned types such as `u8` and `u32` don't exist.
 > An integer is a bit pattern; the operation decides signedness (the LLVM IR model).
@@ -24,16 +26,24 @@ Methods on primitives are ordinary type-associated routines (`stdlib/types/*.dis
 Bytes and text: `I8` is a byte (`b'A'`), and `I32` is a Unicode scalar value (`'A'`). There's no separate
 character type.
 
-Each integer type has associated constants `MIN` and `MAX` (`I64.MAX`, `I8.MIN`, …).
+Each integer type has associated constants `MIN`, `MAX`, `BITS`, and `UMAX` (all bits set: the largest value read
+as unsigned). `I128` division and some conversions lower to compiler-rt calls on 64-bit targets.
 
 ### Floats
 
-| Type  | LLVM     | Size    |
-|-------|----------|---------|
-| `F32` | `float`  | 4 bytes |
-| `F64` | `double` | 8 bytes |
+| Type   | LLVM     | Size    |
+|--------|----------|---------|
+| `F16`  | `half`   | 2 bytes |
+| `BF16` | `bfloat` | 2 bytes |
+| `F32`  | `float`  | 4 bytes |
+| `F64`  | `double` | 8 bytes |
 
-Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN` (`F64.NAN`, …).
+`F16` is IEEE half precision; `BF16` is bfloat16 (an `F32` with the low 16 mantissa bits dropped). There's no `F128`
+yet (see [Roadmap](Roadmap#open-questions) #29).
+
+Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `MIN_POSITIVE`, `EPSILON`, and the math
+constants `PI`, `TAU`, `E`, `FRAC_PI_2`, `FRAC_PI_4`, `FRAC_1_PI`, `SQRT_2`, `FRAC_1_SQRT_2`, `LN_2`, `LN_10`,
+`LOG2_E`, `LOG10_E` (`F64.NAN`, `F32.PI`, …).
 
 ### Other
 
@@ -48,7 +58,7 @@ Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN` (`F64.NAN`, …).
 ## C ABI Aliases
 
 C ABI aliases are frontend-only names used when declaring C signatures. Before IR emission, each one resolves to a
-fixed-width primitive based on the target triple (`arch-os-abi`). The serialized IR contains only the resolved type, never
+fixed-width integer based on the target triple (`arch-os-abi`). The serialized IR contains only the resolved type, never
 the alias name.
 
 | Alias    | Resolves to    | Resolution rule                                |
@@ -74,7 +84,7 @@ C aliases are **boundary markers**, not value types. They support exactly:
 
 1. Use in `@external` routine declarations, as parameter and return types.
 2. Use as field types in FFI structs that mirror C layouts, such as the `Allocator` callbacks.
-3. Explicit conversion to or from a fixed-width primitive with the prelude intrinsics (`bitcast`, `trunc`, `zext`,
+3. Explicit conversion to or from a fixed-width integer with the prelude intrinsics (`bitcast`, `trunc`, `zext`,
    `sext`).
 
 Rejected on C aliases:

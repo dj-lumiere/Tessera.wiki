@@ -324,8 +324,8 @@ routine main() -> I32
 ## C FFI Pattern
 
 ```disl
-@[external("c"), callconv("c"), symbol("printf")]
-routine c_printf_i(#fmt: Ptr<I8>, %x: I64) -> I32
+@[external("c"), callconv("c"), symbol("printf"), variadic]
+routine c_printf(#fmt: Ptr<I8>) -> I32
 
 @[external("c"), callconv("c"), symbol("fopen")]
 routine c_fopen(#path: Ptr<I8>, #mode: Ptr<I8>) -> Ptr
@@ -335,7 +335,7 @@ routine c_fclose(#file: Ptr) -> CInt
 
 routine main() -> I32
     block entry():
-        c_printf_i("Hello, %lld!\n", 42)
+        c_printf("Hello, %lld!\n", 42)
         #f: Ptr = c_fopen("data.txt", "r")
         %f_null: Bool = #f.is_null()
         branch %f_null ? return(1) : opened(#f)

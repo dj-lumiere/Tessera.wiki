@@ -1,7 +1,7 @@
 # Standard Library
 
-The stdlib lives in `stdlib/` and is written entirely in Disl. Even the primitive types are ordinary `struct`s
-mapped to LLVM types with [`@llvm`](Attributes#llvm).
+The stdlib lives in `stdlib/` and is written entirely in Disl. Even integers, floats, `Bool`, and `Ptr` are
+ordinary `struct`s mapped to LLVM types with [`@llvm`](Attributes#llvm).
 
 ---
 
@@ -12,39 +12,41 @@ stdlib/
 ├── prelude.disl              ; LLVM instruction intrinsics (auto-imported)
 ├── conversions.disl          ; T.bitcast<U>(), T.trunc<U>() for every type
 ├── memory.disl               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
-├── io.disl                   ; print, println, print_int
+├── io.disl                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
+├── panic.disl                ; TrapCode, panic, panic_msg
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
 │   ├── concepts.disl         ; Equal, Hash, HashEqual, Compare, Priority, Iterator
 │   └── sort.disl             ; List<T>.sort (stable hybrid merge sort)
 ├── collection/
-│   ├── array.disl            ; Array<T, N>
-│   ├── array_iter.disl
-│   ├── list.disl             ; List<T>
-│   ├── list_iter.disl
-│   ├── deque.disl            ; Deque<T>
-│   ├── deque_iter.disl
-│   ├── hash_map.disl         ; HashMap<K, V> (insertion-ordered)
-│   ├── hash_map_iter.disl
-│   ├── hash_set.disl         ; HashSet<T> (insertion-ordered)
-│   ├── hash_set_iter.disl
-│   ├── btree_map.disl        ; BTreeMap<K, V> (order statistics)
-│   ├── btree_map_iter.disl
-│   ├── btree_set.disl        ; BTreeSet<T> (order statistics)
-│   ├── btree_set_iter.disl
-│   ├── btree_list.disl       ; BTreeList<T> (indexed sequence)
-│   ├── btree_list_iter.disl
-│   └── priority_queue.disl   ; PriorityQueue<T>
+│   ├── Array.disl            ; Array<T, N>
+│   ├── ArrayIter.disl
+│   ├── List.disl             ; List<T>
+│   ├── ListIter.disl
+│   ├── Deque.disl            ; Deque<T>
+│   ├── DequeIter.disl
+│   ├── HashMap.disl          ; HashMap<K, V> (insertion-ordered)
+│   ├── HashMapIter.disl
+│   ├── HashSet.disl          ; HashSet<T> (insertion-ordered)
+│   ├── HashSetIter.disl
+│   ├── BTreeMap.disl         ; BTreeMap<K, V> (order statistics)
+│   ├── BTreeMapIter.disl
+│   ├── BTreeSet.disl         ; BTreeSet<T> (order statistics)
+│   ├── BTreeSetIter.disl
+│   ├── BTreeList.disl        ; BTreeList<T> (indexed sequence)
+│   ├── BTreeListIter.disl
+│   └── PriorityQueue.disl    ; PriorityQueue<T>
 └── types/
-    ├── i8.disl  i16.disl  i32.disl  i64.disl
-    ├── f32.disl  f64.disl
-    ├── bool.disl  void.disl  unit.disl  ptr.disl
-    ├── option.disl           ; Option<T>, KVPair<K, V>
-    ├── result.disl           ; Result<T, E>
-    ├── string.disl           ; String
-    ├── string_bytes_iter.disl
-    └── string_chars_iter.disl
+    ├── I8.disl  I16.disl  I32.disl  I64.disl  I128.disl
+    ├── F16.disl  BF16.disl  F32.disl  F64.disl
+    ├── Bool.disl  Void.disl  Unit.disl  Ptr.disl
+    ├── Overflowing.disl      ; Overflowing<T>, the result of overflowing_* methods
+    ├── Option.disl           ; Option<T>, KVPair<K, V>
+    ├── Result.disl           ; Result<T, E>
+    ├── String.disl           ; String
+    ├── StringBytesIter.disl
+    └── StringCharsIter.disl
 ```
 
 ---
@@ -76,18 +78,18 @@ aren't declared in the prelude.
 
 ---
 
-## Primitive Types (`types/`)
+## Core Types (`types/`)
 
 | Type                  | Methods (summary)                                           |
 |-----------------------|-------------------------------------------------------------|
-| `I8` `I16` `I32` `I64` | arithmetic, `sdiv`/`udiv`/…, bitwise, shifts, `rotl`/`rotr`, signed and unsigned comparisons, `abs`/`min`/`max`, bit counting, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX` |
-| `F32` `F64`           | `add`/`sub`/`mul`/`fdiv`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN` |
-| `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_i8`/`to_i32`/`to_i64`, `zext<To>` |
+| `I8` `I16` `I32` `I64` `I128` | arithmetic, `sdiv`/`udiv`/…, bitwise, shifts, `rotl`/`rotr`, signed and unsigned comparisons, `abs`/`min`/`max`/`clamp`, bit counting, `checked_*` / `saturating_*` / `wrapping_*` / `overflowing_*`, `pow`, `ilog`/`isqrt`, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX`, `BITS`, `UMAX` |
+| `F16` `BF16` `F32` `F64` | `add`/`sub`/`mul`/`fdiv`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`/`clamp`, rounding, `sqrt` and the libm functions, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `EPSILON`, `PI`, … |
+| `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_i8`/`to_i32`/`to_i64` |
 | `Ptr<T>`              | `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset`, `cast<U>` |
 | `Void`                | —                                                           |
 | `Unit`                | `Unit.value()`, `eq`, `hash` — the one-value type, for `Result<Unit, E>` |
 
-Every primitive except `Void` and `Ptr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
+Every core type except `Void` and `Ptr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
 method list is in [Operations](Operations).
 
 ---
@@ -141,7 +143,7 @@ print_int(-42)
 
 ## Hashing (`hash.disl`)
 
-A reference xxHash64, bit-for-bit compatible with upstream. The primitives' `hash()` methods and all
+A reference xxHash64, bit-for-bit compatible with upstream. The core types' `hash()` methods and all
 `HashMap` / `HashSet` hashing go through it.
 
 ```disl

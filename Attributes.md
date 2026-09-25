@@ -79,8 +79,8 @@ require A: typename, B: typename
 
 ### `@llvm`
 
-Maps a stdlib `struct` directly to an LLVM type instead of a struct layout. This is how the primitive types are
-defined. `{T}` / `{N}` are replaced with the generic arguments.
+Maps a stdlib `struct` directly to an LLVM type instead of a struct layout. This is how the stdlib defines its core
+types (integers, floats, `Bool`, `Ptr`, `Array`). `{T}` / `{N}` are replaced with the generic arguments.
 
 ```disl
 @llvm("i64")
@@ -95,7 +95,7 @@ struct Array<T, N>
 require T: typename, N: I64, Equal<T>
 ```
 
-`@llvm` is for the stdlib's primitive definitions; user code has no reason to use it.
+`@llvm` is for the stdlib's core type definitions; user code has no reason to use it.
 
 ---
 
