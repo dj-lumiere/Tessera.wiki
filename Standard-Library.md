@@ -14,7 +14,7 @@ stdlib/
 ├── memory.disl               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
 ├── io.disl                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
 ├── panic.disl                ; TrapCode, panic, panic_msg
-├── format.disl               ; Writer, Format, FdWriter, integer / float / Bool / String formatting
+├── format.disl               ; Writer, Format, FdWriter, BufWriter, format_fixed, FormatSpec / format_with
 ├── ryu.disl                  ; shortest float-to-decimal (Ryu)
 ├── ryu_tables.disl           ; Ryu's 5^k tables (generated)
 ├── float_parse.disl          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
@@ -168,6 +168,7 @@ write_line(#out)
 | `%n.uformat(#out)` | the same bits as unsigned decimal |
 | `%n.format_hex(#out)` | the bits in lowercase hex, no prefix |
 | `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`, `F128`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
+| `%f.format_fixed(#out, %digits)` | the same floats with exactly `%digits` digits after the point, like C's `%.*f`, rounded from the exact value, ties to even (`0.125` at 2 is `0.12`) |
 | `%b.format(#out)` | `true` / `false` |
 | `%s.format(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
 | `write_line(#out)` | `"\n"` |
@@ -179,6 +180,51 @@ that `has_failed()` reports. `SliceWriter.new(#buffer, %capacity)` writes into a
 Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.disl`, with generated tables in
 `ryu_tables.disl`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
 power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
+`format_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
+prints every digit (an `F128` subnormal at full precision is 16,496 digits).
+
+### Width, fill, and alignment
+
+`format_with(#out, %value, %spec)` pads any `Format` value to `%spec.width` characters. It formats the value twice:
+once into a `CountWriter` (which counts UTF-8 code points and writes nothing), then for real. So it needs no buffer,
+and user types that conform to `Format` get padding too. Width counts code points, not terminal columns (see
+[Roadmap](Roadmap#open-questions) #33).
+
+```disl
+%n: I64 = -42
+format_with(#out, %n, FormatSpec.new(6))                            ; "   -42"
+format_with(#out, %n, FormatSpec.zero_padded(6))                    ; "-00042"
+format_with(#out, %n, FormatSpec.new(6).with_align(Align.Left))     ; "-42   "
+%s: String = "hé"
+format_with(#out, %s, FormatSpec.new(6).with_align(Align.Center).with_fill("*"))   ; "**hé**"
+```
+
+`Align.AfterSign` right-aligns but puts the padding after a leading `-` or `+`; `FormatSpec.zero_padded` uses it
+with `"0"`. The value's other forms are views, small structs that conform to `Format`:
+
+| View | Formats as |
+|------|------------|
+| `Hex<T> { value: %n }` | `%n.format_hex(#out)` |
+| `Unsigned<T> { value: %n }` | `%n.uformat(#out)` |
+| `Fixed<T> { value: %f, digits: 2 }` | `%f.format_fixed(#out, 2)` |
+
+```disl
+%h: Hex<I32> = Hex<I32> { value: 48879 }
+format_with(#out, %h, FormatSpec.zero_padded(8))                    ; "0000beef"
+```
+
+### Buffering
+
+`BufWriter<W>` collects writes in a 4 KiB buffer and passes them to another Writer in large pieces. Nothing flushes by
+itself (Disl has no destructors), so call `flush()` before the program ends or reads input. A write of 4 KiB or more
+flushes and goes straight through.
+
+```disl
+#out: Ptr<BufWriter<FdWriter>> = alloca<BufWriter<FdWriter>>
+#out.init(#fd)
+%x.format(#out)
+#out.flush()
+```
 
 ---
 
