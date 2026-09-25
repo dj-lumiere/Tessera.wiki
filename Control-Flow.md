@@ -233,8 +233,30 @@ select:
     _ -> handle_other()
 ```
 
-The stdlib traps on contract violations: out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection,
-`get` of a missing key, `unwrap` of `None`, and allocation failure.
+`trap()` needs no runtime and prints nothing. For a crash that says why, use `panic`.
+
+## panic
+
+`panic(%code: TrapCode)` and `panic_msg(%code: TrapCode, %message: String)` (`stdlib/panic.disl`) are `@noreturn`
+routines. They write one line to stderr and exit with status 101:
+
+```
+disl: runtime error: index out of bounds
+disl: runtime error: index out of bounds: row 7 of 5        ; panic_msg
+```
+
+```disl
+branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
+```
+
+`TrapCode` is an `I8` enum. Codes 0–63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
+`UnwrapErr`, `UnwrapOk`, `AllocFailed`, `InvalidArgument`, `Unreachable`, `AssertFailed`, `Overflow`, `DivByZero`);
+programs can use 64 and up through `bitcast<I8, TrapCode>(…)`. There's no unwinding: a panic always ends the
+program. Failures a caller should handle return `Result` or `Option` instead.
+
+The stdlib panics on contract violations: out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection,
+`get` of a missing key, `unwrap` of the wrong variant, allocation failure, and arguments outside a routine's
+domain (such as `clamp` with `min > max`).
 
 ---
 
