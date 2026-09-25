@@ -14,7 +14,9 @@ stdlib/
 ├── memory.disl               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
 ├── io.disl                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
 ├── panic.disl                ; TrapCode, panic, panic_msg
-├── format.disl               ; Writer, Format, FdWriter, integer / Bool / String formatting
+├── format.disl               ; Writer, Format, FdWriter, integer / float / Bool / String formatting
+├── ryu.disl                  ; shortest float-to-decimal (Ryu)
+├── ryu_tables.disl           ; Ryu's 5^k tables (generated)
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
@@ -161,12 +163,17 @@ write_line(#out)
 | `%n.format(#out)` | `I8` … `I128` as signed decimal |
 | `%n.uformat(#out)` | the same bits as unsigned decimal |
 | `%n.format_hex(#out)` | the bits in lowercase hex, no prefix |
+| `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
 | `%b.format(#out)` | `true` / `false` |
 | `%s.format(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
 | `write_line(#out)` | `"\n"` |
 
 `FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
-that `has_failed()` reports. Floats aren't formattable yet; see [Roadmap](Roadmap#open-questions) #32.
+that `has_failed()` reports.
+
+Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.disl`, with generated tables in
+`ryu_tables.disl`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
+power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`).
 
 ---
 
