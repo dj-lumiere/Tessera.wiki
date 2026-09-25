@@ -75,7 +75,7 @@ An interface for importers is the same module with the implementations emptied o
 records how to link and call it (symbol, calling convention), the way `@external` routines are declared today:
 
 ```disl
-@[symbol("_ZN3Std6Format9write_strEPNS0_8FdWriterENS_6StringE"), callconv("c")]
+@[symbol("_ZN3Std6Format9write_strENS_4Arch3PtrINS0_8FdWriterEEENS_6StringE"), callconv("c")]
 routine write_str(#out: Ptr<FdWriter>, %text: String) -> Void
 ```
 
@@ -118,9 +118,11 @@ shared library written in Disl presents itself to its users as a module that fol
 Disl code crosses a shared library's boundary through a Disl-to-Disl ABI, not only the C ABI through `@export`. That
 makes two things part of the ABI:
 
-- **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, so
-  symbols follow C++'s namespace mangling (Itanium): `Std::Format::write_str` becomes `_ZN3Std6Format9write_strE`
-  followed by its parameter types. That keeps the ABI close to C++'s.
+- **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, and
+  symbols follow the Itanium C++ mangling exactly: `Std::Format::write_str` becomes `_ZN3Std6Format9write_strE`
+  followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `I128`, and
+  `BF16`, is mangled as a named type by its path (`Std::Arch::I128` is `N3Std4Arch4I128E`), not as a C++ built-in.
+  Sigils don't appear in symbols.
 - **Struct layout.** The default follows std430. std140 and other layouts are chosen per struct with an attribute.
 
 The stdlib's root module is `Std`. It aims to follow the system ABI; where it can't, adapter modules translate
@@ -133,5 +135,4 @@ between the two.
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Struct fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M9 | **Mangling generics and methods.** Namespace mangling follows C++. Do a type's methods mangle like C++ member functions (`Std::Arch::F128.from_bits` as `_ZN3Std4Arch4F1289from_bitsE…`) and generic instantiations like templates? How are Disl-only types (`Ptr<T>`, `I128`, `BF16`) and the value / pointer sigils encoded? |
 | M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? |
