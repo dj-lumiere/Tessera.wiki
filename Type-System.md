@@ -44,7 +44,8 @@ binary128 implemented in software: an ordinary struct holding its bits in an `I1
 code, so it needs no `fp128` support or compiler-rt routines and gives the same bits on every target. It has `add`,
 `sub`, `mul`, `div`, `sqrt` (all correctly rounded), comparisons, and conversions to and from the other float types and
 `I128`, rounding functions, formatting and parsing, and the same math functions as `F64` (`exp`, `ln`, `sin`, `atan2`,
-`powf`, `hypot`, …; see [Roadmap](Roadmap#open-questions) #29).
+`powf`, `hypot`, …), plus `mul_add` (fused multiply-add), `erf`, `erfc`, `gamma`, and `ln_gamma`; see
+[Roadmap](Roadmap#open-questions) #29.
 
 Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `MIN_POSITIVE`, `EPSILON`, and the math
 constants `PI`, `TAU`, `E`, `FRAC_PI_2`, `FRAC_PI_4`, `FRAC_1_PI`, `SQRT_2`, `FRAC_1_SQRT_2`, `LN_2`, `LN_10`,
