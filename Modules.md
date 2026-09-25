@@ -33,7 +33,9 @@ Std::Format::format_with(#out, %n, %spec)
 ### Nothing is imported automatically
 
 There's no prelude of names. A program names what it uses by its path, or shortens it with an alias. That includes
-the built-in types the compiler provides (`I64`, `Bool`, `Ptr<T>`): they need an alias too.
+the built-in types the compiler provides (`I64`, `Bool`, `Ptr<T>`): they need an alias too. They live in
+`Std::Arch` (the other candidate was a top-level `Arch`), so a program starts with aliases like
+`alias Std::Arch::I64 as I64`.
 
 ### Aliases
 
@@ -108,7 +110,8 @@ A module may depend on other modules and on shared libraries. A shared library m
 built ahead of time, and a module only exists as source compiled into whoever uses it. Linking isn't the module
 boundary. Most code links statically, so a shared library is a separate, less common case.
 
-The stdlib is a module, so it's on the depending side: it depends on shared libraries such as the C runtime.
+The stdlib is a module, so it's on the depending side: it depends on shared libraries such as the C runtime. A
+shared library written in Disl presents itself to its users as a module that follows the system ABI.
 
 ### A Disl ABI
 
@@ -130,7 +133,5 @@ between the two.
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Struct fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M6 | **The built-in types' path.** `I64`, `Bool`, and `Ptr<T>` need an alias, so they need a path to alias. Which module holds them? |
-| M8 | **A shared library written in Disl.** If one uses the stdlib, does it compile a copy of the stdlib into itself? A Disl ABI lets Disl types cross the boundary, so could a stdlib type from that copy be passed to a caller that has its own copy? |
 | M9 | **Mangling generics and methods.** Namespace mangling follows C++. Do a type's methods mangle like C++ member functions (`Std::Arch::F128.from_bits` as `_ZN3Std4Arch4F1289from_bitsE…`) and generic instantiations like templates? How are Disl-only types (`Ptr<T>`, `I128`, `BF16`) and the value / pointer sigils encoded? |
 | M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? |
