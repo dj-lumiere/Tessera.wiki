@@ -442,6 +442,23 @@ const I64.MAX: I64 = 9223372036854775807
 - Consts can be used as `N` in `Array<T, N>`, in `@aligned(N)`, as generic arguments, as enum values, in other consts,
   and in ordinary value positions, where the value is substituted at the use site.
 
+### Const Arrays
+
+A const of `Array` type is read-only static data: a constant global in the binary, not a value copied to each use.
+
+```disl
+const K: Array<I32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
+
+%k_t:   I32                   := K[%t]      ; K[i] is a place: load it with :=
+#table: Ptr<Array<I32, 4>>    = K           ; the name alone is the address
+%k2:    I32                   = K.get(2)    ; Array methods work through that address
+```
+
+- Elements are integer, float, or `Bool` literals (or integer consts), or nested array literals. An integer past the
+  signed range is a bit pattern, as for other literals.
+- Stores through the name (`K[0] = 1`) are compile errors. A `Ptr` taken from `K` has no read-only marker, so a
+  routine that writes through it faults at run time (see [Roadmap](Roadmap#open-questions) #31).
+
 ---
 
 ## String (stdlib type)

@@ -99,10 +99,11 @@ b'\xFF'      ; hex escape
 [[1, 2, 3], [4, 5, 6]]
 ```
 
-Array literals appear only as the initializer of `alloca`:
+Array literals appear only as the initializer of `alloca` or of a const array:
 
 ```disl
 #arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
+const PRIMES: Array<I64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.

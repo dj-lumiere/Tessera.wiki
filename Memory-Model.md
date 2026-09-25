@@ -185,6 +185,14 @@ visibility.
 
 ---
 
+## Read-Only Static Data
+
+A [const array](Type-System#const-arrays) lives in the binary's read-only data. `K[i]` is a place like `#p[i]`, so
+reading it is a load (`%x: I32 := K[%i]`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
+it is a compile error.
+
+---
+
 ## Memory Copy / Initialization
 
 Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs declared in `stdlib/memory.disl`:
