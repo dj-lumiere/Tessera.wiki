@@ -201,6 +201,11 @@ The result is correctly rounded (to nearest, ties to even) however many digits t
 nonzero digit was dropped": 800 for the formats up to `F64` and 11,600 for `F128`, enough because an exactly
 halfway decimal has at most 767 (F64) or 11,563 (F128) significant digits.
 
+`F128.parse_faithful` is the fast alternative for `F128`: no `BigNat`, a few hundred bytes of stack, and about 200
+times quicker on a 36-digit input. It keeps 38 digits and multiplies by a table of 128-bit powers of ten, so the result
+is one of the two `F128` values around the decimal (error below 1 ulp). It matches `F128.parse` except within about
+2^-7 ulp of a halfway point: 1 in 1,499 random decimals differed in testing, and about half of exact halfway inputs.
+
 ---
 
 ## Hashing (`hash.disl`)
