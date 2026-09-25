@@ -32,13 +32,31 @@ Std::Format::format_with(#out, %n, %spec)
 
 ### Nothing is imported automatically
 
-There's no prelude of names. A program names what it uses by its path, or shortens it with an alias.
+There's no prelude of names. A program names what it uses by its path, or shortens it with an alias. That includes
+the built-in types the compiler provides (`I64`, `Bool`, `Ptr<T>`): they need an alias too.
+
+### Aliases
+
+An alias can name a type or a whole module:
+
+```disl
+alias Std::Arch::F128 as F128
+alias Std::Format as Fmt
+```
+
+An alias declared inside a module belongs to that module like any other declaration, so the module can export it.
+
+### Names don't collide
+
+Two things with the same name under the same parent are an error, whether they're modules, types, or one of each.
+So in `A::B`, `B` names exactly one thing. A submodule isn't named after its main type: `F128` sits in a module
+like `Std::Arch`, as `Std::Arch::F128`, not in a `Std::F128` module of its own.
 
 ### Visibility
 
 | Level | Visible to | How |
 |-------|------------|-----|
-| file | the declaring file (or the same script unit) | `priv` |
+| file | the declaring file | `priv` |
 | compilation unit | everything compiled with it | the default |
 | outside the unit | other compilation units | listed in the unit's interface source |
 
@@ -90,6 +108,16 @@ A module may depend on other modules and on shared libraries. A shared library m
 built ahead of time, and a module only exists as source compiled into whoever uses it. Linking isn't the module
 boundary. Most code links statically, so a shared library is a separate, less common case.
 
+The stdlib is a module, so it's on the depending side: it depends on shared libraries such as the C runtime.
+
+### A Disl ABI
+
+Disl code crosses a shared library's boundary through a Disl-to-Disl ABI, not only the C ABI through `@export`. That
+makes two things part of the ABI:
+
+- **Symbol mangling**, including the module path.
+- **Struct layout.** The default follows std430. std140 and other layouts are chosen per struct with an attribute.
+
 ---
 
 ## Open Questions
@@ -97,10 +125,7 @@ boundary. Most code links statically, so a shared library is a separate, less co
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Struct fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M4 | **"Script unit".** `priv` means the file "or the same script unit". What exactly is a script unit? |
-| M5 | **Alias syntax.** For example `alias Std::Types::F128 as F128`. Can an alias name a whole module? |
-| M6 | **Built-in types.** Do `I64`, `Bool`, and `Ptr<T>`, which the compiler provides, need a path or an alias like everything else? |
-| M7 | **A module and a type with the same name.** Both are PascalCase, so in `A::B` the parser can't tell whether `B` is a module or a type. Can a module and a type share a name under the same parent? If not, how is a submodule named after its main type (`Std::F128::F128`)? |
-| M8 | **The stdlib inside a shared library.** The stdlib is a module, and a shared library can't depend on a module. Can a shared library compile a copy of the modules it uses into itself? Disl has no mutable globals (#21), so two copies can't disagree about state, but a type from the copy must not cross the library's boundary. |
-| M9 | **What crosses a shared library's boundary.** The C ABI only, through `@export`? Or a Disl-to-Disl ABI, which would fix symbol mangling (including the module path) and struct layouts as part of the ABI? |
+| M6 | **The built-in types' path.** `I64`, `Bool`, and `Ptr<T>` need an alias, so they need a path to alias. Which module holds them? |
+| M8 | **A shared library written in Disl.** If one uses the stdlib, does it compile a copy of the stdlib into itself? A Disl ABI lets Disl types cross the boundary, so could a stdlib type from that copy be passed to a caller that has its own copy? |
+| M9 | **The mangling scheme.** Mangling is now part of the ABI. What's the scheme, and how do generic instantiations and methods appear in it? |
 | M10 | **Name of the stdlib's root module.** `Std`, `Disl`, or something else? Also: how submodules map onto the current `stdlib/` files. |
