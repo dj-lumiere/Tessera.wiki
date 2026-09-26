@@ -22,6 +22,10 @@ These apply to every collection in `stdlib/collection/`:
   example, a `List<Ptr<List<Edge>>>` must free each inner list first.
 - **Iterators are separate structs** created with `XIter.new(#collection)`. They borrow the collection, which must
   outlive them and must not be mutated during iteration.
+- **Every collection has a defined iteration order.** None of them is "unordered": sequences iterate by index,
+  `BTreeMap` / `BTreeSet` in ascending key order, and `HashMap` / `HashSet` in insertion order (see
+  [HashMap](#hashmapk-v)). Only `BinaryHeap` has no iterator. `eq` on maps and sets compares contents and ignores
+  order.
 
 ---
 
@@ -162,8 +166,15 @@ It has two layers:
   inserted. Iteration walks these.
 - **Slots** is an index table with linear probing. Each cell is `-1` (empty), `-2` (tombstone), or an entry index.
 
-`remove` marks the entry dead and leaves a tombstone, so the survivors keep their order. A rehash compacts dead
-entries away. Updating an existing key keeps its original position.
+**Insertion order is guaranteed**, not an accident of the implementation. Precisely, iteration visits the live
+keys in the order their current entries were created:
+
+- Updating an existing key (`put` on a present key) keeps its position.
+- Removing a key and adding it again moves it to the end.
+- Growth and rehashing never reorder: `remove` marks the entry dead and leaves a tombstone, and a rehash drops dead
+  entries while keeping the survivors in order.
+
+`eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
 ```disl
 %map_val: HashMap<I32, I64> = HashMap<I32, I64>.new(#alloc)
@@ -186,7 +197,8 @@ entries away. Updating an existing key keeps its original position.
 ## HashSet\<T>
 
 An **insertion-ordered** open-addressing hash set with the same two-layer design as `HashMap` (keys only). `T` needs
-`HashEqual<T>`.
+`HashEqual<T>`. The order guarantee is the same as `HashMap`'s: `add` of a present element keeps its position, and
+removing and re-adding moves it to the end.
 
 ```disl
 %set_val: HashSet<I32> = HashSet<I32>.new(#alloc)
@@ -196,6 +208,7 @@ An **insertion-ordered** open-addressing hash set with the same two-layer design
 %has:     Bool = #set.contains(%key)
 %removed: Bool = #set.remove(%key)    ; false if absent
 %len:     I64  = #set.length()
+%same:    Bool = #set.eq(#other)      ; same elements, order ignored
 #set.free()
 ```
 

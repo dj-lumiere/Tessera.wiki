@@ -5,15 +5,19 @@
 ## Current Status (v0.1 in progress)
 
 - [x] Language specification drafted (this wiki)
-- [x] Stdlib designed and written in Disl (~7,300 lines): core types, memory, I/O, hashing, UTF-8, String, 9
-      collections with iterators, sort
-- [x] Playground programs: Dijkstra, lazy segment tree, linked list, manual union
-- [ ] Compiler implementation (the C# project `DISL/` is a stub)
-- [ ] LLVM IR code generation
-- [ ] Test suite
+- [x] Stdlib written in Disl: core types (`I8`–`I128`, `F16`, `BF16`, `F32`, `F64`, software `F128` with its math
+      library), memory, I/O, formatting and float parsing, hashing, UTF-8, String, 9 collections with iterators, sort
+- [x] Compiler in C# (`DISL/`): it builds the whole stdlib, instantiating generics lazily, and emits LLVM IR text
+      that `clang` links
+- [x] Golden test suite: `tests/` (numeric methods, formatting, F128, a randomized model test per collection) and
+      the playground programs, run with `disl test tests playground`
+- [x] Playground programs: Dijkstra, lazy segment tree, linked list, manual union, SHA-256, calculator
+- [x] README
+- [ ] Introductory examples (binary search, Caesar cipher, and 5–10 more)
+- [ ] Decisions on the open questions below
 
-The stdlib is written ahead of the compiler to validate the design: it's the largest body of Disl code there is,
-and where the wiki and the stdlib disagree, the stdlib reflects the latest decisions.
+The stdlib was written ahead of the compiler to validate the design. It's still the largest body of Disl code there
+is, and where the wiki and the stdlib disagree, the stdlib reflects the latest decisions.
 
 ---
 
@@ -27,7 +31,7 @@ Implement the current specification.
 - LLVM IR backend (text generation)
 - Full support for this wiki's specification
 
-**Standard library** (written; to be compiled and tested):
+**Standard library** (written, compiled, and tested):
 
 - Prelude intrinsics and per-type methods
 - Memory + Allocator pattern

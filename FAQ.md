@@ -189,6 +189,21 @@ return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`
 
 ---
 
+## Are `HashMap` and `HashSet` unordered?
+
+No. Every Disl collection iterates in a defined order, and for `HashMap` / `HashSet` it's insertion order (as in
+Python's `dict`), guaranteed by the spec rather than left to the implementation. Rust's `HashMap` and C++'s
+`unordered_map` leave order unspecified; Disl doesn't, because a program whose output depends on hash layout is hard
+to test and to reproduce.
+
+The design makes the guarantee cheap. Entries live in an array in insertion order, and the hash table stores only
+indices into it, so iteration is a scan of that array. `remove` leaves a tombstone instead of moving the last entry
+into the hole, and rehashing keeps the survivors in order. Updating a present key keeps its position; removing and
+re-adding a key moves it to the end. When sorted order is wanted, use `BTreeMap` / `BTreeSet`. See
+[Collections → HashMap](Collections#hashmapk-v).
+
+---
+
 ## Why write the stdlib before the compiler exists?
 
 To validate the language design. Writing real algorithms and data structures directly in Disl lets us:
