@@ -18,7 +18,7 @@ require T: typename
 ```
 
 Inside a concept, **`Self` is the conforming type**, the type that writes `conform Name<...>`. For
-`struct I64 conform Equal<I64>`, `Self` is `I64`. For `struct ListIter<T> conform Iterator<T, ListIter<T>>`, `Self`
+`record I64 conform Equal<I64>`, `Self` is `I64`. For `record ListIter<T> conform Iterator<T, ListIter<T>>`, `Self`
 is `ListIter<T>`.
 
 A concept that constrains several types at once has no single conformer. Its required routines name their owner
@@ -38,15 +38,15 @@ require T: typename, L: typename
 
 ## Declaring Conformance
 
-`conform` goes at column 0 right after the struct header, before `require`.
+`conform` goes at column 0 right after the record header, before `require`.
 
 **Unconditional**: the type always satisfies the concept.
 
 ```tessera
-struct I64
+record I64
 conform Equal<I64>, Compare<I64>, Hash<I64>
 
-struct String
+record String
 conform Equal<String>, Compare<String>, Hash<String>
     data:   Ptr<I8>
     length: I64
@@ -56,7 +56,7 @@ conform Equal<String>, Compare<String>, Hash<String>
 `require`:
 
 ```tessera
-struct Option<T>
+record Option<T>
 conform Equal<Option<T>> require T: typename, Equal<T>
 conform Hash<Option<T>>  require T: typename, Hash<T>
 require T: typename
@@ -73,7 +73,7 @@ require T: typename, Equal<T>
         ; ...
 ```
 
-> The collections currently declare `conform Equal<List<T>>` unconditionally, with `Equal<T>` placed in the struct's
+> The collections currently declare `conform Equal<List<T>>` unconditionally, with `Equal<T>` placed in the record's
 > own `require` clause. Read literally, that makes `Equal<T>` mandatory for every `List<T>`. See
 > [Roadmap](Roadmap#open-questions).
 
@@ -183,7 +183,7 @@ require T: typename
 ## Implementing a Concept
 
 ```tessera
-struct Task
+record Task
 conform Priority<Task>
     deadline: I64
     id: I64

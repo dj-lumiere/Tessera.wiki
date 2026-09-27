@@ -4,7 +4,7 @@
 
 These apply to every collection in `stdlib/collection/`:
 
-- **The allocator is given once.** `new(#alloc)` stores it in the struct, and every later growth and `free()` uses
+- **The allocator is given once.** `new(#alloc)` stores it in the record, and every later growth and `free()` uses
   it. Other operations take no allocator argument.
 - **Operate through a pointer.** Members take `#self: Ptr<Self>`. `new` returns a value, so put it on the stack (or
   the heap) first:
@@ -18,9 +18,9 @@ These apply to every collection in `stdlib/collection/`:
   missing key call `trap()`. Check first with `length()` / `contains()`, or use `Option`-returning APIs where they
   exist.
 - **Allocation failure traps.**
-- **`free()` releases storage and resets the struct to empty.** It doesn't free the elements' own resources. For
+- **`free()` releases storage and resets the record to empty.** It doesn't free the elements' own resources. For
   example, a `List<Ptr<List<Edge>>>` must free each inner list first.
-- **Iterators are separate structs** created with `XIter.new(#collection)`. They borrow the collection, which must
+- **Iterators are separate records** created with `XIter.new(#collection)`. They borrow the collection, which must
   outlive them and must not be mutated during iteration.
 - **Every collection has a defined iteration order.** None of them is "unordered": sequences iterate by index,
   `BTreeMap` / `BTreeSet` in ascending key order, and `HashMap` / `HashSet` in insertion order (see
@@ -34,7 +34,7 @@ These apply to every collection in `stdlib/collection/`:
 A tagged "maybe" value, returned by iterators and `String.find` (`stdlib/types/option.tess`).
 
 ```tessera
-struct Option<T>
+record Option<T>
 conform Equal<Option<T>> require T: typename, Equal<T>
 conform Hash<Option<T>>  require T: typename, Hash<T>
 require T: typename
@@ -65,7 +65,7 @@ require T: typename
 The element type yielded by `HashMapIter` and `BTreeMapIter`.
 
 ```tessera
-struct KVPair<K, V>
+record KVPair<K, V>
 require K: typename, V: typename
     key:   K
     value: V
@@ -103,7 +103,7 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `I64`.
 A dynamic array. Capacity starts at 4 and doubles.
 
 ```tessera
-struct List<T>
+record List<T>
     data: Ptr<T>
     length: I64
     capacity: I64

@@ -109,12 +109,12 @@ const PRIMES: Array<I64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
-- A scalar or struct `alloca` uses a one-element list for its initial value: `alloca<Allocator>([%alloc])`. See
+- A scalar or record `alloca` uses a one-element list for its initial value: `alloca<Allocator>([%alloc])`. See
   [Memory Model](Memory-Model#stack-allocation-alloca).
 
 ---
 
-## Struct
+## Record
 
 ```tessera
 Vector3D { x: 1.0, y: 2.0, z: 3.0 }
@@ -122,22 +122,22 @@ Pair<I32, Bool> { first: 42, second: true }
 Self { data: null, length: 0 }          ; inside a type-associated routine
 ```
 
-Struct literals may span lines inside the braces. See [Lexical Structure](Lexical-Structure#line-continuation).
+Record literals may span lines inside the braces. See [Lexical Structure](Lexical-Structure#line-continuation).
 
 ---
 
-## Enum
+## Choice
 
-Enum variants with explicit values use `:`, matching struct literal syntax.
+Choice variants with explicit values use `:`, matching record literal syntax.
 
 ```tessera
-enum TokenKind: I32
+choice TokenKind: I32
     EOF:    0
     NUMBER: 1
     PLUS:   2
     MINUS:  3
 
-enum Color: I8
+choice Color: I8
     Red
     Green
     Blue

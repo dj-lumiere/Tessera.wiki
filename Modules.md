@@ -101,7 +101,7 @@ longer matches, and the compiler rejects it.
 
 The author of an emptied module chooses what to empty. Two cases:
 
-- **Struct fields** can be kept or emptied, per type. Kept, the size is public and importers can `alloca` the struct.
+- **Record fields** can be kept or emptied, per type. Kept, the size is public and importers can `alloca` the record.
   Emptied, only the API is left, and importers hold it through `Ptr<Foo>`.
 - **Const values** always stay. Importers need them in compile-time expressions, so an interface can't empty them.
 
@@ -124,7 +124,7 @@ makes two things part of the ABI:
   followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `I128`, and
   `BF16`, is mangled as a named type by its path (`Std::Arch::I128` is `N3Std4Arch4I128E`), not as a C++ built-in.
   Sigils don't appear in symbols.
-- **Struct layout.** The default follows std430. std140 and other layouts are chosen per struct with an attribute.
+- **Record layout.** The default follows std430. std140 and other layouts are chosen per record with an attribute.
 
 The stdlib's root module is `Std`. It aims to follow the system ABI; where it can't, adapter modules translate
 between the two.
@@ -135,5 +135,5 @@ between the two.
 
 | # | Question |
 |---|----------|
-| M3 | **The rest of an interface.** Struct fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
+| M3 | **The rest of an interface.** Record fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
 | M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? |

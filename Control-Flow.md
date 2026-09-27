@@ -155,7 +155,7 @@ select:
 
 ## switch
 
-A jump table on value equality. It works naturally with enums.
+A jump table on value equality. It works naturally with choices.
 
 ```tessera
 switch %value:
@@ -249,7 +249,7 @@ tessera: runtime error: index out of bounds: row 7 of 5        ; panic_msg
 branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
 ```
 
-`TrapCode` is an `I8` enum. Codes 0–63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
+`TrapCode` is an `I8` choice. Codes 0–63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
 `UnwrapErr`, `UnwrapOk`, `AllocFailed`, `InvalidArgument`, `Unreachable`, `AssertFailed`, `Overflow`, `DivByZero`);
 programs can use 64 and up through `bitcast<I8, TrapCode>(…)`. There's no unwinding: a panic always ends the
 program. Failures a caller should handle return `Result` or `Option` instead.

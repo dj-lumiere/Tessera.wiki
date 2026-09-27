@@ -21,7 +21,7 @@ There are no block comments.
 
 | Group        | Keywords                                                                                |
 |--------------|-----------------------------------------------------------------------------------------|
-| Declarations | `routine`, `block`, `struct`, `enum`, `const`, `concept`, `conform`, `require`, `typename` |
+| Declarations | `routine`, `block`, `record`, `choice`, `const`, `concept`, `conform`, `require`, `typename` |
 | Terminators  | `jump`, `branch`, `select`, `switch`, `return`, `unreachable`                           |
 | Memory       | `alloca`                                                                                |
 | Literals     | `true`, `false`, `null`                                                                 |
@@ -51,7 +51,7 @@ Types, routines, blocks, fields, and consts carry no sigil.
 
 | Token | Meaning                                                   |
 |-------|-----------------------------------------------------------|
-| `:`   | type annotation, block/arm header, struct literal field   |
+| `:`   | type annotation, block/arm header, record literal field   |
 | `=`   | binding (with a type annotation) or store (without one)   |
 | `:=`  | load                                                      |
 | `->`  | return type; `select` / `switch` arm target               |
@@ -59,7 +59,7 @@ Types, routines, blocks, fields, and consts carry no sigil.
 | `.`   | namespace, method call, field access                      |
 | `< >` | generic arguments                                         |
 | `[ ]` | index; array literal                                      |
-| `{ }` | struct literal                                            |
+| `{ }` | record literal                                            |
 
 There are no operators — see [Operations](Operations).
 
@@ -74,7 +74,7 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 | Types, concepts          | `PascalCase`       | `HashMap`, `Compare`            |
 | Routines, fields, blocks | `snake_case`       | `push_back`, `entries_count`    |
 | Values (`%` / `#`)       | `snake_case`       | `%next_i`, `#new_data`          |
-| Consts, enum variants    | `UPPER_SNAKE_CASE` | `NODE_KEYS`, `TokenKind.EOF`    |
+| Consts, choice variants    | `UPPER_SNAKE_CASE` | `NODE_KEYS`, `TokenKind.EOF`    |
 
 ---
 
@@ -83,7 +83,7 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 Layout uses indentation, 4 spaces per level:
 
 ```tessera
-struct Point                      ; declaration header
+record Point                      ; declaration header
 require T: typename               ; require / conform clauses: column 0, right after the header
     x: F32                        ; members: one level in
 
@@ -101,7 +101,7 @@ routine f(%n: I64) -> I64         ; routine header
 A statement can span lines in two ways:
 
 1. **Inside open brackets.** A newline inside `(`, `[`, or `{` doesn't end the statement. This is how long parameter
-   lists and struct literals are written:
+   lists and record literals are written:
 
    ```tessera
    routine dijkstra(
@@ -133,7 +133,7 @@ A file is a sequence of top-level declarations:
 | Declaration              | Page                                               |
 |--------------------------|----------------------------------------------------|
 | `routine`                | [Routines and Generics](Routines-and-Generics)     |
-| `struct`, `enum`         | [Type System](Type-System)                         |
+| `record`, `choice`         | [Type System](Type-System)                         |
 | `const`                  | [Type System](Type-System#const-compile-time-constants) |
 | `concept`                | [Algorithms and Concepts](Algorithms-and-Concepts) |
 | attributes (`@...`)      | [Attributes](Attributes)                           |

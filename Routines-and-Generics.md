@@ -99,7 +99,7 @@ routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
 ```
 
-`Self` is valid in the return type, in parameter types (`#self: Ptr<Self>`), and in bindings and struct literals in
+`Self` is valid in the return type, in parameter types (`#self: Ptr<Self>`), and in bindings and record literals in
 the body.
 
 ---
@@ -181,7 +181,7 @@ require T: typename
         #b = %va
         return()
 
-struct Array<T, N>
+record Array<T, N>
 require T: typename, N: I64
 
 routine sort_insertion<T>(#data: Ptr<T>, %lo: I64, %hi: I64) -> Void
@@ -211,7 +211,7 @@ concept Compare<T>
 require T: typename
     routine Self.compare(%a: Self, %b: Self) -> I32
 
-struct I64
+record I64
 conform Equal<I64>, Compare<I64>, Hash<I64>
 
 routine sort_insertion<T>(#data: Ptr<T>, %lo: I64, %hi: I64) -> Void
@@ -328,11 +328,11 @@ define i32 @"_D.my_func"(i32 %x) { ... }
 
 ## Pattern: Manual Vtable
 
-Without virtual dispatch, dynamic dispatch is a struct of `Callable`s plus an opaque state pointer. The stdlib
+Without virtual dispatch, dynamic dispatch is a record of `Callable`s plus an opaque state pointer. The stdlib
 `Allocator` is exactly this.
 
 ```tessera
-struct Animal
+record Animal
     speak_fn: Callable<@callconv("c"), (Ptr,), Void>
     state: Ptr
 

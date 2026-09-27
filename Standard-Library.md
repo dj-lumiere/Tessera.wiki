@@ -1,7 +1,7 @@
 # Standard Library
 
 The stdlib lives in `stdlib/` and is written entirely in Tessera. Even integers, floats, `Bool`, and `Ptr` are
-ordinary `struct`s mapped to LLVM types with [`@llvm`](Attributes#llvm).
+ordinary `record`s mapped to LLVM types with [`@llvm`](Attributes#llvm).
 
 ---
 
@@ -108,7 +108,7 @@ method list is in [Operations](Operations).
 ## Memory (`memory.tess`)
 
 ```tessera
-struct Allocator
+record Allocator
     alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
     realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
     free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
@@ -204,7 +204,7 @@ format_with(#out, %s, FormatSpec.new(6).with_align(Align.Center).with_fill("*"))
 ```
 
 `Align.AfterSign` right-aligns but puts the padding after a leading `-` or `+`; `FormatSpec.zero_padded` uses it
-with `"0"`. The value's other forms are views, small structs that conform to `Format`:
+with `"0"`. The value's other forms are views, small records that conform to `Format`:
 
 | View | Formats as |
 |------|------------|
@@ -277,7 +277,7 @@ routine xxh64_combine2(%h1: I64, %h2: I64, %seed: I64) -> I64    ; combine two h
 Codepoints are `I32`; bytes are `I8`.
 
 ```tessera
-struct Utf8Decoded
+record Utf8Decoded
     codepoint: I32       ; -1 on malformed input
     next_pos:  I64
 
@@ -290,7 +290,7 @@ routine utf8_encode(%cp: I32, #out: Ptr<I8>) -> I64   ; bytes written (1–4), 0
 ## String
 
 ```tessera
-struct String
+record String
 conform Equal<String>, Compare<String>, Hash<String>
     data:   Ptr<I8>     ; null-terminated for C interop
     length: I64         ; byte count, excluding the terminator
@@ -343,7 +343,7 @@ iterators yield. See [Collections](Collections#optiont).
 allocation failure. Bugs (contract violations) still `trap()`.
 
 ```tessera
-struct Result<T, E>
+record Result<T, E>
 conform Equal<Result<T, E>> require T: typename, E: typename, Equal<T>, Equal<E>
 conform Hash<Result<T, E>>  require T: typename, E: typename, Hash<T>, Hash<E>
 require T: typename, E: typename
@@ -361,9 +361,9 @@ routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      ; traps on Ok
 
 - **Separate fields, not an overlay.** A `Result` held as a value is read with plain field extraction (`%r.tag`,
   `%r.value`), with no stack slot, cast, or load, at every propagation site. The cost is `sizeof<T>() + sizeof<E>()`
-  instead of the max, which is negligible for the usual small error enums. The overlay pattern is for C unions (see
+  instead of the max, which is negligible for the usual small error choices. The overlay pattern is for C unions (see
   [Examples → Manual Union](Examples-and-Patterns#manual-union-pattern)).
-- The constructors zero the whole struct, so the inactive field never holds uninitialized bytes.
+- The constructors zero the whole record, so the inactive field never holds uninitialized bytes.
 - `Void` can't be `T` because it has no values. Use **`Result<Unit, E>`** for operations that only succeed or fail.
   `Unit` (`types/unit.tess`) is the zero-size type with exactly one value.
 

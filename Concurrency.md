@@ -29,7 +29,7 @@ What Tessera already gets right:
 
 | Layer                | Where        | Contents                                                     |
 |----------------------|--------------|--------------------------------------------------------------|
-| Language             | spec         | memory model; atomic intrinsics; enum value parameters       |
+| Language             | spec         | memory model; atomic intrinsics; choice value parameters       |
 | Primitives           | stdlib (FFI) | `Atomic<T>`, `Thread`, `Mutex`, `Condvar`                    |
 | I/O concurrency      | stdlib (FFI) | event loop (epoll / kqueue / IOCP), explicit state machines  |
 | Optional             | stdlib       | stackful fibers                                              |
@@ -57,10 +57,10 @@ Tessera adopts the **LLVM memory model** (equivalent to C++11):
 ### Intrinsics
 
 Atomic instructions map 1:1 to LLVM through `@template`, like the rest of the prelude. The ordering has to appear in
-the IR text, so it's a **compile-time enum value parameter**:
+the IR text, so it's a **compile-time choice value parameter**:
 
 ```tessera
-enum Ordering: I32
+choice Ordering: I32
     Relaxed: 0      ; LLVM monotonic
     Acquire: 1
     Release: 2
@@ -82,8 +82,8 @@ require O: Ordering
 
 This needs two language additions:
 
-1. **Enum-typed value parameters.** `require O: Ordering`, extending the existing `require N: I64`.
-2. **Enum-to-IR spelling in templates.** `{O}` must expand to `monotonic`, `acquire`, …, `seq_cst`. One option is an
+1. **Choice-typed value parameters.** `require O: Ordering`, extending the existing `require N: I64`.
+2. **Choice-to-IR spelling in templates.** `{O}` must expand to `monotonic`, `acquire`, …, `seq_cst`. One option is an
    `@llvm("...")` attribute on each variant.
 
 ### `Atomic<T>`
@@ -92,7 +92,7 @@ User code works through a wrapper type, so an atomic location isn't accidentally
 plain `:=`:
 
 ```tessera
-struct Atomic<T>
+record Atomic<T>
 require T: typename
     value: T
 
@@ -115,7 +115,7 @@ routine Atomic<T>.compare_exchange<S, F>(#self: Ptr<Self>, %expected: T, %desire
 
 Threads are created through FFI (`pthread_create`, or `CreateThread` under `@target(os: "windows")`). The entry
 point uses the same manual-vtable shape as `Allocator`: a C-ABI `Callable` plus an opaque state pointer. Nothing is
-captured implicitly, because the state struct *is* the capture list.
+captured implicitly, because the state record *is* the capture list.
 
 ```tessera
 ; proposed API
@@ -128,7 +128,7 @@ routine Thread.join(#self: Ptr<Self>) -> Result<Ptr, ThreadError>
 ```
 
 ```tessera
-struct WorkerArgs
+record WorkerArgs
     queue: Ptr<WorkQueue>
     alloc: Ptr<Allocator>        ; this worker's own allocator
     hits:  Ptr<Atomic<I64>>
@@ -142,7 +142,7 @@ routine worker_main(#raw: Ptr) -> Ptr
 ```
 
 **Lifetime rule:** whatever `#arg` points to must outlive the thread. The usual shape is for the spawning routine to
-own the argument structs and `join` before releasing them.
+own the argument records and `join` before releasing them.
 
 ---
 
@@ -191,15 +191,15 @@ needs `async`.
 This is the approach to try first. It needs no language change.
 
 `async` compiles a function into a state machine. Tessera asks you to write that state machine, and it maps directly
-onto what Tessera already has: **states are blocks, and the frame is a struct.**
+onto what Tessera already has: **states are blocks, and the frame is a record.**
 
 ```tessera
-enum ConnState: I32
+choice ConnState: I32
     ReadHeader: 0
     ReadBody:   1
     WriteReply: 2
 
-struct Conn
+record Conn
     state:    ConnState
     fd:       CInt
     body_len: I64            ; a value that survives a suspension → explicit frame field
@@ -257,9 +257,9 @@ fiber inside the call.
 
 ## Open Questions
 
-1. How enum variants spell themselves in `@template` output (per-variant `@llvm("...")`?), and whether templates
+1. How choice variants spell themselves in `@template` output (per-variant `@llvm("...")`?), and whether templates
    get layout variables such as `{alignof T}` (atomic load/store need an explicit `align`)
-2. Whether enum-typed value parameters are allowed in general, or only for designated "IR spelling" enums
+2. Whether choice-typed value parameters are allowed in general, or only for designated "IR spelling" choices
 3. Whether `Atomic<T>` should hide its `value` field from plain `:=` access, which would need some notion of field
    privacy that Tessera doesn't have
 4. Whether `Callable` entry points should take `Ptr<T>` (typed state) instead of `Ptr`, to avoid the cast in every

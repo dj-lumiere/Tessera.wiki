@@ -80,11 +80,11 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
 Condensed from `playground/dijkstra.tess`.
 
 ```tessera
-struct Edge
+record Edge
     to:     I64
     weight: I64
 
-struct DijkstraEntry
+record DijkstraEntry
 conform Priority<DijkstraEntry>
     dist: I64
     node: I64
@@ -174,7 +174,7 @@ routine dijkstra(
 
 **Key patterns:**
 
-- `Priority<T>` implemented by a plain `less` routine, with conformance declared on the struct.
+- `Priority<T>` implemented by a plain `less` routine, with conformance declared on the record.
 - The collection value goes into a stack slot (`alloca<...>([%pq_val])`) so its `#self` methods can be called.
 - Stale entries are skipped by comparing distances before relaxing.
 - Nested loops (queue drain, then edge scan) carry all their state in block parameters.
@@ -217,14 +217,14 @@ routine I64.is_identity_lazy(%self: Self) -> Bool
 %tree_val: LazySegmentTree<I64, I64> = LazySegmentTree<I64, I64>.new(%n, #alloc)
 ```
 
-> A multi-type concept like this has no single `struct … conform` site. How its conformance is declared is still open.
+> A multi-type concept like this has no single `record … conform` site. How its conformance is declared is still open.
 > See [Roadmap](Roadmap#open-questions).
 
 ---
 
 ## Manual Union Pattern
 
-Tessera has no `union` keyword. A struct whose only field is a suitably aligned byte buffer gives the same layout, and
+Tessera has no `union` keyword. A record whose only field is a suitably aligned byte buffer gives the same layout, and
 views are explicit pointer casts. From `playground/union_demo.tess`:
 
 > The overlay is the right tool for **C ABI unions**. For everyday success/error values, use the stdlib
@@ -232,16 +232,16 @@ views are explicit pointer casts. From `playground/union_demo.tess`:
 > stack slot. `IntResult` below exists to show the mechanism.
 
 ```tessera
-struct UnionTwo<A, B>
+record UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
     storage: Array<I8, max(sizeof<A>(), sizeof<B>())>
 
-enum IntResultTag: I32
+choice IntResultTag: I32
     Ok:  0
     Err: 1
 
-struct IntResult
+record IntResult
     tag: IntResultTag
     payload: UnionTwo<I64, I32>
 
@@ -282,7 +282,7 @@ routine IntResult.print(#self: Ptr<Self>) -> Void
 
 - `sizeof`, `alignof`, and `max` size the storage at compile time.
 - A pointer cast reinterprets the same bytes as a different type.
-- An enum tag records which view is active. Checking it is the caller's job.
+- A choice tag records which view is active. Checking it is the caller's job.
 - Zero the storage before writing a view smaller than the union, so that loading the whole overlay never reads
   uninitialized bytes.
 - Reading an overlay held as a value needs a stack slot (`alloca` → cast → load). This is why the stdlib `Result`

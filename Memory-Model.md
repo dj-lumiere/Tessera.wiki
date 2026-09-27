@@ -28,15 +28,15 @@ its value:
 
 ```tessera
 #from: Ptr<I8>      = #base[%start]    ; pointer to element %start (GEP only)
-#pay:  Ptr<Payload> = #self.payload    ; pointer to a struct field (GEP only)
+#pay:  Ptr<Payload> = #self.payload    ; pointer to a record field (GEP only)
 %byte: I8          := #base[%start]    ; the byte itself (GEP + load)
 ```
 
-On a **value** struct, `%s.field` extracts the field. That touches no memory, so it uses `=`:
+On a **value** record, `%s.field` extracts the field. That touches no memory, so it uses `=`:
 
 ```tessera
 %len:  I64     = %self.length
-#data: Ptr<T>  = %self.data           ; pointer-typed field of a value struct
+#data: Ptr<T>  = %self.data           ; pointer-typed field of a value record
 ```
 
 ---
@@ -50,7 +50,7 @@ On a **value** struct, `%s.field` extracts the field. That touches no memory, so
 #arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([a, b, …]) ; array, initialized
 ```
 
-The initializer is always a bracketed list; a scalar or struct slot takes a one-element list:
+The initializer is always a bracketed list; a scalar or record slot takes a one-element list:
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
@@ -61,7 +61,7 @@ The initializer is always a bracketed list; a scalar or struct slot takes a one-
 
 - A mismatch between the element count and the Array size is a compile error.
 - `alloca` is **stack-only**. Heap allocation uses the [Allocator pattern](#heap-allocation-allocator-pattern).
-- A common idiom is to materialize a struct value on the stack to call `#self` methods on it:
+- A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
   %list_val: List<I32> = List<I32>.new(#alloc)
@@ -75,10 +75,10 @@ The initializer is always a bracketed list; a scalar or struct slot takes a one-
 
 These lower to LLVM `getelementptr`, followed by `load` / `store` when used with `:=` or as a store target.
 
-### Struct Fields
+### Record Fields
 
 ```tessera
-%px: F32 = %point.x         ; value struct: extract
+%px: F32 = %point.x         ; value record: extract
 %px: F32 := #ptr.x          ; pointer: GEP + load
 #ptr.x = 3.14               ; pointer: GEP + store
 #px_ptr: Ptr<F32> = #ptr.x  ; pointer: GEP only (field address)
@@ -98,9 +98,9 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 ### Nested Access
 
 ```tessera
-%value: I32 := #node.inner.value      ; struct inside struct
+%value: I32 := #node.inner.value      ; record inside record
 %key:   K   := #node.keys[%i]         ; Array<K, N> field, indexed in place
-%x:     F32 := #points[%i].x          ; struct inside a pointer-indexed buffer
+%x:     F32 := #points[%i].x          ; record inside a pointer-indexed buffer
 #points[%i].x = 1.0
 ```
 
@@ -122,7 +122,7 @@ For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert
 (`stdlib/memory.tess`):
 
 ```tessera
-struct Allocator
+record Allocator
     alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
     realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
     free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
@@ -156,7 +156,7 @@ The allocator is always an explicit argument at the point where ownership begins
 visibility.
 
 - **Free-standing allocations** take the allocator at every call: `alloc`, `realloc`, `free`, `String.concat`.
-- **Collections** take it once, in `new`, store it in the struct, and use it for every later growth and for `free`.
+- **Collections** take it once, in `new`, store it in the record, and use it for every later growth and for `free`.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
   ```tessera

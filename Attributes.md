@@ -1,6 +1,6 @@
 # Attributes
 
-Attributes start with the `@` sigil and attach metadata to routines, structs, fields, and parameters.
+Attributes start with the `@` sigil and attach metadata to routines, records, fields, and parameters.
 
 ---
 
@@ -59,20 +59,20 @@ routine bar(@signext %y: I16) -> Void
 
 ### `@aligned`
 
-Alignment, on a struct or on a single field. The argument is any compile-time `I64` expression.
+Alignment, on a record or on a single field. The argument is any compile-time `I64` expression.
 
 ```tessera
 @aligned(16)
-struct SimdVec
+record SimdVec
     data: Array<F32, 4>
 
 const MY_ALIGN: I64 = 32
 @aligned(MY_ALIGN)
-struct AlignedBuffer
+record AlignedBuffer
     data: Array<I8, 64>
 
 ; field-level — used for manual unions
-struct UnionTwo<A, B>
+record UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
     storage: Array<I8, max(sizeof<A>(), sizeof<B>())>
@@ -80,19 +80,19 @@ require A: typename, B: typename
 
 ### `@llvm`
 
-Maps a stdlib `struct` directly to an LLVM type instead of a struct layout. This is how the stdlib defines its core
+Maps a stdlib `record` directly to an LLVM type instead of a record layout. This is how the stdlib defines its core
 types (integers, floats, `Bool`, `Ptr`, `Array`). `{T}` / `{N}` are replaced with the generic arguments.
 
 ```tessera
 @llvm("i64")
-struct I64
+record I64
 
 @llvm("ptr")
-struct Ptr<T>
+record Ptr<T>
 require T: typename
 
 @llvm("[{N} x {T}]")
-struct Array<T, N>
+record Array<T, N>
 require T: typename, N: I64, Equal<T>
 ```
 
@@ -218,7 +218,7 @@ define i32 @"_D.my_api_function"(i32 %x) { ... }
 ## Target Selection
 
 What the build targets is known at build time, through two attributes. They select **declarations**: routines,
-structs, consts, and externals. There is no compile-time `if` inside a routine body.
+records, consts, and externals. There is no compile-time `if` inside a routine body.
 
 ### `@target`
 

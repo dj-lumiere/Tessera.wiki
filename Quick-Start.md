@@ -27,7 +27,7 @@ Hello, world!
 ## Token Set Summary
 
 **Keywords (19):**
-`routine`, `block`, `struct`, `enum`, `const`, `concept`, `conform`, `require`, `typename`,
+`routine`, `block`, `record`, `choice`, `const`, `concept`, `conform`, `require`, `typename`,
 `jump`, `branch`, `select`, `switch`, `return`, `unreachable`, `alloca`,
 `true`, `false`, `null`
 
@@ -183,10 +183,10 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 
 ---
 
-## Structs
+## Records
 
 ```tessera
-struct Point
+record Point
     x: F32
     y: F32
 
@@ -198,10 +198,10 @@ struct Point
 
 ---
 
-## Enums
+## Choices
 
 ```tessera
-enum TokenKind: I32
+choice TokenKind: I32
     EOF:    0
     NUMBER: 1
     PLUS:   2
@@ -252,7 +252,7 @@ c_printf("value: %lld\n", %val)      ; extra arguments get C's default promotion
 Generic parameters and constraints are declared with `require`. Conformance is declared with `conform`.
 
 ```tessera
-struct Pair<A, B>
+record Pair<A, B>
 require A: typename, B: typename
     first: A
     second: B

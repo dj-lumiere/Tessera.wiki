@@ -113,10 +113,10 @@ site.
 
 ## Why no inheritance or virtual dispatch?
 
-The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a struct of `Callable`s):
+The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a record of `Callable`s):
 
 ```tessera
-struct Handler
+record Handler
     handle_fn: Callable<@callconv("c"), (Ptr, I32), Void>
     state: Ptr
 ```
@@ -146,7 +146,7 @@ Tessera: _D.List<I32>.push     (immediately recognizable)
 
 |                  | Rust trait                     | Tessera concept                               |
 |------------------|--------------------------------|--------------------------------------------|
-| Conformance      | `impl Trait for Type`          | `conform Concept<Type>` on the struct      |
+| Conformance      | `impl Trait for Type`          | `conform Concept<Type>` on the record      |
 | Implementations  | inside the `impl` block        | ordinary type-associated routines          |
 | Dynamic dispatch | possible via `dyn Trait`       | none (static only)                         |
 | vtable           | generated for `dyn`            | never                                      |
@@ -165,7 +165,7 @@ Exceptions hide control flow. In Tessera, the split is:
 - **Expected failures** (bad input, I/O errors, allocation failure) are returned as `Result<T, E>`.
 
 ```tessera
-enum ParseError: I32
+choice ParseError: I32
     NotADigit: 1
 
 routine parse_digit(%c: I8) -> Result<I64, ParseError>

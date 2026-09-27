@@ -51,7 +51,7 @@ Key syntax:
 - Inline terminators
 - Expressions (routine calls, method calls, value select)
 - Type expressions (`Ptr<T>`, `Array<T, N>`, `Callable<...>`)
-- Struct/enum/const definitions
+- Record/choice/const definitions
 - `concept`, `conform`, `require` clauses
 
 **Estimated effort:** 2–3 weeks
@@ -80,7 +80,7 @@ Key transformations:
 - Place expressions (`#p.f`, `#p[i]`) → `getelementptr`
 - `branch`, `select`, `switch` → `br`, `switch`
 - `@template` routines → template substitution
-- `@llvm("…")` structs → the named LLVM type (integers, floats, `Bool`, `Ptr`, `Array`)
+- `@llvm("…")` records → the named LLVM type (integers, floats, `Bool`, `Ptr`, `Array`)
 
 **Estimated effort:** 1–2 weeks
 
@@ -243,11 +243,11 @@ C aliases are boundary markers. The semantic analyzer rejects:
 
 - Arithmetic, comparison, bitwise operations on alias-typed values.
 - Implicit conversion to or from any other type.
-- Use as struct field types outside FFI structs (structs that mirror a C layout or are passed through `@external` routines).
+- Use as record field types outside FFI records (records that mirror a C layout or are passed through `@external` routines).
 
 Permitted:
 
-- Use in `@external` routine declarations and FFI struct fields.
+- Use in `@external` routine declarations and FFI record fields.
 - Explicit conversion via the prelude intrinsics `bitcast` / `trunc` / `zext` / `sext` to a fixed-width integer.
 
 This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business logic operates on fixed-width types only.
