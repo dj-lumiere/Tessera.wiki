@@ -21,6 +21,10 @@ stdlib/
 ├── bignat.disl               ; BigNat<N>: fixed-capacity big naturals for exact float text
 ├── wide_div.disl             ; 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
 ├── f128_math.disl            ; F128 math functions, erf, gamma (192-bit intermediate, Payne-Hanek)
+├── f128_extra.disl           ; F128 sin_pi / cos_pi / tan_pi (exact reduction, correctly rounded)
+├── f128_core/                ; CORE-MATH binary128 ports via RazorForge (MIT, LICENSE-CORE-MATH):
+│                             ;   sqrt, hypot, cbrt, exp, exp2, exp10, exp_m1, ln, sin, cos, sin_cos,
+│                             ;   asin, acos, atan, atan2 — correctly rounded, integer-only
 ├── hash.disl                 ; xxHash64
 ├── utf8.disl                 ; UTF-8 encode/decode
 ├── algorithm/
