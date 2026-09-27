@@ -324,13 +324,13 @@ routine main() -> I32
 ## C FFI Pattern
 
 ```tessera
-@[external("c"), callconv("c"), symbol("printf"), variadic]
+@[external("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
-@[external("c"), callconv("c"), symbol("fopen")]
+@[external("c"), symbol("fopen")]
 routine c_fopen(#path: Ptr<I8>, #mode: Ptr<I8>) -> Ptr
 
-@[external("c"), callconv("c"), symbol("fclose")]
+@[external("c"), symbol("fclose")]
 routine c_fclose(#file: Ptr) -> CInt
 
 routine main() -> I32

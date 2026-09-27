@@ -84,7 +84,7 @@ b'\xFF'      ; hex escape
 - Where a `Ptr<I8>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
 
   ```tessera
-  @[external("c"), callconv("c"), symbol("printf"), variadic]
+  @[external("c"), symbol("printf"), variadic]
   routine c_printf(#fmt: Ptr<I8>) -> I32
 
   c_printf("hello\n")

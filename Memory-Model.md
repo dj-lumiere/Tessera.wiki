@@ -198,10 +198,10 @@ it is a compile error.
 Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs declared in `stdlib/memory.tess`:
 
 ```tessera
-@[external("c"), callconv("c"), symbol("memcpy")]
+@[external("c"), symbol("memcpy")]
 routine c_memcpy(#dst: Ptr, #src: Ptr, %size: CSize) -> Void
 
-@[external("c"), callconv("c"), symbol("memset")]
+@[external("c"), symbol("memset")]
 routine c_memset(#ptr: Ptr, %value: CInt, %size: CSize) -> Void
 ```
 

@@ -111,7 +111,7 @@ honest.
 The stdlib keeps the conversion in one place, per target (`stdlib/memory.tess`):
 
 ```tessera
-@[external("c"), callconv("c"), symbol("strlen")]
+@[external("c"), symbol("strlen")]
 routine c_strlen(#s: Ptr<I8>) -> CSize
 
 %raw: CSize = c_strlen(#my_str)

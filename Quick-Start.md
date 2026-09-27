@@ -239,7 +239,7 @@ See [Collections](Collections).
 ## C FFI
 
 ```tessera
-@[external("c"), callconv("c"), symbol("printf"), variadic]
+@[external("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
 c_printf("value: %lld\n", %val)      ; extra arguments get C's default promotions

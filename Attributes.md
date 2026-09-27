@@ -21,7 +21,8 @@ An attribute goes on the line before the declaration it annotates, or directly b
 
 ### `@callconv`
 
-The calling convention. The string is passed directly to LLVM.
+The calling convention. `@external("c")` routines use `"c"` without it, so it's only written on a Tessera routine
+that C calls back (one stored in a `Callable<@callconv("c"), …>`), or to pick `"fast"` / `"cold"`.
 
 ```tessera
 @callconv("c")      ; C ABI
@@ -30,7 +31,7 @@ The calling convention. The string is passed directly to LLVM.
 ```
 
 ```tessera
-@[external("c"), callconv("c"), symbol("malloc")]
+@[external("c"), symbol("malloc")]
 routine c_malloc(%size: CSize) -> Ptr
 
 ; a Tessera routine stored in a C-ABI Callable
@@ -43,7 +44,7 @@ routine heap_free_fn(#state: Ptr, #ptr: Ptr) -> Void
 A C variadic routine (printf style).
 
 ```tessera
-@[external("c"), callconv("c"), symbol("printf"), variadic]
+@[external("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 ```
 
@@ -321,7 +322,7 @@ builds need them.
 ## Combining Attributes
 
 ```tessera
-@[external("c"), callconv("c"), symbol("printf"), variadic, nounwind]
+@[external("c"), symbol("printf"), variadic, nounwind]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
 @[external("llvm"), template("call void @llvm.trap()"), noreturn]

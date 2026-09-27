@@ -230,13 +230,13 @@ An external routine is declared without a body and carries `@external`.
 ### C
 
 ```tessera
-@[external("c"), callconv("c"), symbol("malloc")]
+@[external("c"), symbol("malloc")]
 routine c_malloc(%size: CSize) -> Ptr
 
-@[external("c"), callconv("c"), symbol("free")]
+@[external("c"), symbol("free")]
 routine c_free(#ptr: Ptr) -> Void
 
-@[external("c"), callconv("c"), symbol("write")]
+@[external("c"), symbol("write")]
 routine c_write(%fd: CInt, #buf: Ptr<I8>, %count: CSize) -> CSize
 ```
 
@@ -245,7 +245,7 @@ Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C type
 ### Variadic C Routines
 
 ```tessera
-@[external("c"), callconv("c"), symbol("printf"), variadic]
+@[external("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 ```
 
@@ -288,7 +288,7 @@ Template variables:
 @callconv("cold")   ; rarely-called routine
 ```
 
-The string is passed directly to LLVM. A Tessera routine used as a C callback (for example `heap_alloc_fn` in an
+`@external("c")` routines use `"c"` without it. A Tessera routine used as a C callback (for example `heap_alloc_fn` in an
 `Allocator`) needs `@callconv("c")`.
 
 ---
