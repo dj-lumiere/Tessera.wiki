@@ -14,8 +14,10 @@
 
 - Integer literals are untyped. They take their type from context: the annotated binding, the parameter they're
   passed to, or the other operand of an operation.
-- Values beyond the signed range are written in two's complement. For example, xxHash's `0x9E3779B185EBCA87` is
-  written as `-7046029288634856825` in `stdlib/hash.disl`.
+- A literal may be anything from `-2^(bits-1)` to `2^bits - 1` for its type: a magnitude above the signed range is
+  that type's bit pattern, so `0xFFFFFFFFFFFFFFFF` is -1 as an `I64` and xxHash's `0x9E3779B185EBCA87` is
+  `-7046029288634856825`. Outside that range is a compile error (a 128-bit all-ones pattern doesn't fit an `I64`).
+  The lexer accepts magnitudes up to 256 bits, for `I256`.
 
 ---
 

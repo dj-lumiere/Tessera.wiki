@@ -67,7 +67,10 @@ types spelled out, for example `ptrtoint<Ptr<T>, I64>(#p)`.
 
 ## Integer Methods
 
-Available on `I8`, `I16`, `I32`, `I64`, `I128`. Both operands have the same type.
+Available on `I8`, `I16`, `I32`, `I64`, `I128`, and `I256` (`I256` has the core set: arithmetic, shifts, bitwise,
+comparisons, division, bit counting, and checked / saturating / overflowing `add` and `sub`, but not yet the
+mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` give the full 256-bit product, and
+`I256.udivrem` / `sdivrem` return quotient and remainder together. Both operands have the same type.
 
 ### Arithmetic
 

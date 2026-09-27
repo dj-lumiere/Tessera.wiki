@@ -17,6 +17,7 @@ separate category of built-in types.
 | `I32` | `i32` | 4 bytes |
 | `I64` | `i64` | 8 bytes |
 | `I128` | `i128` | 16 bytes |
+| `I256` | `i256` | 32 bytes |
 
 > **No type-level signedness:** unsigned types such as `u8` and `u32` don't exist.
 > An integer is a bit pattern; the operation decides signedness (the LLVM IR model).
@@ -27,7 +28,10 @@ Bytes and text: `I8` is a byte (`b'A'`), and `I32` is a Unicode scalar value (`'
 character type.
 
 Each integer type has associated constants `MIN`, `MAX`, `BITS`, and `UMAX` (all bits set: the largest value read
-as unsigned). `I128` division and some conversions lower to compiler-rt calls on 64-bit targets.
+as unsigned). `I128` division and some conversions lower to compiler-rt calls on 64-bit targets. `I256` division is
+software (Knuth's algorithm D over 64-bit limbs in `stdlib/types/I256.disl`, not LLVM's slow bit loop) and traps with
+`TrapCode.DivByZero` on a zero divisor, where the other integer types leave division by zero undefined (see
+[Roadmap #8](Roadmap#open-questions)).
 
 ### Floats
 

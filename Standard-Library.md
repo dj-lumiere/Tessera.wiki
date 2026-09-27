@@ -19,7 +19,7 @@ stdlib/
 ├── ryu_tables.disl           ; Ryu's 5^k tables (generated)
 ├── float_parse.disl          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
 ├── bignat.disl               ; BigNat<N>: fixed-capacity big naturals for exact float text
-├── wide_div.disl             ; 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
+├── wide_div.disl             ; 2-by-1 and 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
 ├── f128_math.disl            ; F128 math functions, erf, gamma (192-bit intermediate, Payne-Hanek)
 ├── f128_extra.disl           ; F128 sin_pi / cos_pi / tan_pi (exact reduction, correctly rounded)
 ├── f128_core/                ; CORE-MATH binary128 ports via RazorForge (MIT, LICENSE-CORE-MATH):
@@ -49,7 +49,7 @@ stdlib/
 │   ├── BTreeListIter.disl
 │   └── BinaryHeap.disl    ; BinaryHeap<T>
 └── types/
-    ├── I8.disl  I16.disl  I32.disl  I64.disl  I128.disl
+    ├── I8.disl  I16.disl  I32.disl  I64.disl  I128.disl  I256.disl
     ├── F16.disl  BF16.disl  F32.disl  F64.disl  F128.disl (software binary128)
     ├── Bool.disl  Void.disl  Unit.disl  Ptr.disl
     ├── Overflowing.disl      ; Overflowing<T>, the result of overflowing_* methods
@@ -93,7 +93,7 @@ aren't declared in the prelude.
 
 | Type                  | Methods (summary)                                           |
 |-----------------------|-------------------------------------------------------------|
-| `I8` `I16` `I32` `I64` `I128` | arithmetic, `sdiv`/`udiv`/…, bitwise, shifts, `rotl`/`rotr`, signed and unsigned comparisons, `abs`/`min`/`max`/`clamp`, bit counting, `checked_*` / `saturating_*` / `wrapping_*` / `overflowing_*`, `pow`, `ilog`/`isqrt`, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX`, `BITS`, `UMAX` |
+| `I8` `I16` `I32` `I64` `I128` `I256` | arithmetic, `sdiv`/`udiv`/…, bitwise, shifts, `rotl`/`rotr`, signed and unsigned comparisons, `abs`/`min`/`max`/`clamp`, bit counting, `checked_*` / `saturating_*` / `wrapping_*` / `overflowing_*`, `pow`, `ilog`/`isqrt`, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX`, `BITS`, `UMAX` |
 | `F16` `BF16` `F32` `F64` | `add`/`sub`/`mul`/`fdiv`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`/`clamp`, rounding, `sqrt` and the libm functions, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `EPSILON`, `PI`, … |
 | `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_i8`/`to_i32`/`to_i64` |
 | `Ptr<T>`              | `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset`, `cast<U>` |
@@ -168,7 +168,7 @@ write_line(#out)
 
 | Routine | Writes |
 |---------|--------|
-| `%n.format(#out)` | `I8` … `I128` as signed decimal |
+| `%n.format(#out)` | `I8` … `I256` as signed decimal |
 | `%n.uformat(#out)` | the same bits as unsigned decimal |
 | `%n.format_hex(#out)` | the bits in lowercase hex, no prefix |
 | `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`, `F128`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
