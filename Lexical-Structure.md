@@ -71,7 +71,7 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 
 | Kind                     | Convention         | Example                         |
 |--------------------------|--------------------|---------------------------------|
-| Types, concepts          | `PascalCase`       | `HashMap`, `Compare`            |
+| Types, concepts          | `PascalCase`       | `Dict`, `Compare`            |
 | Routines, fields, blocks | `snake_case`       | `push_back`, `entries_count`    |
 | Values (`%` / `#`)       | `snake_case`       | `%next_i`, `#new_data`          |
 | Consts, choice variants    | `UPPER_SNAKE_CASE` | `NODE_KEYS`, `TokenKind.EOF`    |

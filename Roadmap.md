@@ -37,7 +37,7 @@ Implement the current specification.
 - Memory + Allocator pattern
 - String, Option, Result, Unit, UTF-8, xxHash64
 - I/O (`print`, `println`, `print_int`)
-- Collections: List, Deque, HashMap, HashSet, BTreeMap, BTreeSet, BTreeList, BinaryHeap, Array
+- Collections: List, CircularList, Dict, Set, SortedDict, SortedSet, BTreeList, PriorityQueue, Array
 
 **Documentation and examples:**
 
@@ -90,8 +90,8 @@ the compiler is written.
 
 | # | Question | Where it shows up |
 |---|----------|-------------------|
-| 1 | **Collection `eq` signatures.** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value, but `Array`, `Deque`, `HashMap`, `HashSet`, `BTreeMap`, `BTreeSet`, and `BTreeList` define `eq(#self: Ptr<Self>, #other: Ptr<Self>)`. Either the concept accepts pointer receivers, or those routines change. | `stdlib/collection/*.tess` |
-| 2 | **Conditional vs. mandatory constraints on collections.** `record List<T> conform Equal<List<T>> require T: typename, Equal<T>` reads as "every `List<T>` needs `Equal<T>`". `Option` uses the per-`conform` form (`conform Equal<Option<T>> require T: typename, Equal<T>`), which is conditional. Which is intended for collections? | `List.tess`, `Deque.tess`, `BTreeList.tess`, `BTreeMap.tess`, `BTreeSet.tess`, `Array.tess` |
+| 1 | **Collection `eq` signatures.** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value, but `Array`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, and `BTreeList` define `eq(#self: Ptr<Self>, #other: Ptr<Self>)`. Either the concept accepts pointer receivers, or those routines change. | `stdlib/collection/*.tess` |
+| 2 | **Conditional vs. mandatory constraints on collections.** `record List<T> conform Equal<List<T>> require T: typename, Equal<T>` reads as "every `List<T>` needs `Equal<T>`". `Option` uses the per-`conform` form (`conform Equal<Option<T>> require T: typename, Equal<T>`), which is conditional. Which is intended for collections? | `List.tess`, `CircularList.tess`, `BTreeList.tess`, `SortedDict.tess`, `SortedSet.tess`, `Array.tess` |
 | 3 | **Implicit loads in call arguments and Callable fields.** `#alloc.alloc_fn(#alloc.state, %size)` reads two fields without `:=`. Is "call through a Callable field" and "field read as an argument" sugar, or should they be explicit loads? | `stdlib/memory.tess` |
 | 4 | **Indexing `Ptr<Array<T, N>>`.** `Array.get` / `set` convert to `Ptr<T>` before indexing, but `shift_left` / `shift_right` index `#self[%i]` directly. Does `#p[i]` on a `Ptr<Array<T, N>>` mean "element i of the array" or "the i-th array"? | `stdlib/collection/Array.tess` |
 | 5 | **String literal typing.** The playground passes `"..."` directly to `Ptr<I8>` parameters; the spec says a literal is a `String`. The wiki currently documents both, depending on the expected type. | `playground/*.tess` |
@@ -136,7 +136,7 @@ the compiler is written.
 | Small algorithms (sort)          | 1.0 – 1.5×     |
 | Data structure helpers           | 1.0 – 1.3×     |
 | Loop-heavy code                  | 2 – 3×         |
-| Large data structures (BTreeSet) | 1.5 – 2×       |
+| Large data structures (SortedSet) | 1.5 – 2×       |
 
 **Learning curve:**
 

@@ -23,8 +23,8 @@ These apply to every collection in `stdlib/collection/`:
 - **Iterators are separate records** created with `XIter.new(#collection)`. They borrow the collection, which must
   outlive them and must not be mutated during iteration.
 - **Every collection has a defined iteration order.** None of them is "unordered": sequences iterate by index,
-  `BTreeMap` / `BTreeSet` in ascending key order, and `HashMap` / `HashSet` in insertion order (see
-  [HashMap](#hashmapk-v)). Only `BinaryHeap` has no iterator. `eq` on maps and sets compares contents and ignores
+  `SortedDict` / `SortedSet` in ascending key order, and `Dict` / `Set` in insertion order (see
+  [Dict](#dictk-v)). Only `PriorityQueue` has no iterator. `eq` on maps and sets compares contents and ignores
   order.
 
 ---
@@ -62,7 +62,7 @@ require T: typename
 
 ## KVPair\<K, V>
 
-The element type yielded by `HashMapIter` and `BTreeMapIter`.
+The element type yielded by `DictIter` and `SortedDictIter`.
 
 ```tessera
 record KVPair<K, V>
@@ -131,32 +131,32 @@ record List<T>
 
 ---
 
-## Deque\<T>
+## CircularList\<T>
 
 A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
 ```tessera
-%dq_val: Deque<I32> = Deque<I32>.new(#alloc)
-#deque: Ptr<Deque<I32>> = alloca<Deque<I32>>([%dq_val])
+%dq_val: CircularList<I32> = CircularList<I32>.new(#alloc)
+#circular_list: Ptr<CircularList<I32>> = alloca<CircularList<I32>>([%dq_val])
 
-#deque.push_back(%val)                ; also: push
-#deque.push_front(%val)
-%back:  I32 = #deque.pop_back()       ; also: pop — traps if empty
-%front: I32 = #deque.pop_front()      ; traps if empty
-%elem:  I32 = #deque.get(%i)          ; logical index from the front
-#deque.set(%i, %val)
+#circular_list.push_back(%val)                ; also: push
+#circular_list.push_front(%val)
+%back:  I32 = #circular_list.pop_back()       ; also: pop — traps if empty
+%front: I32 = #circular_list.pop_front()      ; traps if empty
+%elem:  I32 = #circular_list.get(%i)          ; logical index from the front
+#circular_list.set(%i, %val)
 
-%len:   I64  = #deque.length()
-%empty: Bool = #deque.is_empty()
-#deque.clear()
-#deque.free()
+%len:   I64  = #circular_list.length()
+%empty: Bool = #circular_list.is_empty()
+#circular_list.clear()
+#circular_list.free()
 ```
 
-**Iterator:** `DequeIter<T>.new(#deque)` → front to back.
+**Iterator:** `CircularListIter<T>.new(#circular_list)` → front to back.
 
 ---
 
-## HashMap\<K, V>
+## Dict\<K, V>
 
 An **insertion-ordered** open-addressing hash map. `K` needs `HashEqual<K>`.
 
@@ -177,8 +177,8 @@ keys in the order their current entries were created:
 `eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
 ```tessera
-%map_val: HashMap<I32, I64> = HashMap<I32, I64>.new(#alloc)
-#map: Ptr<HashMap<I32, I64>> = alloca<HashMap<I32, I64>>([%map_val])
+%map_val: Dict<I32, I64> = Dict<I32, I64>.new(#alloc)
+#map: Ptr<Dict<I32, I64>> = alloca<Dict<I32, I64>>([%map_val])
 
 #map.put(%key, %val)                  ; insert or update in place
 %has: Bool = #map.contains(%key)
@@ -190,19 +190,19 @@ keys in the order their current entries were created:
 #map.free()
 ```
 
-**Iterator:** `HashMapIter<K, V>.new(#map)` → `KVPair<K, V>` in insertion order.
+**Iterator:** `DictIter<K, V>.new(#map)` → `KVPair<K, V>` in insertion order.
 
 ---
 
-## HashSet\<T>
+## Set\<T>
 
-An **insertion-ordered** open-addressing hash set with the same two-layer design as `HashMap` (keys only). `T` needs
-`HashEqual<T>`. The order guarantee is the same as `HashMap`'s: `add` of a present element keeps its position, and
+An **insertion-ordered** open-addressing hash set with the same two-layer design as `Dict` (keys only). `T` needs
+`HashEqual<T>`. The order guarantee is the same as `Dict`'s: `add` of a present element keeps its position, and
 removing and re-adding moves it to the end.
 
 ```tessera
-%set_val: HashSet<I32> = HashSet<I32>.new(#alloc)
-#set: Ptr<HashSet<I32>> = alloca<HashSet<I32>>([%set_val])
+%set_val: Set<I32> = Set<I32>.new(#alloc)
+#set: Ptr<Set<I32>> = alloca<Set<I32>>([%set_val])
 
 %added:   Bool = #set.add(%key)       ; false if already present
 %has:     Bool = #set.contains(%key)
@@ -212,17 +212,17 @@ removing and re-adding moves it to the end.
 #set.free()
 ```
 
-**Iterator:** `HashSetIter<T>.new(#set)` → insertion order.
+**Iterator:** `SetIter<T>.new(#set)` → insertion order.
 
 ---
 
-## BTreeMap\<K, V>
+## SortedDict\<K, V>
 
 A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
 ```tessera
-%map_val: BTreeMap<I32, I64> = BTreeMap<I32, I64>.new(#alloc)
-#map: Ptr<BTreeMap<I32, I64>> = alloca<BTreeMap<I32, I64>>([%map_val])
+%map_val: SortedDict<I32, I64> = SortedDict<I32, I64>.new(#alloc)
+#map: Ptr<SortedDict<I32, I64>> = alloca<SortedDict<I32, I64>>([%map_val])
 
 #map.put(%key, %val)                  ; insert or update
 %has: Bool = #map.contains(%key)
@@ -237,18 +237,18 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 #map.free()
 ```
 
-**Iterator:** `BTreeMapIter<K, V>.new(#map)` → `KVPair<K, V>` in ascending key order. Each `next()` costs
+**Iterator:** `SortedDictIter<K, V>.new(#map)` → `KVPair<K, V>` in ascending key order. Each `next()` costs
 O(log n), which keeps the iterator allocation-free.
 
 ---
 
-## BTreeSet\<T>
+## SortedSet\<T>
 
 A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
-%set_val: BTreeSet<I32> = BTreeSet<I32>.new(#alloc)
-#set: Ptr<BTreeSet<I32>> = alloca<BTreeSet<I32>>([%set_val])
+%set_val: SortedSet<I32> = SortedSet<I32>.new(#alloc)
+#set: Ptr<SortedSet<I32>> = alloca<SortedSet<I32>>([%set_val])
 
 %added:   Bool = #set.add(%key)       ; false if already present
 %has:     Bool = #set.contains(%key)
@@ -258,7 +258,7 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 #set.free()
 ```
 
-**Iterator:** `BTreeSetIter<T>.new(#set)` → ascending order.
+**Iterator:** `SortedSetIter<T>.new(#set)` → ascending order.
 
 ---
 
@@ -284,13 +284,13 @@ O(log n).
 
 ---
 
-## BinaryHeap\<T>
+## PriorityQueue\<T>
 
 A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
 ```tessera
-%pq_val: BinaryHeap<Task> = BinaryHeap<Task>.new(#alloc)
-#pq: Ptr<BinaryHeap<Task>> = alloca<BinaryHeap<Task>>([%pq_val])
+%pq_val: PriorityQueue<Task> = PriorityQueue<Task>.new(#alloc)
+#pq: Ptr<PriorityQueue<Task>> = alloca<PriorityQueue<Task>>([%pq_val])
 
 #pq.push(%task)
 %top:  Task = #pq.peek()              ; traps if empty
@@ -344,10 +344,10 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 |---------------|-------------------|------------------|-------------------|-----------------|
 | Array         | O(1) index        | —                | —                 | index           |
 | List          | O(1) index        | O(1) amortized push | O(1) pop       | index           |
-| Deque         | O(1) index        | O(1) amortized both ends | O(1) both ends | front → back |
-| HashMap       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
-| HashSet       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
-| BTreeMap      | O(log n)          | O(log n)         | O(log n)          | sorted          |
-| BTreeSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
+| CircularList         | O(1) index        | O(1) amortized both ends | O(1) both ends | front → back |
+| Dict       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
+| Set       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
+| SortedDict      | O(log n)          | O(log n)         | O(log n)          | sorted          |
+| SortedSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | BTreeList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
-| BinaryHeap | O(1) peek         | O(log n)         | O(log n) pop      | —               |
+| PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | —               |

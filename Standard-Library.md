@@ -35,19 +35,19 @@ stdlib/
 │   ├── ArrayIter.tess
 │   ├── List.tess             ; List<T>
 │   ├── ListIter.tess
-│   ├── Deque.tess            ; Deque<T>
-│   ├── DequeIter.tess
-│   ├── HashMap.tess          ; HashMap<K, V> (insertion-ordered)
-│   ├── HashMapIter.tess
-│   ├── HashSet.tess          ; HashSet<T> (insertion-ordered)
-│   ├── HashSetIter.tess
-│   ├── BTreeMap.tess         ; BTreeMap<K, V> (order statistics)
-│   ├── BTreeMapIter.tess
-│   ├── BTreeSet.tess         ; BTreeSet<T> (order statistics)
-│   ├── BTreeSetIter.tess
+│   ├── CircularList.tess            ; CircularList<T>
+│   ├── CircularListIter.tess
+│   ├── Dict.tess          ; Dict<K, V> (insertion-ordered)
+│   ├── DictIter.tess
+│   ├── Set.tess          ; Set<T> (insertion-ordered)
+│   ├── SetIter.tess
+│   ├── SortedDict.tess         ; SortedDict<K, V> (order statistics)
+│   ├── SortedDictIter.tess
+│   ├── SortedSet.tess         ; SortedSet<T> (order statistics)
+│   ├── SortedSetIter.tess
 │   ├── BTreeList.tess        ; BTreeList<T> (indexed sequence)
 │   ├── BTreeListIter.tess
-│   └── BinaryHeap.tess    ; BinaryHeap<T>
+│   └── PriorityQueue.tess    ; PriorityQueue<T>
 └── types/
     ├── I8.tess  I16.tess  I32.tess  I64.tess  I128.tess  I256.tess
     ├── F16.tess  BF16.tess  F32.tess  F64.tess  F128.tess (software binary128)
@@ -262,7 +262,7 @@ is one of the two `F128` values around the decimal (error below 1 ulp). It match
 ## Hashing (`hash.tess`)
 
 A reference xxHash64, bit-for-bit compatible with upstream. The core types' `hash()` methods and all
-`HashMap` / `HashSet` hashing go through it.
+`Dict` / `Set` hashing go through it.
 
 ```tessera
 routine xxh64(#data: Ptr<I8>, %len: I64, %seed: I64) -> I64      ; one-shot byte hash
@@ -396,13 +396,13 @@ See [Collections](Collections) for the full API.
 |--------------------|-----------------------------------------------|
 | `Array<T, N>`      | Fixed-size inline array                       |
 | `List<T>`          | Dynamic array                                 |
-| `Deque<T>`         | Double-ended queue                            |
-| `HashMap<K, V>`    | Hash map, iterates in insertion order         |
-| `HashSet<T>`       | Hash set, iterates in insertion order         |
-| `BTreeMap<K, V>`   | Sorted map with order statistics              |
-| `BTreeSet<T>`      | Sorted set with order statistics              |
+| `CircularList<T>`         | Double-ended queue                            |
+| `Dict<K, V>`    | Hash map, iterates in insertion order         |
+| `Set<T>`       | Hash set, iterates in insertion order         |
+| `SortedDict<K, V>`   | Sorted map with order statistics              |
+| `SortedSet<T>`      | Sorted set with order statistics              |
 | `BTreeList<T>`     | Sequence with O(log n) insert/remove at index |
-| `BinaryHeap<T>` | Binary min-heap                               |
+| `PriorityQueue<T>` | Binary min-heap                               |
 
 ---
 

@@ -137,7 +137,7 @@ require T: typename
 
 ### `HashEqual<T>`
 
-`Equal` + `Hash`, used by `HashMap` and `HashSet`.
+`Equal` + `Hash`, used by `Dict` and `Set`.
 
 ```tessera
 concept HashEqual<T>
@@ -147,7 +147,7 @@ require T: typename
 
 ### `Compare<T>`
 
-A three-way comparison, used by `BTreeMap`, `BTreeSet`, and `List.sort`.
+A three-way comparison, used by `SortedDict`, `SortedSet`, and `List.sort`.
 
 ```tessera
 concept Compare<T>
@@ -158,7 +158,7 @@ require T: typename
 
 ### `Priority<T>`
 
-The heap ordering used by `BinaryHeap`.
+The heap ordering used by `PriorityQueue`.
 
 ```tessera
 concept Priority<T>
@@ -195,7 +195,7 @@ routine Task.less(%a: Self, %b: Self) -> Bool
         %r: Bool = %da.slt(%db)
         return(%r)
 
-; Task can now be used in BinaryHeap<Task>
+; Task can now be used in PriorityQueue<Task>
 ```
 
 How the stdlib implements `Compare` for integers (`stdlib/types/i64.tess`):
@@ -222,15 +222,15 @@ routine I64.hash(%self: Self) -> I64
 
 | Collection         | Element requirement                     | Conforms to              |
 |--------------------|-----------------------------------------|--------------------------|
-| `HashMap<K, V>`    | `HashEqual<K>`, `Equal<V>`              | `Equal<HashMap<K, V>>`   |
-| `HashSet<T>`       | `HashEqual<T>`                          | `Equal<HashSet<T>>`      |
-| `BTreeMap<K, V>`   | `Compare<K>`, `Equal<V>`                | `Equal<BTreeMap<K, V>>`  |
-| `BTreeSet<T>`      | `Compare<T>`                            | `Equal<BTreeSet<T>>`     |
+| `Dict<K, V>`    | `HashEqual<K>`, `Equal<V>`              | `Equal<Dict<K, V>>`   |
+| `Set<T>`       | `HashEqual<T>`                          | `Equal<Set<T>>`      |
+| `SortedDict<K, V>`   | `Compare<K>`, `Equal<V>`                | `Equal<SortedDict<K, V>>`  |
+| `SortedSet<T>`      | `Compare<T>`                            | `Equal<SortedSet<T>>`     |
 | `BTreeList<T>`     | `Equal<T>`                              | `Equal<BTreeList<T>>`    |
 | `List<T>`          | `Equal<T>`; `Compare<T>` for `sort()`   | `Equal<List<T>>`         |
-| `Deque<T>`         | `Equal<T>`                              | `Equal<Deque<T>>`        |
+| `CircularList<T>`         | `Equal<T>`                              | `Equal<CircularList<T>>`        |
 | `Array<T, N>`      | `Equal<T>`                              | `Equal<Array<T, N>>`     |
-| `BinaryHeap<T>` | `Priority<T>`                           | —                        |
+| `PriorityQueue<T>` | `Priority<T>`                           | —                        |
 | iterators          | —                                       | `Iterator<…>`            |
 
 > **Signature mismatch:** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value. `List.eq` and `Option.eq` match

@@ -189,18 +189,18 @@ return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`
 
 ---
 
-## Are `HashMap` and `HashSet` unordered?
+## Are `Dict` and `Set` unordered?
 
-No. Every Tessera collection iterates in a defined order, and for `HashMap` / `HashSet` it's insertion order (as in
-Python's `dict`), guaranteed by the spec rather than left to the implementation. Rust's `HashMap` and C++'s
+No. Every Tessera collection iterates in a defined order, and for `Dict` / `Set` it's insertion order (as in
+Python's `dict`), guaranteed by the spec rather than left to the implementation. Rust's `Dict` and C++'s
 `unordered_map` leave order unspecified; Tessera doesn't, because a program whose output depends on hash layout is hard
 to test and to reproduce.
 
 The design makes the guarantee cheap. Entries live in an array in insertion order, and the hash table stores only
 indices into it, so iteration is a scan of that array. `remove` leaves a tombstone instead of moving the last entry
 into the hole, and rehashing keeps the survivors in order. Updating a present key keeps its position; removing and
-re-adding a key moves it to the end. When sorted order is wanted, use `BTreeMap` / `BTreeSet`. See
-[Collections → HashMap](Collections#hashmapk-v).
+re-adding a key moves it to the end. When sorted order is wanted, use `SortedDict` / `SortedSet`. See
+[Collections → Dict](Collections#dictk-v).
 
 ---
 
