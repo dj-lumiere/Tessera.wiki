@@ -226,7 +226,7 @@ routine I64.hash(%self: Self) -> I64
 | `Set<T>`       | `HashEqual<T>`                          | `Equal<Set<T>>`      |
 | `SortedDict<K, V>`   | `Compare<K>`, `Equal<V>`                | `Equal<SortedDict<K, V>>`  |
 | `SortedSet<T>`      | `Compare<T>`                            | `Equal<SortedSet<T>>`     |
-| `BTreeList<T>`     | `Equal<T>`                              | `Equal<BTreeList<T>>`    |
+| `SortedList<T>`     | `Equal<T>`                              | `Equal<SortedList<T>>`    |
 | `List<T>`          | `Equal<T>`; `Compare<T>` for `sort()`   | `Equal<List<T>>`         |
 | `CircularList<T>`         | `Equal<T>`                              | `Equal<CircularList<T>>`        |
 | `Array<T, N>`      | `Equal<T>`                              | `Equal<Array<T, N>>`     |

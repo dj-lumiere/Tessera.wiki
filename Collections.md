@@ -262,14 +262,14 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ---
 
-## BTreeList\<T>
+## SortedList\<T>
 
 A sequence stored in a B-tree keyed by position (subtree counts, no keys). Insert and remove at any index cost
 O(log n).
 
 ```tessera
-%list_val: BTreeList<I32> = BTreeList<I32>.new(#alloc)
-#list: Ptr<BTreeList<I32>> = alloca<BTreeList<I32>>([%list_val])
+%list_val: SortedList<I32> = SortedList<I32>.new(#alloc)
+#list: Ptr<SortedList<I32>> = alloca<SortedList<I32>>([%list_val])
 
 #list.push(%val)                      ; append
 #list.insert(%i, %val)                ; insert before position %i
@@ -280,7 +280,7 @@ O(log n).
 #list.free()
 ```
 
-**Iterator:** `BTreeListIter<T>.new(#list)` → index order.
+**Iterator:** `SortedListIter<T>.new(#list)` → index order.
 
 ---
 
@@ -349,5 +349,5 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 | Set       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
 | SortedDict      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | SortedSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
-| BTreeList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
+| SortedList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
 | PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | —               |

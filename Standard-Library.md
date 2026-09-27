@@ -45,8 +45,8 @@ stdlib/
 │   ├── SortedDictIter.tess
 │   ├── SortedSet.tess         ; SortedSet<T> (order statistics)
 │   ├── SortedSetIter.tess
-│   ├── BTreeList.tess        ; BTreeList<T> (indexed sequence)
-│   ├── BTreeListIter.tess
+│   ├── SortedList.tess        ; SortedList<T> (indexed sequence)
+│   ├── SortedListIter.tess
 │   └── PriorityQueue.tess    ; PriorityQueue<T>
 └── types/
     ├── I8.tess  I16.tess  I32.tess  I64.tess  I128.tess  I256.tess
@@ -401,7 +401,7 @@ See [Collections](Collections) for the full API.
 | `Set<T>`       | Hash set, iterates in insertion order         |
 | `SortedDict<K, V>`   | Sorted map with order statistics              |
 | `SortedSet<T>`      | Sorted set with order statistics              |
-| `BTreeList<T>`     | Sequence with O(log n) insert/remove at index |
+| `SortedList<T>`     | Sequence with O(log n) insert/remove at index |
 | `PriorityQueue<T>` | Binary min-heap                               |
 
 ---
