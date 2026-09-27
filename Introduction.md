@@ -157,7 +157,7 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 | Generics       | **Included**               | Omitting would be outdated in 2026                    |
 | Loop           | **Block parameters only**  | for/while weakens identity                            |
 | Method sugar   | **Included**               | `#obj` is already visible, sugar is short and natural |
-| Unsigned types | **Rejected**               | Signed is sufficient, avoids C pitfalls               |
+| Unsigned types | **Planned** ([#37](Roadmap#open-questions)) | Raw bits, signed, and unsigned types, unified op names |
 | Mangling       | **LLVM quoted identifier** | Simple, user-friendly                                 |
 
 ---

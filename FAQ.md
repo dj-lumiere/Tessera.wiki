@@ -4,6 +4,11 @@
 
 ## Why are there no unsigned types (`u8`, `u32`, etc.)?
 
+> **Planned change:** this answer describes the current stdlib. On 2026-09-28 the design moved to separate raw-bits
+> (`Byte`, `Bits16`–`Bits256`), signed (`S8`–`S256`), and unsigned (`U8`–`U256`) types with unified operation names
+> (`div`, `lt`), because every binding already states its type. See [Roadmap #37](Roadmap#open-questions). This entry
+> will be rewritten when the stdlib changes.
+
 Tessera follows the LLVM IR model: integers are **bit patterns**, and signedness is a property of the operation, not
 of the type.
 

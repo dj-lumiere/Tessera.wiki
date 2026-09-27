@@ -67,6 +67,11 @@ types spelled out, for example `ptrtoint<Ptr<T>, I64>(#p)`.
 
 ## Integer Methods
 
+> **Planned change:** with the signed / unsigned type split in [Roadmap #37](Roadmap#open-questions), the `s` / `u`
+> prefixed names below (`sdiv`, `slt`, `ashr`, `uto_f64`, …) become single names whose meaning follows the operand
+> type (`div`, `lt`, `shr`), overflow and lossy conversions panic, and `_checked` / `_wrap` / `_clamp` forms cover the
+> other behaviors.
+
 Available on `I8`, `I16`, `I32`, `I64`, `I128`, and `I256` (`I256` has the core set: arithmetic, shifts, bitwise,
 comparisons, division, bit counting, and checked / saturating / overflowing `add` and `sub`, but not yet the
 mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` give the full 256-bit product, and

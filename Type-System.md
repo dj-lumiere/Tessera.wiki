@@ -23,6 +23,9 @@ separate category of built-in types.
 > An integer is a bit pattern; the operation decides signedness (the LLVM IR model).
 > `%a.slt(%b)` is a signed comparison; `%a.ult(%b)` applies unsigned semantics to the same bits.
 > See [FAQ](FAQ#why-are-there-no-unsigned-types-u8-u32-etc).
+>
+> **Planned change:** these types are to be split into raw bits (`Byte`, `Bits16`–`Bits256`), signed `S8`–`S256`,
+> and unsigned `U8`–`U256`, with a `Char` type for Unicode scalars. See [Roadmap #37](Roadmap#open-questions).
 
 Bytes and text: `I8` is a byte (`b'A'`), and `I32` is a Unicode scalar value (`'A'`). There's no separate
 character type.

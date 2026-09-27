@@ -19,6 +19,10 @@
   `-7046029288634856825`. Outside that range is a compile error (a 128-bit all-ones pattern doesn't fit an `I64`).
   The lexer accepts magnitudes up to 256 bits, for `I256`.
 
+> **Planned change:** under [Roadmap #37](Roadmap#open-questions), `b'A'` becomes a `Byte` and `'A'` a `Char`, and
+> a number literal must lie in its type's value range (no bit-pattern reading above the signed range). `Byte` /
+> `BitsN` literals are hex only, with exactly one digit per four bits (`0xFF`, `0x7FF8000000000000`).
+
 ---
 
 ## Float
