@@ -4,7 +4,7 @@
 
 ## Integer
 
-```disl
+```tessera
 42           ; decimal
 -5           ; negative
 0xFF         ; hexadecimal
@@ -23,7 +23,7 @@
 
 ## Float
 
-```disl
+```tessera
 3.14
 1.5e10
 0.5
@@ -33,7 +33,7 @@
 
 ## Boolean
 
-```disl
+```tessera
 true
 false
 ```
@@ -42,7 +42,7 @@ false
 
 ## I8 Byte Literal (`b'...'`)
 
-```disl
+```tessera
 b'A'         ; ASCII byte
 b'\n'        ; newline
 b'\t'        ; tab
@@ -59,7 +59,7 @@ b'\xFF'      ; hex escape
 
 ## I32 Character Literal (`'...'`)
 
-```disl
+```tessera
 'A'          ; Unicode scalar value (U+0041)
 '한'          ; U+D55C → 55196 as I32
 '\n'         ; newline
@@ -72,7 +72,7 @@ b'\xFF'      ; hex escape
 
 ## String
 
-```disl
+```tessera
 "hello"
 "한글"        ; UTF-8 byte sequence
 "line1\nline2"
@@ -83,7 +83,7 @@ b'\xFF'      ; hex escape
   allocation, and the `String` is a non-owning view.
 - Where a `Ptr<I8>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
 
-  ```disl
+  ```tessera
   @[external("c"), callconv("c"), symbol("printf"), variadic]
   routine c_printf(#fmt: Ptr<I8>) -> I32
 
@@ -96,14 +96,14 @@ b'\xFF'      ; hex escape
 
 ## Array
 
-```disl
+```tessera
 [1, 2, 3, 4, 5]
 [[1, 2, 3], [4, 5, 6]]
 ```
 
 Array literals appear only as the initializer of `alloca` or of a const array:
 
-```disl
+```tessera
 #arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
 const PRIMES: Array<I64, 5> = [2, 3, 5, 7, 11]
 ```
@@ -116,7 +116,7 @@ const PRIMES: Array<I64, 5> = [2, 3, 5, 7, 11]
 
 ## Struct
 
-```disl
+```tessera
 Vector3D { x: 1.0, y: 2.0, z: 3.0 }
 Pair<I32, Bool> { first: 42, second: true }
 Self { data: null, length: 0 }          ; inside a type-associated routine
@@ -130,7 +130,7 @@ Struct literals may span lines inside the braces. See [Lexical Structure](Lexica
 
 Enum variants with explicit values use `:`, matching struct literal syntax.
 
-```disl
+```tessera
 enum TokenKind: I32
     EOF:    0
     NUMBER: 1
@@ -149,7 +149,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 
 ## Null
 
-```disl
+```tessera
 #p: Ptr<I32> = null     ; typed null — Ptr<T> taken from context
 ```
 
@@ -160,7 +160,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 Integer and boolean literals may appear directly as operation arguments, or as the receiver, when the type can be
 inferred from the other operand. At least one operand must be a typed SSA value.
 
-```disl
+```tessera
 ; ok — %cmp: I32 resolves 0 to I32
 %equal: Bool = %cmp.eq(0)
 
@@ -177,7 +177,7 @@ inferred from the other operand. At least one operand must be a typed SSA value.
 
 This avoids naming single-use literal intermediates:
 
-```disl
+```tessera
 ; before
 %zero: I64 = 0
 %empty: Bool = %len.eq(%zero)

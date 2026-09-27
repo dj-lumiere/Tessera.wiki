@@ -7,7 +7,7 @@
 
 ## Principles
 
-Concurrency has to follow the same rule as the rest of Disl: **if it exists at runtime, it's visible in the source.**
+Concurrency has to follow the same rule as the rest of Tessera: **if it exists at runtime, it's visible in the source.**
 
 | Rejected              | Why                                                              |
 |-----------------------|------------------------------------------------------------------|
@@ -16,7 +16,7 @@ Concurrency has to follow the same rule as the rest of Disl: **if it exists at r
 | Implicit lock guards  | Hide the unlock (the same reason `defer` is rejected)            |
 | Compiler-checked `Send` / `Sync` | Not rejected in principle, but out of scope; race freedom is the user's responsibility, like bounds checks |
 
-What Disl already gets right:
+What Tessera already gets right:
 
 - **No mutable globals.** File scope only has `const`, so any state shared between threads has to be passed as a
   `#` pointer argument. Sharing is always visible in signatures.
@@ -34,14 +34,14 @@ What Disl already gets right:
 | I/O concurrency      | stdlib (FFI) | event loop (epoll / kqueue / IOCP), explicit state machines  |
 | Optional             | stdlib       | stackful fibers                                              |
 
-Only the first row changes the language. Everything else is ordinary Disl over `@external("c")` and
+Only the first row changes the language. Everything else is ordinary Tessera over `@external("c")` and
 `@external("llvm")`.
 
 ---
 
 ## Memory Model
 
-Disl adopts the **LLVM memory model** (equivalent to C++11):
+Tessera adopts the **LLVM memory model** (equivalent to C++11):
 
 - Atomic operations carry an explicit ordering: `Relaxed`, `Acquire`, `Release`, `AcqRel`, or `SeqCst`.
 - A **data race** is two accesses to the same location from different threads, at least one a write, at least one
@@ -59,7 +59,7 @@ Disl adopts the **LLVM memory model** (equivalent to C++11):
 Atomic instructions map 1:1 to LLVM through `@template`, like the rest of the prelude. The ordering has to appear in
 the IR text, so it's a **compile-time enum value parameter**:
 
-```disl
+```tessera
 enum Ordering: I32
     Relaxed: 0      ; LLVM monotonic
     Acquire: 1
@@ -91,7 +91,7 @@ This needs two language additions:
 User code works through a wrapper type, so an atomic location isn't accidentally accessed non-atomically through a
 plain `:=`:
 
-```disl
+```tessera
 struct Atomic<T>
 require T: typename
     value: T
@@ -102,12 +102,12 @@ routine Atomic<T>.fetch_add<O>(#self: Ptr<Self>, %v: T) -> T
 routine Atomic<T>.compare_exchange<S, F>(#self: Ptr<Self>, %expected: T, %desired: T) -> Result<T, T>
 ```
 
-```disl
+```tessera
 %old: I64 = #hits.fetch_add<Ordering.Relaxed>(1)
 ```
 
 `compare_exchange` returns `Ok(previous)` on success and `Err(actual)` on failure, using the stdlib
-[`Result`](Standard-Library#result-typesresultdisl).
+[`Result`](Standard-Library#result-typesresulttess).
 
 ---
 
@@ -117,7 +117,7 @@ Threads are created through FFI (`pthread_create`, or `CreateThread` under `@tar
 point uses the same manual-vtable shape as `Allocator`: a C-ABI `Callable` plus an opaque state pointer. Nothing is
 captured implicitly, because the state struct *is* the capture list.
 
-```disl
+```tessera
 ; proposed API
 routine Thread.spawn(
     %entry: Callable<@callconv("c"), (Ptr,), Ptr>,
@@ -127,7 +127,7 @@ routine Thread.spawn(
 routine Thread.join(#self: Ptr<Self>) -> Result<Ptr, ThreadError>
 ```
 
-```disl
+```tessera
 struct WorkerArgs
     queue: Ptr<WorkQueue>
     alloc: Ptr<Allocator>        ; this worker's own allocator
@@ -148,7 +148,7 @@ own the argument structs and `join` before releasing them.
 
 ## Mutex
 
-```disl
+```tessera
 ; proposed API
 routine Mutex.new() -> Self
 routine Mutex.lock(#self: Ptr<Self>) -> Void
@@ -159,7 +159,7 @@ routine Mutex.try_lock(#self: Ptr<Self>) -> Bool
 There are no lock guards: `unlock` is an explicit call, like `free`. To keep it from being missed on an early exit,
 route every path through **one unlock block**:
 
-```disl
+```tessera
 routine Queue.push_locked(#self: Ptr<Self>, %job: Job) -> Result<Unit, QueueError>
     block entry():
         #m: Ptr<Mutex> = #self.lock
@@ -190,10 +190,10 @@ needs `async`.
 
 This is the approach to try first. It needs no language change.
 
-`async` compiles a function into a state machine. Disl asks you to write that state machine, and it maps directly
-onto what Disl already has: **states are blocks, and the frame is a struct.**
+`async` compiles a function into a state machine. Tessera asks you to write that state machine, and it maps directly
+onto what Tessera already has: **states are blocks, and the frame is a struct.**
 
-```disl
+```tessera
 enum ConnState: I32
     ReadHeader: 0
     ReadBody:   1
@@ -261,7 +261,7 @@ fiber inside the call.
    get layout variables such as `{alignof T}` (atomic load/store need an explicit `align`)
 2. Whether enum-typed value parameters are allowed in general, or only for designated "IR spelling" enums
 3. Whether `Atomic<T>` should hide its `value` field from plain `:=` access, which would need some notion of field
-   privacy that Disl doesn't have
+   privacy that Tessera doesn't have
 4. Whether `Callable` entry points should take `Ptr<T>` (typed state) instead of `Ptr`, to avoid the cast in every
    entry routine
 5. The fiber context-switch primitive: inline assembly (not in the language), a C shim, or LLVM coroutine intrinsics

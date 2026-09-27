@@ -11,7 +11,7 @@ A concept is a **compile-time contract**: a named set of routines that a type mu
   exist.
 - It costs nothing at runtime.
 
-```disl
+```tessera
 concept Name<T>
 require T: typename
     routine Self.required_method(...) -> ...
@@ -24,7 +24,7 @@ is `ListIter<T>`.
 A concept that constrains several types at once has no single conformer. Its required routines name their owner
 explicitly (from the playground's lazy segment tree):
 
-```disl
+```tessera
 concept LazySegmentOps<T, L>
 require T: typename, L: typename
     routine T.combine(%self: Self, %right: Self) -> Self
@@ -42,7 +42,7 @@ require T: typename, L: typename
 
 **Unconditional**: the type always satisfies the concept.
 
-```disl
+```tessera
 struct I64
 conform Equal<I64>, Compare<I64>, Hash<I64>
 
@@ -55,7 +55,7 @@ conform Equal<String>, Compare<String>, Hash<String>
 **Conditional**: the type satisfies the concept only when its parameters do. Each `conform` line carries its own
 `require`:
 
-```disl
+```tessera
 struct Option<T>
 conform Equal<Option<T>> require T: typename, Equal<T>
 conform Hash<Option<T>>  require T: typename, Hash<T>
@@ -66,7 +66,7 @@ require T: typename
 
 The routines that implement a conditional conformance repeat the constraint:
 
-```disl
+```tessera
 routine Option<T>.eq(%self: Self, %other: Self) -> Bool
 require T: typename, Equal<T>
     block entry():
@@ -79,7 +79,7 @@ require T: typename, Equal<T>
 
 **Refinement**: a concept can require another concept with `conform`:
 
-```disl
+```tessera
 concept HashEqual<T>
 conform Equal<T>, Hash<T>
 require T: typename
@@ -92,7 +92,7 @@ require T: typename
 List the concept in a generic routine's `require` clause. Inside the body, the concept's routines are callable on
 `T` values, either as methods or through the explicit namespace:
 
-```disl
+```tessera
 routine binary_search<T>(#arr: Ptr<T>, %len: I64, %target: T) -> I64
 require T: typename, Compare<T>
     block entry():
@@ -117,11 +117,11 @@ require T: typename, Compare<T>
 
 ## Stdlib Concepts
 
-Defined in `stdlib/algorithm/concepts.disl`.
+Defined in `stdlib/algorithm/concepts.tess`.
 
 ### `Equal<T>`
 
-```disl
+```tessera
 concept Equal<T>
 require T: typename
     routine Self.eq(%a: Self, %b: Self) -> Bool
@@ -129,7 +129,7 @@ require T: typename
 
 ### `Hash<T>`
 
-```disl
+```tessera
 concept Hash<T>
 require T: typename
     routine Self.hash(%value: Self) -> I64
@@ -139,7 +139,7 @@ require T: typename
 
 `Equal` + `Hash`, used by `HashMap` and `HashSet`.
 
-```disl
+```tessera
 concept HashEqual<T>
 conform Equal<T>, Hash<T>
 require T: typename
@@ -149,7 +149,7 @@ require T: typename
 
 A three-way comparison, used by `BTreeMap`, `BTreeSet`, and `List.sort`.
 
-```disl
+```tessera
 concept Compare<T>
 require T: typename
     ; < 0 when a < b, 0 when equal, > 0 when a > b
@@ -160,7 +160,7 @@ require T: typename
 
 The heap ordering used by `BinaryHeap`.
 
-```disl
+```tessera
 concept Priority<T>
 require T: typename
     ; true when a should be closer to the top than b
@@ -171,7 +171,7 @@ require T: typename
 
 Traversal. Every collection iterator conforms to this.
 
-```disl
+```tessera
 concept Iterator<T, Iter>
 require T: typename
     ; the next element, or Option<T>.none() when exhausted
@@ -182,7 +182,7 @@ require T: typename
 
 ## Implementing a Concept
 
-```disl
+```tessera
 struct Task
 conform Priority<Task>
     deadline: I64
@@ -198,9 +198,9 @@ routine Task.less(%a: Self, %b: Self) -> Bool
 ; Task can now be used in BinaryHeap<Task>
 ```
 
-How the stdlib implements `Compare` for integers (`stdlib/types/i64.disl`):
+How the stdlib implements `Compare` for integers (`stdlib/types/i64.tess`):
 
-```disl
+```tessera
 routine I64.compare(%self: Self, %other: Self) -> I32
     block entry():
         %lt: Bool = %self.slt(%other)
@@ -241,9 +241,9 @@ routine I64.hash(%self: Self) -> I64
 
 ## Sorting
 
-`stdlib/algorithm/sort.disl` provides a stable hybrid merge sort for `List<T>`:
+`stdlib/algorithm/sort.tess` provides a stable hybrid merge sort for `List<T>`:
 
-```disl
+```tessera
 routine List<T>.sort(#self: Ptr<Self>) -> Void
 require T: typename, Compare<T>
 ```

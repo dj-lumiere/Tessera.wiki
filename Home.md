@@ -1,9 +1,24 @@
-# Disl
+# Tessera
 
-**Disl** *(pronunciation: "diesel")* — Dalmurii's IR Style Language.
+**Tessera is a structured SSA language built from explicit operations.**
 
-An IR-style systems programming language: explicit control flow, manual memory management, a small specification.
-Designed for compiler backends, systems tools, and anyone who wants IR discipline without writing IR.
+Operations make blocks, blocks make routines, routines live in modules, and modules are compiled together as a
+solution. Explicit control flow, manual memory management, a small specification. Designed for compiler backends,
+systems tools, and anyone who wants IR discipline without writing IR.
+
+## Structure
+
+```
+operation → block → routine → module → solution
+```
+
+| Level | What it is |
+|-------|------------|
+| **operation** | One explicit step: a named method (`%a.add(%b)`), a load (`:=`), a store (`=`), an `alloca`, a call |
+| **block** | Operations in a straight line, with values in as block parameters and exactly one terminator at the end |
+| **routine** | Blocks with one entry; control moves between them only through terminators |
+| **module** | A namespace for routines, types, and constants, declared in the source *(draft, see [Modules](Modules))* |
+| **solution** | The code compiled together to make one application *(draft, see [Modules](Modules))* |
 
 ---
 
@@ -23,7 +38,7 @@ Designed for compiler backends, systems tools, and anyone who wants IR disciplin
 
 ## Quick Example
 
-```disl
+```tessera
 routine sum(%n: I64) -> I64
     block entry():
         jump loop(0, 0)
@@ -43,5 +58,5 @@ routine sum(%n: I64) -> I64
 
 - [Introduction](Introduction) — philosophy and positioning
 - [Quick Start](Quick-Start) — core syntax at a glance
-- [Style Guide](Style-Guide) — how idiomatic Disl reads
+- [Style Guide](Style-Guide) — how idiomatic Tessera reads
 - [Roadmap](Roadmap) — status, plan, and open questions

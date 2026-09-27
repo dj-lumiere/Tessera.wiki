@@ -11,11 +11,12 @@
 
 ### A module is a namespace
 
-A module names things and does nothing else: it isn't a unit of encapsulation, compilation, or linking. Each file
+A module names things and does nothing else: it isn't a unit of encapsulation, compilation, or linking. The unit of
+compilation is the *solution*, the code compiled together to make one application. Each file
 declares its module in the source, so a module doesn't follow the file or directory layout, and several files can
 declare the same module.
 
-```disl
+```tessera
 module Std::Format
 ```
 
@@ -23,7 +24,7 @@ module Std::Format
 - `.` keeps its current jobs: a type's namespace (`F128.from_bits`), method calls, and field access. A path reads as
   modules, then a type, then a member:
 
-```disl
+```tessera
 %x: F128 = Std::Types::F128.from_bits(%bits)
 Std::Format::format_with(#out, %n, %spec)
 ```
@@ -41,7 +42,7 @@ the built-in types the compiler provides (`I64`, `Bool`, `Ptr<T>`): they need an
 
 An alias can name a type or a whole module:
 
-```disl
+```tessera
 alias Std::Arch::F128 as F128
 alias Std::Format as Fmt
 ```
@@ -59,12 +60,12 @@ like `Std::Arch`, as `Std::Arch::F128`, not in a `Std::F128` module of its own.
 | Level | Visible to | How |
 |-------|------------|-----|
 | file | the declaring file | `priv` |
-| compilation unit | everything compiled with it | the default |
-| outside the unit | other compilation units | listed in the unit's interface source |
+| solution | everything compiled with it | the default |
+| outside the solution | other solutions | listed in the solution's interface source |
 
 Everything that isn't `priv` is visible by default. Because a module is only a namespace, helpers can be shared
-between files and directories freely: the F128 helpers split across `types/F128.disl`, `f128_math.disl`, and
-`wide_div.disl` don't have to become one file to stay out of reach.
+between files and directories freely: the F128 helpers split across `types/F128.tess`, `f128_math.tess`, and
+`wide_div.tess` don't have to become one file to stay out of reach.
 
 ### Declarations and implementations
 
@@ -74,16 +75,16 @@ implement it. A module usually holds both, so an ordinary module is its own inte
 An interface for importers is the same module with the implementations emptied out. It keeps each declaration and
 records how to link and call it (symbol, calling convention), the way `@external` routines are declared today:
 
-```disl
+```tessera
 @[symbol("_ZN3Std6Format9write_strENS_4Arch3PtrINS0_8FdWriterEEENS_6StringE"), callconv("c")]
 routine write_str(#out: Ptr<FdWriter>, %text: String) -> Void
 ```
 
-It's the same language, not a separate header format. It controls what other compilation units see.
+It's the same language, not a separate header format. It controls what other solutions see.
 
 An emptied module is written by hand, and nothing marks it as special: a module whose implementations are empty is
 just a module with no implementations. Which sources get compiled is the programmer's choice too. To build against a
-unit through its interface, compile the emptied module instead of the full source.
+solution through its interface, compile the emptied module instead of the full source.
 
 ### Checking declarations against implementations
 
@@ -111,11 +112,11 @@ built ahead of time, and a module only exists as source compiled into whoever us
 boundary. Most code links statically, so a shared library is a separate, less common case.
 
 The stdlib is a module, so it's on the depending side: it depends on shared libraries such as the C runtime. A
-shared library written in Disl presents itself to its users as a module that follows the system ABI.
+shared library written in Tessera presents itself to its users as a module that follows the system ABI.
 
-### A Disl ABI
+### A Tessera ABI
 
-Disl code crosses a shared library's boundary through a Disl-to-Disl ABI, not only the C ABI through `@export`. That
+Tessera code crosses a shared library's boundary through a Tessera-to-Tessera ABI, not only the C ABI through `@export`. That
 makes two things part of the ABI:
 
 - **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, and

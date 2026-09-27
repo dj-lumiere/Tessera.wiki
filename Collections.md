@@ -9,7 +9,7 @@ These apply to every collection in `stdlib/collection/`:
 - **Operate through a pointer.** Members take `#self: Ptr<Self>`. `new` returns a value, so put it on the stack (or
   the heap) first:
 
-  ```disl
+  ```tessera
   %list_val: List<I32> = List<I32>.new(#alloc)
   #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
   ```
@@ -31,9 +31,9 @@ These apply to every collection in `stdlib/collection/`:
 
 ## Option\<T>
 
-A tagged "maybe" value, returned by iterators and `String.find` (`stdlib/types/option.disl`).
+A tagged "maybe" value, returned by iterators and `String.find` (`stdlib/types/option.tess`).
 
-```disl
+```tessera
 struct Option<T>
 conform Equal<Option<T>> require T: typename, Equal<T>
 conform Hash<Option<T>>  require T: typename, Hash<T>
@@ -42,7 +42,7 @@ require T: typename
     value: T       ; meaningful only when tag is true
 ```
 
-```disl
+```tessera
 ; construction
 %some: Option<I32> = Option<I32>.some(42)
 %none: Option<I32> = Option<I32>.none()
@@ -64,7 +64,7 @@ require T: typename
 
 The element type yielded by `HashMapIter` and `BTreeMapIter`.
 
-```disl
+```tessera
 struct KVPair<K, V>
 require K: typename, V: typename
     key:   K
@@ -79,7 +79,7 @@ It conforms to `Equal` and `Hash` when `K` and `V` do.
 
 A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `I64`.
 
-```disl
+```tessera
 #arr: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>([1, 2, 3, 4, 5, 6, 7, 8])
 
 %len:  I64 = Array<I32, 8>.length()        ; = 8 (typewise)
@@ -102,7 +102,7 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `I64`.
 
 A dynamic array. Capacity starts at 4 and doubles.
 
-```disl
+```tessera
 struct List<T>
     data: Ptr<T>
     length: I64
@@ -110,7 +110,7 @@ struct List<T>
     alloc: Ptr<Allocator>
 ```
 
-```disl
+```tessera
 %list_val: List<I32> = List<I32>.new(#alloc)
 #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
 
@@ -135,7 +135,7 @@ struct List<T>
 
 A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
-```disl
+```tessera
 %dq_val: Deque<I32> = Deque<I32>.new(#alloc)
 #deque: Ptr<Deque<I32>> = alloca<Deque<I32>>([%dq_val])
 
@@ -176,7 +176,7 @@ keys in the order their current entries were created:
 
 `eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
-```disl
+```tessera
 %map_val: HashMap<I32, I64> = HashMap<I32, I64>.new(#alloc)
 #map: Ptr<HashMap<I32, I64>> = alloca<HashMap<I32, I64>>([%map_val])
 
@@ -200,7 +200,7 @@ An **insertion-ordered** open-addressing hash set with the same two-layer design
 `HashEqual<T>`. The order guarantee is the same as `HashMap`'s: `add` of a present element keeps its position, and
 removing and re-adding moves it to the end.
 
-```disl
+```tessera
 %set_val: HashSet<I32> = HashSet<I32>.new(#alloc)
 #set: Ptr<HashSet<I32>> = alloca<HashSet<I32>>([%set_val])
 
@@ -220,7 +220,7 @@ removing and re-adding moves it to the end.
 
 A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
-```disl
+```tessera
 %map_val: BTreeMap<I32, I64> = BTreeMap<I32, I64>.new(#alloc)
 #map: Ptr<BTreeMap<I32, I64>> = alloca<BTreeMap<I32, I64>>([%map_val])
 
@@ -246,7 +246,7 @@ O(log n), which keeps the iterator allocation-free.
 
 A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
-```disl
+```tessera
 %set_val: BTreeSet<I32> = BTreeSet<I32>.new(#alloc)
 #set: Ptr<BTreeSet<I32>> = alloca<BTreeSet<I32>>([%set_val])
 
@@ -267,7 +267,7 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 A sequence stored in a B-tree keyed by position (subtree counts, no keys). Insert and remove at any index cost
 O(log n).
 
-```disl
+```tessera
 %list_val: BTreeList<I32> = BTreeList<I32>.new(#alloc)
 #list: Ptr<BTreeList<I32>> = alloca<BTreeList<I32>>([%list_val])
 
@@ -288,7 +288,7 @@ O(log n).
 
 A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
-```disl
+```tessera
 %pq_val: BinaryHeap<Task> = BinaryHeap<Task>.new(#alloc)
 #pq: Ptr<BinaryHeap<Task>> = alloca<BinaryHeap<Task>>([%pq_val])
 
@@ -308,7 +308,7 @@ A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` shoul
 
 Every iterator conforms to `Iterator<T, Iter>`:
 
-```disl
+```tessera
 concept Iterator<T, Iter>
 require T: typename
     routine Self.next(#self: Ptr<Self>) -> Option<T>
@@ -316,7 +316,7 @@ require T: typename
 
 `next` mutates the iterator, so the iterator lives in a stack slot too:
 
-```disl
+```tessera
 routine sum_list(#list: Ptr<List<I64>>) -> I64
     block entry():
         %it_val: ListIter<I64> = ListIter<I64>.new(#list)

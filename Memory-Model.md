@@ -1,6 +1,6 @@
 # Memory Model
 
-Memory in Disl is completely explicit: no hidden allocation, no automatic deallocation, no implicit copies.
+Memory in Tessera is completely explicit: no hidden allocation, no automatic deallocation, no implicit copies.
 
 ---
 
@@ -17,7 +17,7 @@ Memory in Disl is completely explicit: no hidden allocation, no automatic deallo
 - **`=` never reads memory.** With a type annotation it's a binding; without one (the target is an existing
   pointer, field, or element) it's a store.
 
-```disl
+```tessera
 %v: I32 = 42           ; binding
 #p = %v                ; store — no annotation
 %w: I32 := #p          ; load
@@ -26,7 +26,7 @@ Memory in Disl is completely explicit: no hidden allocation, no automatic deallo
 A place expression (`#p.field`, `#p[i]`, `#p.field[i]`) on the right of an annotated `=` is its **address**, not
 its value:
 
-```disl
+```tessera
 #from: Ptr<I8>      = #base[%start]    ; pointer to element %start (GEP only)
 #pay:  Ptr<Payload> = #self.payload    ; pointer to a struct field (GEP only)
 %byte: I8          := #base[%start]    ; the byte itself (GEP + load)
@@ -34,7 +34,7 @@ its value:
 
 On a **value** struct, `%s.field` extracts the field. That touches no memory, so it uses `=`:
 
-```disl
+```tessera
 %len:  I64     = %self.length
 #data: Ptr<T>  = %self.data           ; pointer-typed field of a value struct
 ```
@@ -43,7 +43,7 @@ On a **value** struct, `%s.field` extracts the field. That touches no memory, so
 
 ## Stack Allocation (alloca)
 
-```disl
+```tessera
 #x:   Ptr<T>           = alloca<T>                     ; uninitialized
 #x:   Ptr<T>           = alloca<T>([%initial])         ; initialized with one value
 #arr: Ptr<Array<T, N>> = alloca<Array<T, N>>           ; array, uninitialized
@@ -52,7 +52,7 @@ On a **value** struct, `%s.field` extracts the field. That touches no memory, so
 
 The initializer is always a bracketed list; a scalar or struct slot takes a one-element list:
 
-```disl
+```tessera
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
@@ -63,7 +63,7 @@ The initializer is always a bracketed list; a scalar or struct slot takes a one-
 - `alloca` is **stack-only**. Heap allocation uses the [Allocator pattern](#heap-allocation-allocator-pattern).
 - A common idiom is to materialize a struct value on the stack to call `#self` methods on it:
 
-  ```disl
+  ```tessera
   %list_val: List<I32> = List<I32>.new(#alloc)
   #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
   #list.push(1)
@@ -77,7 +77,7 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 
 ### Struct Fields
 
-```disl
+```tessera
 %px: F32 = %point.x         ; value struct: extract
 %px: F32 := #ptr.x          ; pointer: GEP + load
 #ptr.x = 3.14               ; pointer: GEP + store
@@ -88,7 +88,7 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 
 `#p[i]` addresses the `i`-th `T` from `#p: Ptr<T>`.
 
-```disl
+```tessera
 %elem: I32 := #data[%i]     ; load
 #data[%i] = %val            ; store
 %first: I32 := #data[0]     ; constant index
@@ -97,7 +97,7 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 
 ### Nested Access
 
-```disl
+```tessera
 %value: I32 := #node.inner.value      ; struct inside struct
 %key:   K   := #node.keys[%i]         ; Array<K, N> field, indexed in place
 %x:     F32 := #points[%i].x          ; struct inside a pointer-indexed buffer
@@ -108,7 +108,7 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 
 For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert to an element pointer:
 
-```disl
+```tessera
 %e: I32 = #arr.get(2)                      ; Array<I32, 5>.get — traps if out of bounds
 #elems: Ptr<I32> = #arr.cast<I32>()        ; Ptr<Array<I32, 5>> → Ptr<I32>
 %e2: I32 := #elems[2]
@@ -119,9 +119,9 @@ For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert
 ## Heap Allocation (Allocator Pattern)
 
 `alloca` is stack-only. Heap allocation goes through an `Allocator`, a manual vtable of C-ABI callbacks
-(`stdlib/memory.disl`):
+(`stdlib/memory.tess`):
 
-```disl
+```tessera
 struct Allocator
     alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
     realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
@@ -134,7 +134,7 @@ the helpers.
 
 ### Default Heap Allocator
 
-```disl
+```tessera
 ; backed by libc malloc / realloc / free
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
@@ -142,7 +142,7 @@ the helpers.
 
 ### Generic Helpers
 
-```disl
+```tessera
 #p: Ptr<T> = alloc<T>(#alloc, %count)          ; sizeof<T>() * count bytes (null on failure)
 #p: Ptr<T> = realloc<T>(#alloc, #old, %count)  ; resize
 free<T>(#alloc, #p)                            ; release
@@ -159,7 +159,7 @@ visibility.
 - **Collections** take it once, in `new`, store it in the struct, and use it for every later growth and for `free`.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
-  ```disl
+  ```tessera
   %list_val: List<I32> = List<I32>.new(#alloc)   ; the allocator is recorded here
   #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
   #list.push(42)                                  ; may grow via the stored allocator
@@ -170,7 +170,7 @@ visibility.
 
 ## Pointer Arithmetic
 
-```disl
+```tessera
 ; element-wise: address of element i (preferred)
 #next: Ptr<I32> = #p[%i]
 
@@ -195,9 +195,9 @@ it is a compile error.
 
 ## Memory Copy / Initialization
 
-Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs declared in `stdlib/memory.disl`:
+Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs declared in `stdlib/memory.tess`:
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("memcpy")]
 routine c_memcpy(#dst: Ptr, #src: Ptr, %size: CSize) -> Void
 
@@ -209,11 +209,11 @@ routine c_memset(#ptr: Ptr, %value: CInt, %size: CSize) -> Void
 
 ## Pattern: Mutable State
 
-Disl is SSA-based, so there are no mutable variables. Mutable state lives in memory behind a pointer. Because
+Tessera is SSA-based, so there are no mutable variables. Mutable state lives in memory behind a pointer. Because
 values don't cross block boundaries implicitly (see [Control Flow → Visibility](Control-Flow#visibility)), pass the
 pointer along:
 
-```disl
+```tessera
 block entry():
     #counter: Ptr<I64> = alloca<I64>([0])
     jump update(#counter)
@@ -231,7 +231,7 @@ Loop "variables" that don't need an address are passed as block parameters direc
 
 ## Safety Rules
 
-Disl doesn't guarantee memory safety at the compiler level. The user is responsible for:
+Tessera doesn't guarantee memory safety at the compiler level. The user is responsible for:
 
 - **Bounds**: check directly with `%i.ult(%len)`, or use the stdlib accessors (`List.get`, `Array.get`, …), which
   `trap()` when out of bounds.

@@ -1,6 +1,6 @@
 # Lexical Structure
 
-The surface syntax of a Disl source file (`.disl`).
+The surface syntax of a Tessera source file (`.tess`).
 
 ---
 
@@ -8,7 +8,7 @@ The surface syntax of a Disl source file (`.disl`).
 
 `;` starts a comment that runs to the end of the line.
 
-```disl
+```tessera
 ; full-line comment
 %x: I64 = 42   ; trailing comment
 ```
@@ -82,7 +82,7 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 
 Layout uses indentation, 4 spaces per level:
 
-```disl
+```tessera
 struct Point                      ; declaration header
 require T: typename               ; require / conform clauses: column 0, right after the header
     x: F32                        ; members: one level in
@@ -103,7 +103,7 @@ A statement can span lines in two ways:
 1. **Inside open brackets.** A newline inside `(`, `[`, or `{` doesn't end the statement. This is how long parameter
    lists and struct literals are written:
 
-   ```disl
+   ```tessera
    routine dijkstra(
        #graph:  Ptr<Graph>,
        %source: I64,
@@ -119,7 +119,7 @@ A statement can span lines in two ways:
 
 2. **Trailing backslash.** Anywhere else, a line ending in `\` continues on the next line:
 
-   ```disl
+   ```tessera
    branch %better ? improve(%i, %v, %new_dist) \
                   : edge_loop(%i.add(1))
    ```
@@ -138,5 +138,5 @@ A file is a sequence of top-level declarations:
 | `concept`                | [Algorithms and Concepts](Algorithms-and-Concepts) |
 | attributes (`@...`)      | [Attributes](Attributes)                           |
 
-> **Open question:** Disl has no import/module syntax yet. The stdlib files refer to each other's declarations
+> **Open question:** Tessera has no import/module syntax yet. The stdlib files refer to each other's declarations
 > directly. The planned design is in [Modules](Modules) (draft).

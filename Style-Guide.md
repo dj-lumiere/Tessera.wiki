@@ -1,6 +1,6 @@
 # Style Guide
 
-These are conventions, not rules the compiler enforces. The stdlib follows them. In Disl, readability comes from
+These are conventions, not rules the compiler enforces. The stdlib follows them. In Tessera, readability comes from
 **how code is decomposed into blocks and named values**, not from syntax sugar.
 
 ---
@@ -18,7 +18,7 @@ These are conventions, not rules the compiler enforces. The stdlib follows them.
 
 A block whose only statement is `return` adds indirection without meaning. Use the inline terminator:
 
-```disl
+```tessera
 ; avoid
 branch %done ? finish(%result) : continue(%i)
 
@@ -35,7 +35,7 @@ The same goes for unconditional jumps: write `return(%result)`, not `jump done(%
 
 Contract checks read best as a one-line guard followed by the real work:
 
-```disl
+```tessera
 %in_bounds: Bool = %index.sge(0).bitand(%index.slt(%length))
 branch %in_bounds ? load(%index) : trap()
 ```
@@ -56,7 +56,7 @@ branch %in_bounds ? load(%index) : trap()
 
 Pure `%` operations may be chained or inlined when the intermediate **has no name worth keeping**:
 
-```disl
+```tessera
 ; chained — the intermediate is anonymous
 %is_right: Bool = %node.bitand(1).ne(0)
 %right_child: I64 = %node.shl(1).bitor(1)
@@ -71,7 +71,7 @@ jump shift_children(%i.sub(1), #left, #right, %mid)
 
 Name the intermediate when the name adds meaning:
 
-```disl
+```tessera
 %sum:    I64 = %a.add(%b)
 %result: I64 = %sum.mul(%c)
 ```
@@ -88,7 +88,7 @@ Limits:
 
 Aligning the `:` / `=` columns of a run of related bindings is common in the stdlib and encouraged:
 
-```disl
+```tessera
 %a_dist: I64  = %a.dist
 %b_dist: I64  = %b.dist
 %result: Bool = %a_dist.slt(%b_dist)

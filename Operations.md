@@ -1,6 +1,6 @@
 # Operations
 
-Disl has no infix or prefix operators. Every operation is a named call, so signedness and semantics are explicit at
+Tessera has no infix or prefix operators. Every operation is a named call, so signedness and semantics are explicit at
 every use site.
 
 ---
@@ -26,12 +26,12 @@ Operations come in two layers:
 
 | Layer              | Where                    | Form                        | Used by                     |
 |--------------------|--------------------------|-----------------------------|-----------------------------|
-| **Type methods**   | `stdlib/types/*.disl`    | `%a.add(%b)`                | user code                   |
-| **Prelude intrinsics** | `stdlib/prelude.disl` | `add<I64>(%a, %b)`          | the type methods themselves |
+| **Type methods**   | `stdlib/types/*.tess`    | `%a.add(%b)`                | user code                   |
+| **Prelude intrinsics** | `stdlib/prelude.tess` | `add<I64>(%a, %b)`          | the type methods themselves |
 
 The prelude intrinsics are free generic routines that map 1:1 to LLVM instructions through `@template`:
 
-```disl
+```tessera
 @[external("llvm"), template("{result} = icmp slt {T} {%a}, {%b}")]
 routine slt<T>(%a: T, %b: T) -> Bool
 require T: typename
@@ -39,7 +39,7 @@ require T: typename
 
 Each type then exposes them as member routines:
 
-```disl
+```tessera
 routine I64.slt(%self: Self, %other: Self) -> Bool
     block entry():
         %r: Bool = slt<Self>(%self, %other)
@@ -74,7 +74,7 @@ mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` giv
 
 ### Arithmetic
 
-```disl
+```tessera
 %c: I32 = %a.add(%b)
 %c: I32 = %a.sub(%b)
 %c: I32 = %a.mul(%b)
@@ -85,7 +85,7 @@ mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` giv
 
 ### Division and Remainder (signedness explicit)
 
-```disl
+```tessera
 %q: I32 = %a.sdiv(%b)      ; signed quotient
 %r: I32 = %a.srem(%b)      ; signed remainder
 %q: I32 = %a.udiv(%b)      ; unsigned quotient
@@ -94,7 +94,7 @@ mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` giv
 
 ### Bitwise and Shifts
 
-```disl
+```tessera
 %c: I32 = %a.bitand(%b)
 %c: I32 = %a.bitor(%b)
 %c: I32 = %a.bitxor(%b)
@@ -109,7 +109,7 @@ mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` giv
 
 ### Comparison
 
-```disl
+```tessera
 %r: Bool = %a.eq(%b)
 %r: Bool = %a.ne(%b)
 
@@ -124,7 +124,7 @@ mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` giv
 
 ### Bit Counting
 
-```disl
+```tessera
 %n: I32 = %x.count_ones()       ; popcount
 %n: I32 = %x.leading_zeros()    ; clz, defined for 0 (= bit width)
 %n: I32 = %x.trailing_zeros()   ; ctz, defined for 0 (= bit width)
@@ -140,7 +140,7 @@ keeps the result defined for 0. Pass `true` only as an optimizer hint when `%x` 
 
 Available on `F16`, `BF16`, `F32`, `F64`.
 
-```disl
+```tessera
 %c: F64 = %a.add(%b)
 %c: F64 = %a.sub(%b)
 %c: F64 = %a.mul(%b)
@@ -165,7 +165,7 @@ Available on `F16`, `BF16`, `F32`, `F64`.
 
 ## Bool Methods
 
-```disl
+```tessera
 %c: Bool = %a.bitand(%b)      ; logical and (both sides evaluated)
 %c: Bool = %a.bitor(%b)
 %c: Bool = %a.bitxor(%b)
@@ -184,13 +184,13 @@ Available on `F16`, `BF16`, `F32`, `F64`.
 | `I8` … `I128` | `to_i8` … `to_i128` (truncate to a narrower type, sign-extend to a wider one); `to_uN` to a wider width (zero-extend); `to_f32`, `to_f64` (signed), `uto_f32`, `uto_f64` (unsigned); `to_be`, `from_be`, `to_le`, `from_le` |
 | `F16` `BF16` `F32` `F64` | `to_f16`, `to_bf16`, `to_f32`, `to_f64`; `to_i8` … `to_i128`, `to_u8` … `to_u128` (toward zero, saturating: NaN gives 0, out-of-range values clamp); `to_bits` / `from_bits` (same-width integer); `to_degrees`, `to_radians` |
 | `Bool` | `to_i8`, `to_i32`, `to_i64` |
-| any | `bitcast<U>()`, `trunc<U>()` (`stdlib/conversions.disl`) |
+| any | `bitcast<U>()`, `trunc<U>()` (`stdlib/conversions.tess`) |
 | `Ptr<T>` | `cast<U>()` → `Ptr<U>` |
 
 `to_uN` is the unsigned (zero-extending) widening. Since there are no unsigned types, it returns the signed type of
 that width: `%b.to_u64()` is an `I64` holding `0..255` for an `I8`.
 
-```disl
+```tessera
 %wide:   I64 = %x.to_i64()
 %bytes:  I64 = %byte.to_u64()
 %narrow: I8  = %wide.trunc<I8>()
@@ -216,7 +216,7 @@ that width: `%b.to_u64()` is an `I64` holding `0..255` for an `I8`.
 
 Pure `%` operations may be chained, and a single operation may be inlined as an argument or as a store value:
 
-```disl
+```tessera
 %is_right: Bool = %node.bitand(1).ne(0)
 jump loop(%i.add(1), %acc)
 #self.length = %length.sub(1)
@@ -231,7 +231,7 @@ and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inl
 
 ### Absolute Value
 
-```disl
+```tessera
 %abs: I32 = %x.abs()
 
 ; spelled out
@@ -242,14 +242,14 @@ and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inl
 
 ### Bounds Check
 
-```disl
+```tessera
 %ok: Bool = %i.ult(%len)   ; 0 <= i < len in one unsigned compare
 branch %ok ? access(%i) : trap()
 ```
 
 ### Bit Flags
 
-```disl
+```tessera
 const FLAG_A: I32 = 1
 const FLAG_B: I32 = 2
 const FLAG_C: I32 = 4
@@ -261,7 +261,7 @@ const FLAG_C: I32 = 4
 
 ### Float Epsilon Compare
 
-```disl
+```tessera
 %diff:  F64  = %a.sub(%b).abs()
 %close: Bool = %diff.lt(1e-6)
 ```

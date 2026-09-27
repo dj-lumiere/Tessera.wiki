@@ -29,7 +29,7 @@ character type.
 
 Each integer type has associated constants `MIN`, `MAX`, `BITS`, and `UMAX` (all bits set: the largest value read
 as unsigned). `I128` division and some conversions lower to compiler-rt calls on 64-bit targets. `I256` division is
-software (Knuth's algorithm D over 64-bit limbs in `stdlib/types/I256.disl`, not LLVM's slow bit loop) and traps with
+software (Knuth's algorithm D over 64-bit limbs in `stdlib/types/I256.tess`, not LLVM's slow bit loop) and traps with
 `TrapCode.DivByZero` on a zero divisor, where the other integer types leave division by zero undefined (see
 [Roadmap #8](Roadmap#open-questions)).
 
@@ -108,9 +108,9 @@ source would type-check differently on Windows and Unix. Routing every use throu
 target-dependent width in one visible operation. Business logic stays in fixed-width types, where the IR remains
 honest.
 
-The stdlib keeps the conversion in one place, per target (`stdlib/memory.disl`):
+The stdlib keeps the conversion in one place, per target (`stdlib/memory.tess`):
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("strlen")]
 routine c_strlen(#s: Ptr<I8>) -> CSize
 
@@ -137,7 +137,7 @@ to parameters too: a C `char*` parameter is `#fmt: Ptr<I8>`, not `%fmt: Ptr<I8>`
 
 ## Pointers
 
-```disl
+```tessera
 Ptr<T>       ; typed pointer — T is the pointee type used by load/store/index
 Ptr          ; untyped (opaque) pointer — must be converted before load/store
 null         ; typed null literal
@@ -145,14 +145,14 @@ null         ; typed null literal
 
 Both map to LLVM's opaque `ptr`. The type parameter exists only for the type checker.
 
-```disl
+```tessera
 #p:   Ptr<I32> = alloca<I32>
 #raw: Ptr      = bitcast<Ptr<I32>, Ptr>(#p)
 #q:   Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
 #r:   Ptr<I64> = #p.cast<I64>()               ; Ptr<T>.cast<U>() — same thing, method form
 ```
 
-Pointer helpers (`stdlib/types/ptr.disl`): `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`,
+Pointer helpers (`stdlib/types/ptr.tess`): `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`,
 `cast<U>()`. See [Memory Model](Memory-Model#pointer-arithmetic).
 
 ### `Ptr<T>` and T's API
@@ -160,7 +160,7 @@ Pointer helpers (`stdlib/types/ptr.disl`): `ptr_eq`, `ptr_ne`, `is_null`, `is_no
 **Method dispatch** through a pointer works. Calling a method on `#p: Ptr<T>` dispatches to T's routine whose first
 parameter is `#self: Ptr<Self>`:
 
-```disl
+```tessera
 #list: Ptr<List<I32>> = ...
 %len: I64 = #list.length()   ; List<I32>.length(#list)
 ```
@@ -169,7 +169,7 @@ parameter is `#self: Ptr<Self>`:
 concept that T satisfies. Pointer equality is always **address equality**: two pointers are equal when they point to
 the same location, not when their referents are equal.
 
-```disl
+```tessera
 ; address equality — are these the same allocation?
 %same: Bool = #a.ptr_eq(#b)
 
@@ -187,11 +187,11 @@ couldn't be expressed.
 
 ## Array
 
-```disl
+```tessera
 Array<T, N>   ; fixed-size inline array (LLVM [N x T]); N is a compile-time I64
 ```
 
-```disl
+```tessera
 ; declaration and initialization
 #arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
 
@@ -216,13 +216,13 @@ Element access through `Ptr<Array<T, N>>` goes through the `Array<T, N>` helpers
 
 ## Struct
 
-```disl
+```tessera
 struct Name
     field: Type
     field: Type
 ```
 
-```disl
+```tessera
 struct Vector3D
     x: F32
     y: F32
@@ -237,7 +237,7 @@ struct Node
 
 Generic parameters and constraints are declared in a `require` clause at column 0, right after the header:
 
-```disl
+```tessera
 struct List<T>
 require T: typename
     data: Ptr<T>
@@ -255,14 +255,14 @@ See [require](#require-generic-parameter-declaration) below.
 
 ### Struct Literals
 
-```disl
+```tessera
 %p: Vector3D = Vector3D { x: 1.0, y: 2.0, z: 3.0 }
 %pair: Pair<I32, Bool> = Pair<I32, Bool> { first: 42, second: true }
 ```
 
 ### Field Access
 
-```disl
+```tessera
 ; value struct — extract a field (no memory access)
 %px: F32 = %p.x
 
@@ -284,7 +284,7 @@ See [Memory Model](Memory-Model#the-rule) for the `=` / `:=` rule.
 
 A C-style enum is a distinct type; free conversion to or from an integer is rejected.
 
-```disl
+```tessera
 enum TokenKind: I32
     EOF:    0
     NUMBER: 1
@@ -294,7 +294,7 @@ enum TokenKind: I32
 
 The default underlying type is `I32`. You can specify it explicitly:
 
-```disl
+```tessera
 enum Color: I8
     Red
     Green
@@ -307,7 +307,7 @@ enum Color: I8
 - Converting to or from the underlying integer requires an explicit `bitcast`.
 - Enums work naturally with `switch`.
 
-```disl
+```tessera
 %kind: TokenKind = TokenKind.NUMBER
 
 switch %kind:
@@ -320,7 +320,7 @@ switch %kind:
 
 ## Callable (routine pointer type)
 
-```disl
+```tessera
 Callable<@callconv("c"), (I32, I64), Bool>
 ```
 
@@ -330,7 +330,7 @@ Callable<@callconv("c"), (I32, I64), Bool>
 
 A routine's name is a value of its `Callable` type:
 
-```disl
+```tessera
 struct Allocator
     alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
     realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
@@ -349,7 +349,7 @@ Tuples exist only inside `Callable`. There's no tuple value type; to return seve
 
 ## Generic Types
 
-```disl
+```tessera
 struct Container<T>
 require T: typename
     value: T
@@ -368,7 +368,7 @@ require T: typename
 Inside a type-associated routine, `Self` is a compile-time alias for the owning type with all its parameters
 filled in. It desugars to the concrete type and costs nothing.
 
-```disl
+```tessera
 routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
 
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
@@ -390,7 +390,7 @@ require T: typename
 
 `require` declares the kind of each generic parameter and any concept constraints.
 
-```disl
+```tessera
 require T: typename                 ; T is a type parameter
 require N: I64                      ; N is an I64 value parameter (compile-time constant)
 require T: typename, Compare<T>     ; plus a concept constraint
@@ -407,7 +407,7 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
 - Every generic routine carries its own `require` clause, including type-associated routines of generic types. The
   clause lists the constraints that routine needs, which may be fewer than the type's:
 
-```disl
+```tessera
 ; free routine
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
 require T: typename
@@ -433,7 +433,7 @@ Routines of non-generic types (`String`, `I64`, …) have no `require` clause.
 
 ## `const` (Compile-Time Constants)
 
-```disl
+```tessera
 const NODE_KEYS: I64 = 7
 const NODE_CHILDREN: I64 = NODE_KEYS.add(1)
 const BUF_SIZE: I64 = 1024
@@ -456,7 +456,7 @@ const I64.MAX: I64 = 9223372036854775807
 
 A const of `Array` type is read-only static data: a constant global in the binary, not a value copied to each use.
 
-```disl
+```tessera
 const K: Array<I32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
 %k_t:   I32                   := K[%t]      ; K[i] is a place: load it with :=
@@ -473,7 +473,7 @@ const K: Array<I32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
 ## String (stdlib type)
 
-```disl
+```tessera
 struct String
     data:   Ptr<I8>
     length: I64
@@ -493,7 +493,7 @@ Type conversions are always explicit. There are two layers:
 
 1. **Prelude intrinsics**: free generic routines that map 1:1 to LLVM casts, with both types spelled out.
 
-   ```disl
+   ```tessera
    %wide:   I64 = sext<I32, I64>(%narrow)
    %wideu:  I64 = zext<I32, I64>(%narrow)
    %narrow: I32 = trunc<I64, I32>(%wide)
@@ -504,7 +504,7 @@ Type conversions are always explicit. There are two layers:
 
 2. **Type methods**: named conversions defined per type.
 
-   ```disl
+   ```tessera
    ; integer widening / narrowing
    %wide:   I64 = %narrow.to_i64()    ; sign extension   (I8/I16/I32 → I64)
    %wideu:  I64 = %narrow.to_u64()    ; zero extension   (I8/I16/I32 → I64)
@@ -529,7 +529,7 @@ The full method list per type is in [Operations → Conversions](Operations#type
 
 ## Type Information
 
-```disl
+```tessera
 %size:  I64 = sizeof<I32>()        ; = 4
 %size2: I64 = sizeof<List<I32>>()
 %align: I64 = alignof<F64>()       ; = 8

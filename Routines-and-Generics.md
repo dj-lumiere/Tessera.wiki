@@ -6,7 +6,7 @@
 
 ### Free Routine
 
-```disl
+```tessera
 routine name<T1, T2>(%arg: T1, #arg: Ptr<T2>) -> ReturnType
 require T1: typename, T2: typename
     block entry():
@@ -14,7 +14,7 @@ require T1: typename, T2: typename
         return(...)
 ```
 
-```disl
+```tessera
 routine add(%a: I32, %b: I32) -> I32
     block entry():
         %result: I32 = %a.add(%b)
@@ -41,7 +41,7 @@ determines how it's called:
 
 **Member routines** dispatch off a receiver:
 
-```disl
+```tessera
 routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
 require T: typename
     block entry():
@@ -58,7 +58,7 @@ routine String.eq(%self: Self, %other: Self) -> Bool
 **Typewise routines** have no receiver. They are factories or constants that belong to the type but don't operate
 on an instance. Call them through the type's namespace:
 
-```disl
+```tessera
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
 require T: typename
     block entry():
@@ -70,14 +70,14 @@ require T: typename
 
 In generic code, the type parameter itself is the namespace:
 
-```disl
+```tessera
 %id: T = T.identity()          ; resolved to the concrete type at monomorphization
 ```
 
 A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
 The stdlib uses this when the receiver type is a generic parameter:
 
-```disl
+```tessera
 %hk: I64 = K.hash(%k)          ; same as %k.hash()
 ```
 
@@ -91,7 +91,7 @@ The stdlib uses this when the receiver type is a generic parameter:
 
 Inside a type-associated routine, `Self` is the owning type with all its parameters filled in:
 
-```disl
+```tessera
 ; without Self
 routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
 
@@ -108,7 +108,7 @@ the body.
 
 ### Free Routine
 
-```disl
+```tessera
 %result: I32 = add(%a, %b)
 
 ; explicit generic
@@ -132,7 +132,7 @@ type-directed:
 The receiver's sigil must match the kind of `self`. There's no implicit load or address-of: to call a
 `#self: Ptr<Self>` routine on a value, put the value in memory first:
 
-```disl
+```tessera
 %list_val: List<I32> = List<I32>.new(#alloc)
 #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
 %len: I64 = #list.length()
@@ -141,7 +141,7 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 Method calls read left to right (subject, verb, arguments), which follows natural reading order more closely than
 the free-routine form:
 
-```disl
+```tessera
 %lt: Bool = %self.slt(%other)        ; reads: self is-less-than other
 %lt: Bool = slt<I32>(%self, %other)  ; reads: less-than of self and other
 ```
@@ -150,7 +150,7 @@ the free-routine form:
 
 Pure `%` calls may be chained, and calls may be nested as arguments:
 
-```disl
+```tessera
 %is_right: Bool = %node.bitand(1).ne(0)
 %narrow:   I32  = %wide.trunc<I32>()
 c_write(1, #newline, i64_to_csize(1))
@@ -171,7 +171,7 @@ Loads never appear inside an expression. For readability guidance, see
 | `require N: I64`      | N is an I64 value parameter (compile-time constant) |
 | `require Compare<T>`  | T must conform to `Compare` (combined in one clause: `require T: typename, Compare<T>`) |
 
-```disl
+```tessera
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
 require T: typename
     block entry():
@@ -190,7 +190,7 @@ require T: typename, Compare<T>
 
 ### Monomorphization
 
-```disl
+```tessera
 swap<I32>(#x, #y)    ; instantiates @"_D.swap<I32>"
 swap<F64>(#p, #q)    ; instantiates @"_D.swap<F64>"
 ```
@@ -206,7 +206,7 @@ swap<F64>(#p, #q)    ; instantiates @"_D.swap<F64>"
 Concepts are compile-time contracts: named sets of required routines that a type conforms to explicitly with
 `conform`. They are not runtime interfaces and have no vtable.
 
-```disl
+```tessera
 concept Compare<T>
 require T: typename
     routine Self.compare(%a: Self, %b: Self) -> I32
@@ -229,7 +229,7 @@ An external routine is declared without a body and carries `@external`.
 
 ### C
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("malloc")]
 routine c_malloc(%size: CSize) -> Ptr
 
@@ -244,7 +244,7 @@ Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C type
 
 ### Variadic C Routines
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 ```
@@ -260,7 +260,7 @@ wrong register (a playground printed `0.000000` for `3.14` this way).
 `@external("llvm")` with a `@template` inlines an IR snippet with the generic types substituted. This is how the
 prelude is built:
 
-```disl
+```tessera
 @[external("llvm"), template("{result} = sext {From} {%val} to {To}")]
 routine sext<From, To>(%val: From) -> To
 require From: typename, To: typename
@@ -282,20 +282,20 @@ Template variables:
 
 ## Calling Convention
 
-```disl
+```tessera
 @callconv("c")      ; C ABI
 @callconv("fast")   ; LLVM fastcc
 @callconv("cold")   ; rarely-called routine
 ```
 
-The string is passed directly to LLVM. A Disl routine used as a C callback (for example `heap_alloc_fn` in an
+The string is passed directly to LLVM. A Tessera routine used as a C callback (for example `heap_alloc_fn` in an
 `Allocator`) needs `@callconv("c")`.
 
 ---
 
 ## Symbol Names (Mangling)
 
-Disl uses LLVM IR's quoted identifiers, so source names become symbols without complex mangling.
+Tessera uses LLVM IR's quoted identifiers, so source names become symbols without complex mangling.
 
 ```
 source name:        List<I32>.push
@@ -303,13 +303,13 @@ LLVM IR symbol:     @"_D.List<I32>.push"
 object file symbol: _D.List<I32>.push
 ```
 
-- The `_D.` prefix identifies Disl symbols.
+- The `_D.` prefix identifies Tessera symbols.
 - The source name is preserved, so no demangling tool is needed.
 - Profiler and debugger output is readable as-is.
 
 ### C-compatible Export
 
-```disl
+```tessera
 @[export("my_func")]
 routine my_func(%x: I32) -> I32
     block entry():
@@ -331,7 +331,7 @@ define i32 @"_D.my_func"(i32 %x) { ... }
 Without virtual dispatch, dynamic dispatch is a struct of `Callable`s plus an opaque state pointer. The stdlib
 `Allocator` is exactly this.
 
-```disl
+```tessera
 struct Animal
     speak_fn: Callable<@callconv("c"), (Ptr,), Void>
     state: Ptr
@@ -357,6 +357,6 @@ routine Animal.speak(#self: Ptr<Self>) -> Void
 `#obj.field(args)` where `field` is a `Callable` calls through the function pointer stored in that field. The call
 site makes it visible that this is an indirect call.
 
-> In `stdlib/memory.disl` the state argument is also written inline, as
+> In `stdlib/memory.tess` the state argument is also written inline, as
 > `#alloc.alloc_fn(#alloc.state, %size)`. Whether a field read in argument position is an implicit load is an open
 > question. See [Roadmap](Roadmap#open-questions).

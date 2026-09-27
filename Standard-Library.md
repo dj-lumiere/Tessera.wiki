@@ -1,6 +1,6 @@
 # Standard Library
 
-The stdlib lives in `stdlib/` and is written entirely in Disl. Even integers, floats, `Bool`, and `Ptr` are
+The stdlib lives in `stdlib/` and is written entirely in Tessera. Even integers, floats, `Bool`, and `Ptr` are
 ordinary `struct`s mapped to LLVM types with [`@llvm`](Attributes#llvm).
 
 ---
@@ -9,62 +9,62 @@ ordinary `struct`s mapped to LLVM types with [`@llvm`](Attributes#llvm).
 
 ```
 stdlib/
-├── prelude.disl              ; LLVM instruction intrinsics (auto-imported)
-├── conversions.disl          ; T.bitcast<U>(), T.trunc<U>() for every type
-├── memory.disl               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
-├── io.disl                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
-├── panic.disl                ; TrapCode, panic, panic_msg
-├── format.disl               ; Writer, Format, FdWriter, BufWriter, format_fixed, FormatSpec / format_with
-├── ryu.disl                  ; shortest float-to-decimal (Ryu)
-├── ryu_tables.disl           ; Ryu's 5^k tables (generated)
-├── float_parse.disl          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
-├── bignat.disl               ; BigNat<N>: fixed-capacity big naturals for exact float text
-├── wide_div.disl             ; 2-by-1 and 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
-├── f128_math.disl            ; F128 math functions, erf, gamma (192-bit intermediate, Payne-Hanek)
-├── f128_extra.disl           ; F128 sin_pi / cos_pi / tan_pi (exact reduction, correctly rounded)
+├── prelude.tess              ; LLVM instruction intrinsics (auto-imported)
+├── conversions.tess          ; T.bitcast<U>(), T.trunc<U>() for every type
+├── memory.tess               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
+├── io.tess                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
+├── panic.tess                ; TrapCode, panic, panic_msg
+├── format.tess               ; Writer, Format, FdWriter, BufWriter, format_fixed, FormatSpec / format_with
+├── ryu.tess                  ; shortest float-to-decimal (Ryu)
+├── ryu_tables.tess           ; Ryu's 5^k tables (generated)
+├── float_parse.tess          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
+├── bignat.tess               ; BigNat<N>: fixed-capacity big naturals for exact float text
+├── wide_div.tess             ; 2-by-1 and 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
+├── f128_math.tess            ; F128 math functions, erf, gamma (192-bit intermediate, Payne-Hanek)
+├── f128_extra.tess           ; F128 sin_pi / cos_pi / tan_pi (exact reduction, correctly rounded)
 ├── f128_core/                ; CORE-MATH binary128 ports via RazorForge (MIT, LICENSE-CORE-MATH):
 │                             ;   sqrt, hypot, cbrt, exp, exp2, exp10, exp_m1, ln, sin, cos, sin_cos,
 │                             ;   asin, acos, atan, atan2 — correctly rounded, integer-only
-├── hash.disl                 ; xxHash64
-├── utf8.disl                 ; UTF-8 encode/decode
+├── hash.tess                 ; xxHash64
+├── utf8.tess                 ; UTF-8 encode/decode
 ├── algorithm/
-│   ├── concepts.disl         ; Equal, Hash, HashEqual, Compare, Priority, Iterator
-│   └── sort.disl             ; List<T>.sort (stable hybrid merge sort)
+│   ├── concepts.tess         ; Equal, Hash, HashEqual, Compare, Priority, Iterator
+│   └── sort.tess             ; List<T>.sort (stable hybrid merge sort)
 ├── collection/
-│   ├── Array.disl            ; Array<T, N>
-│   ├── ArrayIter.disl
-│   ├── List.disl             ; List<T>
-│   ├── ListIter.disl
-│   ├── Deque.disl            ; Deque<T>
-│   ├── DequeIter.disl
-│   ├── HashMap.disl          ; HashMap<K, V> (insertion-ordered)
-│   ├── HashMapIter.disl
-│   ├── HashSet.disl          ; HashSet<T> (insertion-ordered)
-│   ├── HashSetIter.disl
-│   ├── BTreeMap.disl         ; BTreeMap<K, V> (order statistics)
-│   ├── BTreeMapIter.disl
-│   ├── BTreeSet.disl         ; BTreeSet<T> (order statistics)
-│   ├── BTreeSetIter.disl
-│   ├── BTreeList.disl        ; BTreeList<T> (indexed sequence)
-│   ├── BTreeListIter.disl
-│   └── BinaryHeap.disl    ; BinaryHeap<T>
+│   ├── Array.tess            ; Array<T, N>
+│   ├── ArrayIter.tess
+│   ├── List.tess             ; List<T>
+│   ├── ListIter.tess
+│   ├── Deque.tess            ; Deque<T>
+│   ├── DequeIter.tess
+│   ├── HashMap.tess          ; HashMap<K, V> (insertion-ordered)
+│   ├── HashMapIter.tess
+│   ├── HashSet.tess          ; HashSet<T> (insertion-ordered)
+│   ├── HashSetIter.tess
+│   ├── BTreeMap.tess         ; BTreeMap<K, V> (order statistics)
+│   ├── BTreeMapIter.tess
+│   ├── BTreeSet.tess         ; BTreeSet<T> (order statistics)
+│   ├── BTreeSetIter.tess
+│   ├── BTreeList.tess        ; BTreeList<T> (indexed sequence)
+│   ├── BTreeListIter.tess
+│   └── BinaryHeap.tess    ; BinaryHeap<T>
 └── types/
-    ├── I8.disl  I16.disl  I32.disl  I64.disl  I128.disl  I256.disl
-    ├── F16.disl  BF16.disl  F32.disl  F64.disl  F128.disl (software binary128)
-    ├── Bool.disl  Void.disl  Unit.disl  Ptr.disl
-    ├── Overflowing.disl      ; Overflowing<T>, the result of overflowing_* methods
-    ├── Option.disl           ; Option<T>, KVPair<K, V>
-    ├── Result.disl           ; Result<T, E>
-    ├── String.disl           ; String
-    ├── StringBytesIter.disl
-    └── StringCharsIter.disl
+    ├── I8.tess  I16.tess  I32.tess  I64.tess  I128.tess  I256.tess
+    ├── F16.tess  BF16.tess  F32.tess  F64.tess  F128.tess (software binary128)
+    ├── Bool.tess  Void.tess  Unit.tess  Ptr.tess
+    ├── Overflowing.tess      ; Overflowing<T>, the result of overflowing_* methods
+    ├── Option.tess           ; Option<T>, KVPair<K, V>
+    ├── Result.tess           ; Result<T, E>
+    ├── String.tess           ; String
+    ├── StringBytesIter.tess
+    └── StringCharsIter.tess
 ```
 
 ---
 
 ## Prelude
 
-`prelude.disl` is imported into every program automatically. It contains only `@external("llvm")` intrinsics,
+`prelude.tess` is imported into every program automatically. It contains only `@external("llvm")` intrinsics,
 generic over their operand type:
 
 | Group                 | Intrinsics                                             |
@@ -105,9 +105,9 @@ method list is in [Operations](Operations).
 
 ---
 
-## Memory (`memory.disl`)
+## Memory (`memory.tess`)
 
-```disl
+```tessera
 struct Allocator
     alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
     realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
@@ -132,11 +132,11 @@ routine csize_to_i64(%n: CSize) -> I64
 
 ---
 
-## I/O (`io.disl`)
+## I/O (`io.tess`)
 
 Thin wrappers over POSIX `write(2)` on stdout:
 
-```disl
+```tessera
 routine print(#str: Ptr<I8>, %len: I64) -> Void
 routine println(#str: Ptr<I8>, %len: I64) -> Void
 routine print_slice(%slice: String) -> Void
@@ -144,7 +144,7 @@ routine println_slice(%slice: String) -> Void
 routine print_int(%n: I64) -> Void            ; no allocation (20-byte stack buffer)
 ```
 
-```disl
+```tessera
 print_slice("hello, ")
 println_slice("world")
 print_int(-42)
@@ -152,13 +152,13 @@ print_int(-42)
 
 ---
 
-## Formatting (`format.disl`)
+## Formatting (`format.tess`)
 
 Values are written into a `Writer`, any type with `write_bytes(#self, #data: Ptr<I8>, %length: I64)`. There's no
 format string: each value is one visible call, nothing allocates unless the Writer does, and a type that can't be
 formatted is a compile error instead of printf's undefined behavior.
 
-```disl
+```tessera
 %out_val: FdWriter      = FdWriter.stdout()
 #out:     Ptr<FdWriter> = alloca<FdWriter>([%out_val])
 write_str(#out, "x = ")
@@ -181,8 +181,8 @@ write_line(#out)
 that `has_failed()` reports. `SliceWriter.new(#buffer, %capacity)` writes into a caller's buffer instead (no heap;
 `as_string()` views the result, and text that doesn't fit sets `has_overflowed()`).
 
-Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.disl`, with generated tables in
-`ryu_tables.disl`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
+Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.tess`, with generated tables in
+`ryu_tables.tess`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
 power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
 `format_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
 prints every digit (an `F128` subnormal at full precision is 16,496 digits).
@@ -194,7 +194,7 @@ once into a `CountWriter` (which counts UTF-8 code points and writes nothing), t
 and user types that conform to `Format` get padding too. Width counts code points, not terminal columns (see
 [Roadmap](Roadmap#open-questions) #33).
 
-```disl
+```tessera
 %n: I64 = -42
 format_with(#out, %n, FormatSpec.new(6))                            ; "   -42"
 format_with(#out, %n, FormatSpec.zero_padded(6))                    ; "-00042"
@@ -212,7 +212,7 @@ with `"0"`. The value's other forms are views, small structs that conform to `Fo
 | `Unsigned<T> { value: %n }` | `%n.uformat(#out)` |
 | `Fixed<T> { value: %f, digits: 2 }` | `%f.format_fixed(#out, 2)` |
 
-```disl
+```tessera
 %h: Hex<I32> = Hex<I32> { value: 48879 }
 format_with(#out, %h, FormatSpec.zero_padded(8))                    ; "0000beef"
 ```
@@ -220,10 +220,10 @@ format_with(#out, %h, FormatSpec.zero_padded(8))                    ; "0000beef"
 ### Buffering
 
 `BufWriter<W>` collects writes in a 4 KiB buffer and passes them to another Writer in large pieces. Nothing flushes by
-itself (Disl has no destructors), so call `flush()` before the program ends or reads input. A write of 4 KiB or more
+itself (Tessera has no destructors), so call `flush()` before the program ends or reads input. A write of 4 KiB or more
 flushes and goes straight through.
 
-```disl
+```tessera
 #out: Ptr<BufWriter<FdWriter>> = alloca<BufWriter<FdWriter>>
 #out.init(#fd)
 %x.format(#out)
@@ -232,12 +232,12 @@ flushes and goes straight through.
 
 ---
 
-## Parsing Floats (`float_parse.disl`)
+## Parsing Floats (`float_parse.tess`)
 
 `F64.parse`, `F32.parse`, `F16.parse`, `BF16.parse`, and `F128.parse` take a `String` and return `Result<T, ParseFloatError>`.
 The result is correctly rounded (to nearest, ties to even) however many digits the text has.
 
-```disl
+```tessera
 %parsed: Result<F64, ParseFloatError> = F64.parse("2.5e-3")
 ```
 
@@ -259,12 +259,12 @@ is one of the two `F128` values around the decimal (error below 1 ulp). It match
 
 ---
 
-## Hashing (`hash.disl`)
+## Hashing (`hash.tess`)
 
 A reference xxHash64, bit-for-bit compatible with upstream. The core types' `hash()` methods and all
 `HashMap` / `HashSet` hashing go through it.
 
-```disl
+```tessera
 routine xxh64(#data: Ptr<I8>, %len: I64, %seed: I64) -> I64      ; one-shot byte hash
 routine xxh64_hash_i64(%v: I64, %seed: I64) -> I64               ; fast path for one 8-byte value
 routine xxh64_combine2(%h1: I64, %h2: I64, %seed: I64) -> I64    ; combine two hashes
@@ -272,11 +272,11 @@ routine xxh64_combine2(%h1: I64, %h2: I64, %seed: I64) -> I64    ; combine two h
 
 ---
 
-## UTF-8 (`utf8.disl`)
+## UTF-8 (`utf8.tess`)
 
 Codepoints are `I32`; bytes are `I8`.
 
-```disl
+```tessera
 struct Utf8Decoded
     codepoint: I32       ; -1 on malformed input
     next_pos:  I64
@@ -289,7 +289,7 @@ routine utf8_encode(%cp: I32, #out: Ptr<I8>) -> I64   ; bytes written (1–4), 0
 
 ## String
 
-```disl
+```tessera
 struct String
 conform Equal<String>, Compare<String>, Hash<String>
     data:   Ptr<I8>     ; null-terminated for C interop
@@ -301,7 +301,7 @@ conform Equal<String>, Compare<String>, Hash<String>
 - For heap-owned mutable buffers, use `List<I8>`, and build a view with `String.from_ptr`.
 - The caller must make sure the bytes outlive the `String`.
 
-```disl
+```tessera
 ; construction
 routine String.empty() -> Self
 routine String.from_ptr(#data: Ptr<I8>, %length: I64) -> Self
@@ -330,19 +330,19 @@ routine String.chars(#self: Ptr<Self>) -> StringCharsIter    ; Iterator<I32, Str
 
 ---
 
-## Option and KVPair (`types/option.disl`)
+## Option and KVPair (`types/option.tess`)
 
 `Option<T>` is the stdlib's "maybe" value, returned by iterators and `String.find`. `KVPair<K, V>` is what map
 iterators yield. See [Collections](Collections#optiont).
 
 ---
 
-## Result (`types/result.disl`)
+## Result (`types/result.tess`)
 
 `Result<T, E>` is either a success value or an error. It's for **expected failures**: malformed input, I/O errors,
 allocation failure. Bugs (contract violations) still `trap()`.
 
-```disl
+```tessera
 struct Result<T, E>
 conform Equal<Result<T, E>> require T: typename, E: typename, Equal<T>, Equal<E>
 conform Hash<Result<T, E>>  require T: typename, E: typename, Hash<T>, Hash<E>
@@ -365,11 +365,11 @@ routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      ; traps on Ok
   [Examples → Manual Union](Examples-and-Patterns#manual-union-pattern)).
 - The constructors zero the whole struct, so the inactive field never holds uninitialized bytes.
 - `Void` can't be `T` because it has no values. Use **`Result<Unit, E>`** for operations that only succeed or fail.
-  `Unit` (`types/unit.disl`) is the zero-size type with exactly one value.
+  `Unit` (`types/unit.tess`) is the zero-size type with exactly one value.
 
 **Propagation.** There's no `?` operator, which would be a hidden early return. Propagation is spelled out:
 
-```disl
+```tessera
 routine parse_request(%s: String) -> Result<Request, ParseError>
     block entry():
         %r:    Result<I64, ParseError>     = parse_int(%s)

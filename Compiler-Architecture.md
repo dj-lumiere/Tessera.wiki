@@ -5,7 +5,7 @@
 ## Pipeline
 
 ```
-Source (.disl)
+Source (.tess)
     ↓ Lexer
 Tokens
     ↓ Parser
@@ -88,7 +88,7 @@ Key transformations:
 
 ## Symbol Mangling
 
-Disl uses LLVM IR's quoted identifiers to preserve source names as symbols without complex mangling.
+Tessera uses LLVM IR's quoted identifiers to preserve source names as symbols without complex mangling.
 
 ```
 source name:            List<I32>.push
@@ -98,7 +98,7 @@ object file symbol:     _D.List<I32>.push
 
 **Rules:**
 
-- Prefix `_D.` identifies Disl symbols
+- Prefix `_D.` identifies Tessera symbols
 - Source name preserved as-is — no encoding
 - Leverages LLVM IR `@"..."` quoted identifiers
 
@@ -144,14 +144,14 @@ A target is written as a **triple** with three mandatory components:
 Pointer width isn't written in the triple. The compiler **derives** it from `arch` and `abi` (`x86_64` + `gnux32`
 → 32-bit) and exposes it in the target context as `size`, so `@target(size: 64)` works as a predicate.
 
-**Disl supports little-endian targets only.** Big-endian triples (`aarch64_be-…`, `armeb-…`, `powerpc64-…`,
+**Tessera supports little-endian targets only.** Big-endian triples (`aarch64_be-…`, `armeb-…`, `powerpc64-…`,
 `mips-…`, `s390x-…`) are rejected, and there is no `endian` predicate. Byte order in data (network order, file
 formats) is handled explicitly with `bswap`. If a big-endian target is ever needed, an `endian` predicate can be
 added then.
 
 The compiler checks each triple against a table of valid combinations. `x86_64-linux-eabihf` is rejected.
 
-| Disl triple              | LLVM triple                     | `size` |
+| Tessera triple              | LLVM triple                     | `size` |
 |--------------------------|---------------------------------|--------|
 | `x86_64-linux-gnu`       | `x86_64-unknown-linux-gnu`      | 64     |
 | `x86_64-linux-musl`      | `x86_64-unknown-linux-musl`     | 64     |
@@ -171,9 +171,9 @@ LLVM's vendor component (`unknown`, `pc`, `apple`) has no counterpart; the compi
 Separately from the target, a build has a **feature set**: the CPU extensions the generated code may assume.
 
 ```
-disl --target=x86_64-linux-gnu --cpu=x86-64-v3 source.disl
-disl --target=x86_64-linux-gnu --feature=+avx2,+bmi2,-avx512f source.disl
-disl --target=aarch64-macos-none --cpu=native source.disl
+tessera --target=x86_64-linux-gnu --cpu=x86-64-v3 source.tess
+tessera --target=x86_64-linux-gnu --feature=+avx2,+bmi2,-avx512f source.tess
+tessera --target=aarch64-macos-none --cpu=native source.tess
 ```
 
 - `--cpu=<name>` sets a baseline feature set: an LLVM CPU name (`x86-64-v3`, `apple-m1`, `cortex-a72`), or `native`
@@ -199,7 +199,7 @@ target_context {
 }
 ```
 
-`disl --print-target` prints the fully resolved context. This is useful with `--cpu=native` and with defaults.
+`tessera --print-target` prints the fully resolved context. This is useful with `--cpu=native` and with defaults.
 
 ### `@target` / `@feature` Predicate Filtering
 
@@ -292,7 +292,7 @@ List<F64>.push call encountered
 
 ## LLVM IR Output Example
 
-```disl
+```tessera
 routine add(%a: I32, %b: I32) -> I32
     block entry():
         %result: I32 = %a.add(%b)
@@ -311,7 +311,7 @@ entry:
 
 ---
 
-```disl
+```tessera
 routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
     block entry():
         jump loop(0, %length)
@@ -365,7 +365,7 @@ Block parameters are lowered to `phi` nodes. An inline terminator (`return(-1)` 
 
 ### v0.1: LLVM IR
 
-1:1 structural mapping with Disl:
+1:1 structural mapping with Tessera:
 
 - Block → LLVM basic block
 - Block parameter → phi node

@@ -4,10 +4,10 @@
 
 ## Why are there no unsigned types (`u8`, `u32`, etc.)?
 
-Disl follows the LLVM IR model: integers are **bit patterns**, and signedness is a property of the operation, not
+Tessera follows the LLVM IR model: integers are **bit patterns**, and signedness is a property of the operation, not
 of the type.
 
-```disl
+```tessera
 ; same bits, different operation semantics
 %a: I32 = 0xFFFFFFFF
 %signed:   Bool = %a.slt(0)    ; true  — signed:   -1 < 0
@@ -23,7 +23,7 @@ These are different things folded into one type. `size_t` is unsigned not becaus
 because C needed a "can't be negative" signal. That conflation causes countless bugs: comparing an `int` with a
 `size_t` silently converts the signed value to unsigned, turning `-1` into `SIZE_MAX`.
 
-**Disl's answer.** There is no type-level signedness. Every integer is just bits, and signedness is declared where
+**Tessera's answer.** There is no type-level signedness. Every integer is just bits, and signedness is declared where
 the operation happens:
 
 | Operation        | Meaning                           |
@@ -48,7 +48,7 @@ all operations use explicit signedness.
 To preserve SSA discipline and keep control flow explicit. Block-parameter loops express phi nodes directly, and
 the loop state is always visible.
 
-```disl
+```tessera
 ; equivalent to for (i = 0; i < n; i++)
 jump loop(0)
 
@@ -57,7 +57,7 @@ block loop(%i: I64):
     branch %done ? exit() : body(%i)
 ```
 
-`for` / `while` hide control flow and weaken Disl's identity as an IR-style language. Loop sugar (`while` / `again`)
+`for` / `while` hide control flow and weaken Tessera's identity as an IR-style language. Loop sugar (`while` / `again`)
 was tried and dropped: readability comes from decomposing code into well-named blocks, not from syntax. See
 [Style Guide](Style-Guide).
 
@@ -65,9 +65,9 @@ was tried and dropped: readability comes from decomposing code into well-named b
 
 ## Why is there no `defer`?
 
-`defer` hides cleanup, which violates cost visibility. In Disl you call `free` explicitly.
+`defer` hides cleanup, which violates cost visibility. In Tessera you call `free` explicitly.
 
-```disl
+```tessera
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 #data: Ptr<I32> = alloc<I32>(#alloc, 100)
@@ -92,7 +92,7 @@ LLVM IR's phi syntax is awkward:
 
 Block parameters read like function arguments:
 
-```disl
+```tessera
 block loop(%i: I64, %sum: I64):
     ; %i and %sum are this block's inputs
 ```
@@ -115,7 +115,7 @@ site.
 
 The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a struct of `Callable`s):
 
-```disl
+```tessera
 struct Handler
     handle_fn: Callable<@callconv("c"), (Ptr, I32), Void>
     state: Ptr
@@ -137,14 +137,14 @@ arbitrary byte-sequence symbols. Using LLVM IR's `@"..."` quoted identifiers mea
 
 ```
 C++:  _ZN4ListIiE4pushEi    (unreadable without c++filt)
-Disl: _D.List<I32>.push     (immediately recognizable)
+Tessera: _D.List<I32>.push     (immediately recognizable)
 ```
 
 ---
 
 ## How do concepts differ from Rust traits?
 
-|                  | Rust trait                     | Disl concept                               |
+|                  | Rust trait                     | Tessera concept                               |
 |------------------|--------------------------------|--------------------------------------------|
 | Conformance      | `impl Trait for Type`          | `conform Concept<Type>` on the struct      |
 | Implementations  | inside the `impl` block        | ordinary type-associated routines          |
@@ -152,19 +152,19 @@ Disl: _D.List<I32>.push     (immediately recognizable)
 | vtable           | generated for `dyn`            | never                                      |
 | Runtime overhead | present for `dyn`              | none                                       |
 
-Both are nominal: a type conforms only when it says so. Disl concepts are purely compile-time. See
+Both are nominal: a type conforms only when it says so. Tessera concepts are purely compile-time. See
 [Algorithms and Concepts](Algorithms-and-Concepts).
 
 ---
 
 ## Why no exceptions?
 
-Exceptions hide control flow. In Disl, the split is:
+Exceptions hide control flow. In Tessera, the split is:
 
 - **Bugs** (contract violations such as out-of-bounds access or unwrapping `None`) call `trap()`.
 - **Expected failures** (bad input, I/O errors, allocation failure) are returned as `Result<T, E>`.
 
-```disl
+```tessera
 enum ParseError: I32
     NotADigit: 1
 
@@ -185,15 +185,15 @@ routine parse_digit(%c: I8) -> Result<I64, ParseError>
 
 Propagation is explicit: check `%r.tag` and `branch`. There's no `?` operator, because it would hide an early
 return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`, iterators). See
-[Standard Library → Result](Standard-Library#result-typesresultdisl).
+[Standard Library → Result](Standard-Library#result-typesresulttess).
 
 ---
 
 ## Are `HashMap` and `HashSet` unordered?
 
-No. Every Disl collection iterates in a defined order, and for `HashMap` / `HashSet` it's insertion order (as in
+No. Every Tessera collection iterates in a defined order, and for `HashMap` / `HashSet` it's insertion order (as in
 Python's `dict`), guaranteed by the spec rather than left to the implementation. Rust's `HashMap` and C++'s
-`unordered_map` leave order unspecified; Disl doesn't, because a program whose output depends on hash layout is hard
+`unordered_map` leave order unspecified; Tessera doesn't, because a program whose output depends on hash layout is hard
 to test and to reproduce.
 
 The design makes the guarantee cheap. Entries live in an array in insertion order, and the hash table stores only
@@ -206,7 +206,7 @@ re-adding a key moves it to the end. When sorted order is wanted, use `BTreeMap`
 
 ## Why write the stdlib before the compiler exists?
 
-To validate the language design. Writing real algorithms and data structures directly in Disl lets us:
+To validate the language design. Writing real algorithms and data structures directly in Tessera lets us:
 
 - Check syntax ergonomics
 - Find missing features (inline terminators and method chaining came from this)

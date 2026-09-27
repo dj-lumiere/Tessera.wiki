@@ -6,7 +6,7 @@ The full programs live in `playground/`. The examples here are self-contained ex
 
 ## Binary Search
 
-```disl
+```tessera
 routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
     block entry():
         jump loop(0, %length)
@@ -35,7 +35,7 @@ routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
 
 ## Caesar Cipher
 
-```disl
+```tessera
 routine caesar_shift(%c: I8, %shift: I32) -> I8
     block entry():
         %is_upper: Bool = %c.sge(b'A').bitand(%c.sle(b'Z'))
@@ -77,9 +77,9 @@ routine caesar_encrypt(#text: Ptr<I8>, %length: I64, %shift: I32, #out: Ptr<I8>)
 
 ## Dijkstra's Shortest Path
 
-Condensed from `playground/dijkstra.disl`.
+Condensed from `playground/dijkstra.tess`.
 
-```disl
+```tessera
 struct Edge
     to:     I64
     weight: I64
@@ -184,10 +184,10 @@ routine dijkstra(
 
 ## Lazy Segment Tree Ops
 
-`playground/segment_tree_lazy_iterative.disl` implements `LazySegmentTree<T, L>` generically over the
+`playground/segment_tree_lazy_iterative.tess` implements `LazySegmentTree<T, L>` generically over the
 `LazySegmentOps<T, L>` concept. To use it for range add / range sum on `I64`, give `I64` the required routines:
 
-```disl
+```tessera
 routine I64.combine(%self: Self, %right: Self) -> Self
     block entry():
         %sum: I64 = %self.add(%right)
@@ -224,14 +224,14 @@ routine I64.is_identity_lazy(%self: Self) -> Bool
 
 ## Manual Union Pattern
 
-Disl has no `union` keyword. A struct whose only field is a suitably aligned byte buffer gives the same layout, and
-views are explicit pointer casts. From `playground/union_demo.disl`:
+Tessera has no `union` keyword. A struct whose only field is a suitably aligned byte buffer gives the same layout, and
+views are explicit pointer casts. From `playground/union_demo.tess`:
 
 > The overlay is the right tool for **C ABI unions**. For everyday success/error values, use the stdlib
-> [`Result<T, E>`](Standard-Library#result-typesresultdisl): its separate fields can be read from a value without a
+> [`Result<T, E>`](Standard-Library#result-typesresulttess): its separate fields can be read from a value without a
 > stack slot. `IntResult` below exists to show the mechanism.
 
-```disl
+```tessera
 struct UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
@@ -292,7 +292,7 @@ routine IntResult.print(#self: Ptr<Self>) -> Void
 
 ## Allocator Pattern
 
-```disl
+```tessera
 routine create_data(#alloc: Ptr<Allocator>, %n: I64) -> Ptr<I32>
     block entry():
         #p: Ptr<I32> = alloc<I32>(#alloc, %n)
@@ -323,7 +323,7 @@ routine main() -> I32
 
 ## C FFI Pattern
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
@@ -356,7 +356,7 @@ routine main() -> I32
 
 ### Check-first (while)
 
-```disl
+```tessera
 jump loop()
 
 block loop():
@@ -370,7 +370,7 @@ block body():
 
 ### Counted (for i)
 
-```disl
+```tessera
 ; for (i = 0; i < n; i++) { body(i) }
 jump loop(0)
 
@@ -385,7 +385,7 @@ block body(%i: I64):
 
 ### Body-first (do-while)
 
-```disl
+```tessera
 jump body()
 
 block body():
@@ -396,7 +396,7 @@ block body():
 
 ### Early Exit (break)
 
-```disl
+```tessera
 block loop(%i: I64):
     %found: Bool = ...
     branch %found ? return(%i) : next(%i)

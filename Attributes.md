@@ -6,7 +6,7 @@ Attributes start with the `@` sigil and attach metadata to routines, structs, fi
 
 ## Syntax
 
-```disl
+```tessera
 @name                    ; standalone
 @name(arg)               ; with argument
 @[a, b, c]               ; multiple, grouped
@@ -23,17 +23,17 @@ An attribute goes on the line before the declaration it annotates, or directly b
 
 The calling convention. The string is passed directly to LLVM.
 
-```disl
+```tessera
 @callconv("c")      ; C ABI
 @callconv("fast")   ; LLVM fastcc
 @callconv("cold")   ; rarely called
 ```
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("malloc")]
 routine c_malloc(%size: CSize) -> Ptr
 
-; a Disl routine stored in a C-ABI Callable
+; a Tessera routine stored in a C-ABI Callable
 @callconv("c")
 routine heap_free_fn(#state: Ptr, #ptr: Ptr) -> Void
 ```
@@ -42,7 +42,7 @@ routine heap_free_fn(#state: Ptr, #ptr: Ptr) -> Void
 
 A C variadic routine (printf style).
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 ```
@@ -51,7 +51,7 @@ routine c_printf(#fmt: Ptr<I8>) -> I32
 
 The argument extension mode for narrow integers at a C boundary.
 
-```disl
+```tessera
 routine foo(@zeroext %x: I8) -> Void
 routine bar(@signext %y: I16) -> Void
 ```
@@ -60,7 +60,7 @@ routine bar(@signext %y: I16) -> Void
 
 Alignment, on a struct or on a single field. The argument is any compile-time `I64` expression.
 
-```disl
+```tessera
 @aligned(16)
 struct SimdVec
     data: Array<F32, 4>
@@ -82,7 +82,7 @@ require A: typename, B: typename
 Maps a stdlib `struct` directly to an LLVM type instead of a struct layout. This is how the stdlib defines its core
 types (integers, floats, `Bool`, `Ptr`, `Array`). `{T}` / `{N}` are replaced with the generic arguments.
 
-```disl
+```tessera
 @llvm("i64")
 struct I64
 
@@ -106,7 +106,7 @@ require T: typename, N: I64, Equal<T>
 Marks a routine that never returns. A call to it can end a block and can be an inline target in `branch`, `select`,
 and `switch`.
 
-```disl
+```tessera
 @[external("llvm"), template("call void @llvm.trap()"), noreturn]
 routine trap() -> Void
 
@@ -114,7 +114,7 @@ routine trap() -> Void
 routine fatal(%code: I32) -> Void
 ```
 
-```disl
+```tessera
 branch %valid ? process() : trap()
 select:
     %is_fatal -> trap()
@@ -125,7 +125,7 @@ select:
 
 The routine doesn't unwind (LLVM `nounwind`).
 
-```disl
+```tessera
 @nounwind
 routine safe_add(%a: I32, %b: I32) -> I32
 ```
@@ -134,7 +134,7 @@ routine safe_add(%a: I32, %b: I32) -> I32
 
 No side effects; the same arguments always produce the same result. This is an optimizer hint.
 
-```disl
+```tessera
 @pure
 routine hash_value(%x: I32) -> I64
 ```
@@ -143,7 +143,7 @@ routine hash_value(%x: I32) -> I64
 
 The routine reads memory but doesn't write it.
 
-```disl
+```tessera
 @readonly
 routine string_length(#str: Ptr<I8>) -> I64
 ```
@@ -152,7 +152,7 @@ routine string_length(#str: Ptr<I8>) -> I64
 
 An inlining hint.
 
-```disl
+```tessera
 @inline
 routine min3(%a: I32, %b: I32, %c: I32) -> I32
     block entry():
@@ -168,18 +168,18 @@ routine min3(%a: I32, %b: I32, %c: I32) -> I32
 
 ### `@external`
 
-Declares a routine whose implementation lives outside Disl. The routine has no body.
+Declares a routine whose implementation lives outside Tessera. The routine has no body.
 
-```disl
+```tessera
 @external("c")     ; C library function
 @external("llvm")  ; LLVM instruction/intrinsic via @template
 ```
 
 ### `@symbol`
 
-The exact linker symbol name. Several Disl declarations may bind the same symbol with different fixed signatures.
+The exact linker symbol name. Several Tessera declarations may bind the same symbol with different fixed signatures.
 
-```disl
+```tessera
 @[external("c"), symbol("malloc")]
 routine c_malloc(%size: CSize) -> Ptr
 ```
@@ -189,7 +189,7 @@ routine c_malloc(%size: CSize) -> Ptr
 An LLVM IR code template, substituted with generic arguments. See
 [Routines and Generics → LLVM Intrinsics](Routines-and-Generics#llvm-intrinsics-template).
 
-```disl
+```tessera
 @[external("llvm"), template("{result} = sext {From} {%val} to {To}")]
 routine sext<From, To>(%val: From) -> To
 require From: typename, To: typename
@@ -199,7 +199,7 @@ require From: typename, To: typename
 
 Adds a plain symbol alias so C can call the routine.
 
-```disl
+```tessera
 @[export("my_api_function")]
 routine my_api_function(%x: I32) -> I32
     block entry():
@@ -226,7 +226,7 @@ Includes a declaration only when the build target matches. The target is a tripl
 `size` isn't part of the triple; the compiler derives it from `arch` and `abi`. Only little-endian targets are
 supported, so there is no `endian` key.
 
-```disl
+```tessera
 @target(size: 64)
 @target(os: "windows")
 @target(os: "linux", abi: "musl")          ; several keys = all must match
@@ -249,7 +249,7 @@ A value can be negated with `!`, as in `@target(os: !"windows")`.
 Includes a declaration only when the build's **CPU feature set** (from `--cpu` / `--feature`) contains every listed
 feature. Prefix a feature with `!` to require its absence.
 
-```disl
+```tessera
 @feature("avx2")
 @feature("avx2", "bmi2")        ; both required
 @feature(!"avx2")               ; the fallback
@@ -259,7 +259,7 @@ Feature names use LLVM spelling (`avx2`, `popcnt`, `neon`, `sve`, `crc`, `zbb`, 
 target's arch is an error. `@feature` is usually combined with `@target(arch: …)`, since feature names are
 per-architecture:
 
-```disl
+```tessera
 @[target(arch: "x86_64"), feature("avx2")]
 routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
     ; AVX2 path — uses @external("llvm") vector intrinsics
@@ -282,7 +282,7 @@ routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
   exclusive.
 - Consts can be selected too. That's how a build-time **value** is expressed:
 
-  ```disl
+  ```tessera
   @target(arch: "x86_64")
   const CACHE_LINE: I64 = 64
 
@@ -294,9 +294,9 @@ routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
   implementation at runtime based on the CPU (CPUID dispatch) is a separate, not-yet-designed feature. See
   [Roadmap](Roadmap#open-questions).
 
-From `stdlib/memory.disl`:
+From `stdlib/memory.tess`:
 
-```disl
+```tessera
 ; CSize is I64 on 64-bit (no-op bitcast) and I32 on 32-bit (truncation).
 
 @target(size: 64)
@@ -320,7 +320,7 @@ builds need them.
 
 ## Combining Attributes
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("printf"), variadic, nounwind]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 

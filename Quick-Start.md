@@ -1,12 +1,12 @@
 # Quick Start
 
-A concise tour of Disl's core syntax. Each section links to the full reference.
+A concise tour of Tessera's core syntax. Each section links to the full reference.
 
 ---
 
 ## Hello, World
 
-```disl
+```tessera
 routine main() -> I32
     block entry():
         println_slice("Hello, world!")
@@ -14,12 +14,12 @@ routine main() -> I32
 ```
 
 ```
-$ dotnet run --project DISL -- run hello.disl
+$ dotnet run --project Tessera -- run hello.tess
 Hello, world!
 ```
 
 - `main` returns the process exit code.
-- `println_slice` comes from `stdlib/io.disl`. The whole stdlib is available without imports.
+- `println_slice` comes from `stdlib/io.tess`. The whole stdlib is available without imports.
 - The string literal becomes a `String` because that's the parameter type. See [Literals](Literals#string).
 
 ---
@@ -40,7 +40,7 @@ Hello, world!
 
 ## Basic Structure
 
-```disl
+```tessera
 routine add(%a: I32, %b: I32) -> I32
     block entry():
         %result: I32 = %a.add(%b)
@@ -55,7 +55,7 @@ routine add(%a: I32, %b: I32) -> I32
 
 ## Types
 
-```disl
+```tessera
 %a: I32  = 42          ; 32-bit integer (I8 to I128 — no unsigned types)
 %b: F64  = 3.14        ; 64-bit float
 %c: Bool = true
@@ -73,7 +73,7 @@ See [Type System](Type-System).
 
 `:=` always loads. `=` binds when annotated and stores when not.
 
-```disl
+```tessera
 #x: Ptr<I32> = alloca<I32>          ; stack allocation
 #x = 42                             ; store
 %v: I32 := #x                       ; load
@@ -94,7 +94,7 @@ See [Memory Model](Memory-Model).
 
 ### Loop (block parameters)
 
-```disl
+```tessera
 routine count_to(%n: I64) -> Void
     block entry():
         jump loop(0)
@@ -113,7 +113,7 @@ argument.
 
 ### Conditional Branch
 
-```disl
+```tessera
 branch %cond ? then_block() : else_block()
 
 ; inline terminators
@@ -123,7 +123,7 @@ branch %is_done ? return(0) : continue(%i)
 
 ### Select (multiple conditions)
 
-```disl
+```tessera
 select:
     %x.eq(0) -> handle_zero()
     %x.slt(0) -> handle_neg()
@@ -132,7 +132,7 @@ select:
 
 ### Switch (value-based)
 
-```disl
+```tessera
 switch %op:
     0 -> op_add()
     1 -> op_sub()
@@ -141,7 +141,7 @@ switch %op:
 
 ### Value Select (ternary)
 
-```disl
+```tessera
 %is_neg: Bool = %x.slt(0)
 %neg_x:  I32  = 0.sub(%x)
 %abs:    I32  = %is_neg ? %neg_x : %x
@@ -155,7 +155,7 @@ See [Control Flow](Control-Flow).
 
 There are no operators; everything is a method:
 
-```disl
+```tessera
 %sum:  I64  = %a.add(%b)
 %q:    I64  = %a.sdiv(%b)        ; signedness is explicit
 %lt:   Bool = %a.ult(%b)         ; unsigned view of the same bits
@@ -173,7 +173,7 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 
 ## Routine Calls
 
-```disl
+```tessera
 %result: I32 = compute(%a, %b)            ; free routine
 %r: I64 = identity<I64>(%x)               ; generic routine
 %len: I64 = #list.length()                ; method on a pointer receiver (#self)
@@ -185,7 +185,7 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 
 ## Structs
 
-```disl
+```tessera
 struct Point
     x: F32
     y: F32
@@ -200,7 +200,7 @@ struct Point
 
 ## Enums
 
-```disl
+```tessera
 enum TokenKind: I32
     EOF:    0
     NUMBER: 1
@@ -220,7 +220,7 @@ switch %kind:
 
 Collections store their allocator; you pass it once, to `new`.
 
-```disl
+```tessera
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
@@ -238,7 +238,7 @@ See [Collections](Collections).
 
 ## C FFI
 
-```disl
+```tessera
 @[external("c"), callconv("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<I8>) -> I32
 
@@ -251,7 +251,7 @@ c_printf("value: %lld\n", %val)      ; extra arguments get C's default promotion
 
 Generic parameters and constraints are declared with `require`. Conformance is declared with `conform`.
 
-```disl
+```tessera
 struct Pair<A, B>
 require A: typename, B: typename
     first: A
@@ -282,4 +282,4 @@ See [Routines and Generics](Routines-and-Generics) and [Algorithms and Concepts]
 - [Memory Model](Memory-Model) — alloca, load, store in depth
 - [Control Flow](Control-Flow) — all terminators and the visibility rule
 - [Operations](Operations) — the full method list
-- [Style Guide](Style-Guide) — how idiomatic Disl reads
+- [Style Guide](Style-Guide) — how idiomatic Tessera reads

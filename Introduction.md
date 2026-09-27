@@ -1,12 +1,31 @@
 # Introduction
 
-## What is Disl?
+## What is Tessera?
 
-**Disl** *(Dalmurii's IR Style Language)* is an IR-style systems programming language — a systems language that
-adopts IR discipline as its foundation: SSA values, explicit block-based control flow, explicit memory, and full
-cost visibility.
+**Tessera is a structured SSA language built from explicit operations.** It's a systems language that adopts IR
+discipline as its foundation: SSA values, explicit block-based control flow, explicit memory, and full cost
+visibility.
 
-LLVM IR is machine-targeted and hostile to write by hand; Rust has rich abstractions. Disl sits between them —
+A tessera is one tile of a mosaic, and a Tessera program is assembled the same way. Each level is made of whole
+pieces of the level below:
+
+```
+operation → block → routine → module → solution
+```
+
+- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`:=`), a store (`=`), an `alloca`, or
+  a call. There are no operators, so each operation names what it does, signedness included.
+- A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
+  ends in exactly one terminator (`jump`, `branch`, `select`, `switch`, `return`).
+- A **routine** is a set of blocks with one entry. Control moves between its blocks only through terminators.
+- A **module** is a namespace for routines, types, and constants (`Std::Format`). It's declared in the source and
+  doesn't follow the file layout.
+- A **solution** is the code compiled together to make one application.
+
+Modules and solutions are still a draft ([Modules](Modules)); today every file on the command line, plus the stdlib,
+forms one solution with a single namespace.
+
+LLVM IR is machine-targeted and hostile to write by hand; Rust has rich abstractions. Tessera sits between them —
 **systems-level control with the structural clarity of an IR**.
 
 ---
@@ -14,7 +33,7 @@ LLVM IR is machine-targeted and hostile to write by hand; Rust has rich abstract
 ## Positioning
 
 ```
-LLVM IR ---- Disl ---- C ---- Rust
+LLVM IR ---- Tessera ---- C ---- Rust
 (too low)   (here)  (less   (rich
                     explicit) abstraction)
 ```
@@ -27,7 +46,7 @@ LLVM IR ---- Disl ---- C ---- Rust
 
 ## IR Discipline
 
-The core of Disl is **IR discipline** — the set of properties that make IRs structurally clear, applied as a language design foundation.
+The core of Tessera is **IR discipline** — the set of properties that make IRs structurally clear, applied as a language design foundation.
 
 **IR discipline = SSA + explicit control flow + explicit memory + cost visibility**
 
@@ -52,7 +71,7 @@ The core of Disl is **IR discipline** — the set of properties that make IRs st
 | **Array literal sugar** | Initialization convenience |
 | **Concepts**            | Compile-time contracts     |
 
-### Features that break IR discipline (rejected by Disl)
+### Features that break IR discipline (rejected by Tessera)
 
 | Feature                | Reason for rejection         |
 |------------------------|------------------------------|
@@ -98,22 +117,22 @@ The core of Disl is **IR discipline** — the set of properties that make IRs st
 
 ## Core Properties
 
-Six properties define what Disl is at a design level:
+Six properties define what Tessera is at a design level:
 
 **1. Machine visibility + compile-time abstraction are separate layers**
 All runtime operations are visible in the source — no hidden dispatch, no hidden allocation, no hidden control flow. Compile-time abstractions (generics, concepts, monomorphization) are used freely, but they are erased before runtime. The two layers are strictly separated: if it exists at runtime, you see it; if it doesn't, it costs nothing.
 
 **2. Visual sigil system**
-`%`/`#`/`:=`/`=` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; `:=` is a load; `=` is a store or binding. Reading any line of Disl tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
+`%`/`#`/`:=`/`=` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; `:=` is a load; `=` is a store or binding. Reading any line of Tessera tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
 
 **3. Block parameters + explicit terminators**
 Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes — values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `select`, `switch`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.
 
 **4. Modern hardware assumptions**
-8-bit `char`, two's complement integers, IEEE 754 floats, power-of-two integer widths. Disl does not carry C90's undefined-behavior baggage around signedness, overflow, or representation. The hardware model is fixed and modern.
+8-bit `char`, two's complement integers, IEEE 754 floats, power-of-two integer widths. Tessera does not carry C90's undefined-behavior baggage around signedness, overflow, or representation. The hardware model is fixed and modern.
 
 **5. Strict at boundaries, free inside**
-FFI alias arithmetic is prohibited — the C ABI is supported but not allowed to leak into the language model. Inside a Disl program, the rules are clean and consistent. At the boundary with C, explicit FFI attributes mark the crossing point.
+FFI alias arithmetic is prohibited — the C ABI is supported but not allowed to leak into the language model. Inside a Tessera program, the rules are clean and consistent. At the boundary with C, explicit FFI attributes mark the crossing point.
 
 **6. 2026 modernity**
 Generics, concepts, methods, attributes — all included, because omitting them in 2026 would be a step backward. The constraint is that they must disappear at compile time: no vtables, no runtime type information, no hidden overhead. Modern ergonomics, IR-discipline cost model.

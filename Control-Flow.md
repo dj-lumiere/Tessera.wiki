@@ -1,6 +1,6 @@
 # Control Flow
 
-Control flow in Disl is completely explicit: no hidden jumps, no implicit loops.
+Control flow in Tessera is completely explicit: no hidden jumps, no implicit loops.
 
 ---
 
@@ -8,7 +8,7 @@ Control flow in Disl is completely explicit: no hidden jumps, no implicit loops.
 
 All code lives inside a block.
 
-```disl
+```tessera
 block name(%param: Type, ...):
     ; statements
     ; must end with a terminator
@@ -19,7 +19,7 @@ block name(%param: Type, ...):
 - Each block ends with exactly one terminator.
 - The first block of a routine is `entry`, and it has no parameters.
 
-```disl
+```tessera
 routine example(%n: I32) -> I32
     block entry():
         %doubled: I32 = %n.mul(2)
@@ -39,7 +39,7 @@ Inside a block, you can refer to:
 Nothing else is in scope. A value defined in one block reaches another block only as a block argument. This keeps
 every cross-block dependency visible in the `jump` / `branch` that carries it:
 
-```disl
+```tessera
 routine scale_all(#data: Ptr<I64>, %len: I64, %factor: I64) -> Void
     block entry():
         %limit: I64 = %len.sub(1)
@@ -81,7 +81,7 @@ A call to a `@noreturn` routine (such as `trap()`) can also end a block.
 
 An unconditional branch to a block.
 
-```disl
+```tessera
 jump loop(0, 100)          ; with arguments
 jump exit()                ; no arguments
 ```
@@ -92,11 +92,11 @@ jump exit()                ; no arguments
 
 A two-way branch: jumps to one of two targets based on a `Bool`.
 
-```disl
+```tessera
 branch %cond ? then_target(args) : else_target(args)
 ```
 
-```disl
+```tessera
 branch %is_done ? exit() : continue(%i)
 ```
 
@@ -105,7 +105,7 @@ branch %is_done ? exit() : continue(%i)
 Each target can be an inline terminator instead of a block call, which saves a block for common patterns such as
 bounds checks, null checks, and early returns.
 
-```disl
+```tessera
 ; @noreturn routine call
 branch %is_valid ? process() : trap()
 
@@ -125,14 +125,14 @@ branch %enough ? return() : grow(%capacity)
 A multi-way branch on boolean expressions. Conditions are evaluated in order, and control goes to the first true
 one.
 
-```disl
+```tessera
 select:
     condition -> target()
     condition -> target()
     _ -> default()
 ```
 
-```disl
+```tessera
 select:
     is_digit(%c) -> read_num()
     %c.eq(b'+') -> handle_plus()
@@ -142,7 +142,7 @@ select:
 
 Inline terminators can be used in each arm:
 
-```disl
+```tessera
 select:
     %ok -> continue()
     %is_overflow -> trap()
@@ -157,14 +157,14 @@ select:
 
 A jump table on value equality. It works naturally with enums.
 
-```disl
+```tessera
 switch %value:
     literal -> target()
     literal -> target()
     _ -> default()
 ```
 
-```disl
+```tessera
 switch %op:
     1 -> add_op()
     2 -> sub_op()
@@ -180,7 +180,7 @@ switch %tag:
 
 Inline terminators can be used:
 
-```disl
+```tessera
 switch %kind:
     TokenKind.EOF -> return(0)
     TokenKind.NUMBER -> read_number()
@@ -193,7 +193,7 @@ switch %kind:
 
 Exits the routine.
 
-```disl
+```tessera
 return(%result)    ; return a value
 return(0)          ; literals are fine
 return()           ; Void
@@ -205,7 +205,7 @@ return()           ; Void
 
 Marks a point as unreachable. It informs the optimizer and generates no code.
 
-```disl
+```tessera
 ; standalone (block terminator)
 block dead_code():
     unreachable
@@ -223,7 +223,7 @@ switch %tag:
 
 An intentional crash. `trap` is a `@noreturn` routine in the prelude (lowered to `llvm.trap`), not a keyword.
 
-```disl
+```tessera
 %bounds_ok: Bool = %i.ult(%len)
 branch %bounds_ok ? access(%i) : trap()
 
@@ -237,15 +237,15 @@ select:
 
 ## panic
 
-`panic(%code: TrapCode)` and `panic_msg(%code: TrapCode, %message: String)` (`stdlib/panic.disl`) are `@noreturn`
+`panic(%code: TrapCode)` and `panic_msg(%code: TrapCode, %message: String)` (`stdlib/panic.tess`) are `@noreturn`
 routines. They write one line to stderr and exit with status 101:
 
 ```
-disl: runtime error: index out of bounds
-disl: runtime error: index out of bounds: row 7 of 5        ; panic_msg
+tessera: runtime error: index out of bounds
+tessera: runtime error: index out of bounds: row 7 of 5        ; panic_msg
 ```
 
-```disl
+```tessera
 branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
 ```
 
@@ -264,11 +264,11 @@ domain (such as `clamp` with `min > max`).
 
 Selects a value rather than branching between blocks, so it generates branchless code.
 
-```disl
+```tessera
 %result: T = %cond ? %a : %b
 ```
 
-```disl
+```tessera
 %is_neg: Bool = %x.slt(0)
 %neg_x:  I32  = 0.sub(%x)
 %abs:    I32  = %is_neg ? %neg_x : %x
@@ -288,11 +288,11 @@ Selects a value rather than branching between blocks, so it generates branchless
 
 ## Loop Patterns
 
-Disl has no `for` or `while` keywords. Loops are built from block parameters.
+Tessera has no `for` or `while` keywords. Loops are built from block parameters.
 
 ### Basic Loop
 
-```disl
+```tessera
 ; sum 0 to n
 routine sum(%n: I64) -> I64
     block entry():
@@ -309,7 +309,7 @@ routine sum(%n: I64) -> I64
 
 ### Array Traversal
 
-```disl
+```tessera
 routine process_all(#arr: Ptr<I32>, %len: I64) -> Void
     block entry():
         jump loop(0)
@@ -329,7 +329,7 @@ routine process_all(#arr: Ptr<I32>, %len: I64) -> Void
 Combine an `alloca` slot with a block-parameter loop. The slot's pointer is threaded through like any other
 cross-block value:
 
-```disl
+```tessera
 routine sum_slot(%n: I64) -> I64
     block entry():
         #total: Ptr<I64> = alloca<I64>([0])
@@ -356,7 +356,7 @@ the state has to be addressed, for example when a callee writes through it.
 
 ## Nested Loops
 
-```disl
+```tessera
 routine visit_grid(%rows: I64, %cols: I64) -> Void
     block entry():
         jump outer_loop(0)
