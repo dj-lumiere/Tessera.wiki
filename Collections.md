@@ -258,8 +258,8 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 #map.destruct()
 ```
 
-**Iterator:** `SortedDictIter<K, V>.construct(#map)` → `KVPair<K, V>` in ascending key order. Each `next()` costs
-O(log n), which keeps the iterator allocation-free.
+**Iterator:** `SortedDictIter<K, V>.construct(#map)` → `KVPair<K, V>` in ascending key order. It keeps the path from
+the root on an inline stack of 64 levels, so a full walk is O(n) and the iterator allocates nothing.
 
 ---
 
@@ -280,7 +280,7 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 #set.destruct()
 ```
 
-**Iterator:** `SortedSetIter<T>.construct(#set)` → ascending order.
+**Iterator:** `SortedSetIter<T>.construct(#set)` → ascending order, O(n) for a full walk, like `SortedDictIter`.
 
 ---
 
@@ -303,7 +303,7 @@ O(log n).
 #list.destruct()
 ```
 
-**Iterator:** `SortedListIter<T>.construct(#list)` → index order.
+**Iterator:** `SortedListIter<T>.construct(#list)` → index order, O(n) for a full walk, like `SortedDictIter`.
 
 ---
 
