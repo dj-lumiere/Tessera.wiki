@@ -128,6 +128,28 @@ this way.
 
 ---
 
+## Why no tuples or multiple return values?
+
+A routine that produces several values returns a record:
+
+```tessera
+record Div2By1
+    quotient:  U64
+    remainder: U64
+
+%r: Div2By1 = div_2by1(%u1, %u0, %d, %v)
+%q: U64 = %r.quotient
+```
+
+Multiple return values (`-> (U64, U64)`, `return(%q, %r)`) would be a tuple too, only one that can't be stored, so
+the question is whether Tessera needs tuples at all. It doesn't: a record costs nothing a tuple wouldn't (a
+one-field record lowers to its field, a larger one to one LLVM struct), its field names say what each part is where a
+tuple would say `.0`, and a tuple type would need its own rules for generics, `Equal` / `Hash`, mangling, and module
+interfaces, all to save one declaration. Tuple syntax exists only in `Callable` parameter lists. Decided in
+[Roadmap](Roadmap#open-questions) #36.
+
+---
+
 ## Why quoted identifiers instead of C++ mangling?
 
 C++ mangling is a historical artifact of 1980s linker constraints. Modern linkers (ELF, Mach-O, COFF) accept
