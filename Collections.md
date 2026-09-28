@@ -139,6 +139,13 @@ record List<T>
 
 **Iterator:** `ListIter<T>.construct(#list)` → `Iterator<T, ListIter<T>>`.
 
+**Text:** a `List<Byte>` is a `Writer`, so it builds text of unknown length:
+
+```tessera
+write(#buf, "Hello, {%name}!")        // appends, growing through the list's allocator
+%text: String = #buf.to_string()      // a view: valid until the list grows or is destructed
+```
+
 ---
 
 ## CircularList\<T>
