@@ -61,11 +61,11 @@ the IR text, so it's a compile-time choice value parameter:
 
 ```tessera
 choice Ordering: U32
-    Relaxed: 0      // LLVM monotonic
-    Acquire: 1
-    Release: 2
-    AcqRel:  3
-    SeqCst:  4
+    Relaxed : 0      // LLVM monotonic
+    Acquire : 1
+    Release : 2
+    AcqRel  : 3
+    SeqCst  : 4
 
 @[external("llvm"), template("{result} = atomicrmw add ptr {#p}, {T} {%v} {O}")]
 routine atomic_add<T, O>(#p: Ptr<T>, %v: T) -> T
@@ -94,16 +94,20 @@ plain `load()`:
 ```tessera
 record Atomic<T>
 require T: typename
-    value: T
+    value : T
 
 routine Atomic<T>.load<O>(#self: Ptr<Self>) -> T
+
 routine Atomic<T>.store<O>(#self: Ptr<Self>, %v: T) -> Void
+
 routine Atomic<T>.fetch_add<O>(#self: Ptr<Self>, %v: T) -> T
-routine Atomic<T>.compare_exchange<S, F>(#self: Ptr<Self>, %expected: T, %desired: T) -> Result<T, T>
+
+routine Atomic<T>.compare_exchange<S, F>(#self: Ptr<Self>, %expected: T,
+        %desired: T) -> Result<T, T>
 ```
 
 ```tessera
-%old: S64 = #hits.fetch_add<Ordering.Relaxed>(1)
+%old : S64 = #hits.fetch_add<Ordering.Relaxed>(1)
 ```
 
 `compare_exchange` returns `Ok(previous)` on success and `Err(actual)` on failure, using the stdlib
@@ -129,14 +133,14 @@ routine Thread.join(#self: Ptr<Self>) -> Result<Addr, ThreadError>
 
 ```tessera
 record WorkerArgs
-    queue: Ptr<WorkQueue>
-    alloc: Ptr<Allocator>        // this worker's own allocator
-    hits:  Ptr<Atomic<S64>>
+    queue : Ptr<WorkQueue>
+    alloc : Ptr<Allocator>        // this worker's own allocator
+    hits  : Ptr<Atomic<S64>>
 
 @callconv("c")
 routine worker_main(#raw: Addr) -> Addr
     block entry():
-        #args: Ptr<WorkerArgs> = #raw.cast<WorkerArgs>()
+        #args : Ptr<WorkerArgs> = #raw.cast<WorkerArgs>()
         // ...
         return(null)
 ```
@@ -151,8 +155,11 @@ own the argument records and `join` before releasing them.
 ```tessera
 /// proposed API
 routine Mutex.construct() -> Self
+
 routine Mutex.lock(#self: Ptr<Self>) -> Void
+
 routine Mutex.unlock(#self: Ptr<Self>) -> Void
+
 routine Mutex.try_lock(#self: Ptr<Self>) -> Bool
 ```
 
@@ -162,9 +169,9 @@ route every path through one unlock block:
 ```tessera
 routine Queue.push_locked(#self: Ptr<Self>, %job: Job) -> Result<Unit, QueueError>
     block entry():
-        #m: Ptr<Mutex> = #self.lock
+        #m : Ptr<Mutex> = #self.lock
         #m.lock()
-        %full: Bool = #self.is_full()
+        %full : Bool = #self.is_full()
         branch %full ? unlock_with(Result<Unit, QueueError>.err(QueueError.Full)) : push()
 
     block push():
@@ -172,7 +179,7 @@ routine Queue.push_locked(#self: Ptr<Self>, %job: Job) -> Result<Unit, QueueErro
         jump unlock_with(Result<Unit, QueueError>.ok(Unit.value()))
 
     block unlock_with(%r: Result<Unit, QueueError>):
-        #m2: Ptr<Mutex> = #self.lock
+        #m2 : Ptr<Mutex> = #self.lock
         #m2.unlock()
         return(%r)
 ```
@@ -195,25 +202,25 @@ onto what Tessera already has: states are blocks, and the frame is a record.
 
 ```tessera
 choice ConnState: U32
-    ReadHeader: 0
-    ReadBody:   1
-    WriteReply: 2
+    ReadHeader : 0
+    ReadBody   : 1
+    WriteReply : 2
 
 record Conn
-    state:    ConnState
-    fd:       CInt
-    body_len: S64            // a value that survives a suspension → explicit frame field
-    buf:      List<Byte>
+    state    : ConnState
+    fd       : CInt
+    body_len : S64            // a value that survives a suspension → explicit frame field
+    buf      : List<Byte>
 
 /// called by the event loop each time the fd is ready
 routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
     block entry():
-        %s: ConnState = #self.state.load()
+        %s : ConnState = #self.state.load()
         when %s:
             ConnState.ReadHeader -> read_header()
-            ConnState.ReadBody -> read_body()
+            ConnState.ReadBody   -> read_body()
             ConnState.WriteReply -> write_reply()
-            _ -> unreachable
+            _                    -> unreachable
     // each handler reads/writes without blocking, updates #self.state,
     // and returns StepOutcome.WouldBlock to suspend or StepOutcome.Done to close
 ```

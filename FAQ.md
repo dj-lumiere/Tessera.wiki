@@ -55,7 +55,7 @@ the loop state is always visible.
 jump loop(0)
 
 block loop(%i: U64):
-    %done: Bool = %i.ge(%n)
+    %done : Bool = %i.ge(%n)
     branch %done ? exit() : body(%i)
 ```
 
@@ -71,10 +71,10 @@ was tried and dropped: readability comes from decomposing code into well-named b
 shows when deallocation happens.
 
 ```tessera
-%heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = claim
+%heap  : Allocator      = make_heap_allocator()
+#alloc : Ptr<Allocator> = claim
 #alloc.store(%heap)
-#data: Ptr<S32> = alloc<S32>(#alloc, 100)
+#data : Ptr<S32> = alloc<S32>(#alloc, 100)
 
 // ... use
 
@@ -119,8 +119,8 @@ The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a
 
 ```tessera
 record Handler
-    handle_fn: Callable<@callconv("c"), (Addr, S32), Void>
-    state: Addr
+    handle_fn : Callable<@callconv("c"), (Addr, S32), Void>
+    state     : Addr
 ```
 
 This makes it visible in the code that "this call goes through a function pointer". The stdlib `Allocator` works
@@ -134,11 +134,11 @@ A routine that produces several values returns a record:
 
 ```tessera
 record Div2By1
-    quotient:  U64
-    remainder: U64
+    quotient  : U64
+    remainder : U64
 
-%r: Div2By1 = div_2by1(%u1, %u0, %d, %v)
-%q: U64 = %r.quotient
+%r : Div2By1 = div_2by1(%u1, %u0, %d, %v)
+%q : U64     = %r.quotient
 ```
 
 Multiple return values (`-> (U64, U64)`, `return(%q, %r)`) would be a tuple too, only one that can't be stored, so
@@ -190,20 +190,20 @@ Exceptions hide control flow. In Tessera, the split is:
 
 ```tessera
 choice ParseError: U32
-    NotADigit: 1
+    NotADigit : 1
 
 routine parse_digit(%c: Byte) -> Result<U64, ParseError>
     block entry():
-        %is_digit: Bool = %c.ge(b'0').bitand(%c.le(b'9'))
+        %is_digit : Bool = %c.ge(b'0').bitand(%c.le(b'9'))
         branch %is_digit ? ok() : fail()
 
     block fail():
-        %r: Result<U64, ParseError> = .err(ParseError.NotADigit)
+        %r : Result<U64, ParseError> = .err(ParseError.NotADigit)
         return(%r)
 
     block ok():
-        %v: U64 = %c.to_u8().sub(b'0'.to_u8()).to_u64()
-        %r: Result<U64, ParseError> = .ok(%v)
+        %v : U64                     = %c.to_u8().sub(b'0'.to_u8()).to_u64()
+        %r : Result<U64, ParseError> = .ok(%v)
         return(%r)
 ```
 

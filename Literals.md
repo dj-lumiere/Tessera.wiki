@@ -109,8 +109,8 @@ An array literal becomes a value through `Array<T, N>.from`, which is built into
 preset array directly:
 
 ```tessera
-%nums: Array<S32, 5> = .from([1, 2, %x, 4, 5])
-#arr:  Ptr<Array<S32, 5>> = claim
+%nums : Array<S32, 5>      = .from([1, 2, %x, 4, 5])
+#arr  : Ptr<Array<S32, 5>> = claim
 #arr.store(%nums)
 preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
@@ -140,10 +140,10 @@ Choice variants with explicit values use `:`, matching record literal syntax.
 
 ```tessera
 choice TokenKind: U8
-    EOF:    0
-    NUMBER: 1
-    PLUS:   2
-    MINUS:  3
+    EOF    : 0
+    NUMBER : 1
+    PLUS   : 2
+    MINUS  : 3
 
 choice Color: U8
     Red
@@ -158,7 +158,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 ## Null
 
 ```tessera
-#p: Ptr<S32> = null     // typed null — Ptr<T> taken from context
+#p : Ptr<S32> = null     // typed null — Ptr<T> taken from context
 ```
 
 ---
@@ -170,28 +170,28 @@ inferred from the other operand. At least one operand must be a typed SSA value.
 
 ```tessera
 // ok — %cmp: S32 resolves 0 to S32
-%equal: Bool = %cmp.eq(0)
+%equal : Bool = %cmp.eq(0)
 
 // ok — %len: U64 resolves 1 to U64
-%next: U64 = %len.add(1)
+%next : U64 = %len.add(1)
 
 // ok — literal as receiver, type inferred from the argument
-%width: U64 = 1.shl(%height)
-%rest:  S32 = 100.sub(%x)
+%width : U64 = 1.shl(%height)
+%rest  : S32 = 100.sub(%x)
 
 // rejected — both operands are untyped literals
-%bad: Bool = 0.eq(1)
+%bad : Bool = 0.eq(1)
 ```
 
 This avoids naming single-use literal intermediates:
 
 ```tessera
 // before
-%zero: U64 = 0
-%empty: Bool = %len.eq(%zero)
+%zero  : U64  = 0
+%empty : Bool = %len.eq(%zero)
 
 // after
-%empty: Bool = %len.eq(0)
+%empty : Bool = %len.eq(0)
 ```
 
 ---

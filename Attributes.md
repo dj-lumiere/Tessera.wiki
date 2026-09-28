@@ -54,6 +54,7 @@ The argument extension mode for narrow integers at a C boundary.
 
 ```tessera
 routine foo(@zeroext %x: S8) -> Void
+
 routine bar(@signext %y: S16) -> Void
 ```
 
@@ -64,18 +65,18 @@ Alignment, on a record or on a single field. The argument is any compile-time `S
 ```tessera
 @aligned(16)
 record SimdVec
-    data: Array<F32, 4>
+    data : Array<F32, 4>
 
 preset MY_ALIGN: U64 = 32
 @aligned(MY_ALIGN)
 record AlignedBuffer
-    data: Array<Byte, 64>
+    data : Array<Byte, 64>
 
 /// field-level — used for manual unions
 record UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
-    storage: Array<Byte, max(sizeof<A>(), sizeof<B>())>
+    storage : Array<Byte, max(sizeof<A>(), sizeof<B>())>
 ```
 
 A record with one field lowers to that field's type (see [Type-System](Type-System#representation)), so `@aligned` on
@@ -90,11 +91,11 @@ zero or several fields.
 ```tessera
 @aggregate
 record CDuration        // struct { double seconds; } in C
-    seconds: F64
+    seconds : F64
 
 @[aggregate, aligned(32)]
 record Aligned32
-    x: S8
+    x : S8
 ```
 
 ### `@llvm`
@@ -137,7 +138,7 @@ routine fatal(%code: S32) -> Void
 branch %valid ? process() : trap()
 when:
     %is_fatal -> trap()
-    _ -> recover()
+    _         -> recover()
 ```
 
 ### `@nounwind`
@@ -175,7 +176,7 @@ An inlining hint.
 @inline
 routine min3(%a: S32, %b: S32, %c: S32) -> S32
     block entry():
-        %r: S32 = %a.min(%b).min(%c)
+        %r : S32 = %a.min(%b).min(%c)
         return(%r)
 ```
 
@@ -222,7 +223,7 @@ Adds a plain symbol alias so C can call the routine.
 @[export("my_api_function")]
 routine my_api_function(%x: S32) -> S32
     block entry():
-        %r: S32 = %x.mul(2)
+        %r : S32 = %x.mul(2)
         return(%r)
 ```
 
@@ -321,13 +322,13 @@ From `stdlib/memory.tess`:
 @target(size: 64)
 routine u64_to_csize(%n: U64) -> CSize
     block entry():
-        %r: CSize = bitcast<U64, CSize>(%n)
+        %r : CSize = bitcast<U64, CSize>(%n)
         return(%r)
 
 @target(size: 32)
 routine u64_to_csize(%n: U64) -> CSize
     block entry():
-        %r: CSize = trunc<U64, CSize>(%n)
+        %r : CSize = trunc<U64, CSize>(%n)
         return(%r)
 ```
 

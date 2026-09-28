@@ -17,7 +17,7 @@ require T1: typename, T2: typename
 ```tessera
 routine add(%a: S32, %b: S32) -> S32
     block entry():
-        %result: S32 = %a.add(%b)
+        %result : S32 = %a.add(%b)
         return(%result)
 
 routine identity<T>(%x: T) -> T
@@ -52,7 +52,7 @@ routine String.eq(%self: Self, %other: Self) -> Bool
         // ...
 
 #list.push(42)                 // #self dispatch
-%same: Bool = %s.eq(%t)        // %self dispatch
+%same : Bool = %s.eq(%t)        // %self dispatch
 ```
 
 **Typewise routines** have no receiver. They are factories or constants that belong to the type but don't operate
@@ -64,16 +64,16 @@ require T: typename
     block entry():
         // ...
 
-%list: List<S32> = List<S32>.construct(#alloc)
-%none: Option<S64> = Option<S64>.none()
+%list : List<S32>   = List<S32>.construct(#alloc)
+%none : Option<S64> = Option<S64>.none()
 ```
 
 Where the type is already known from where the value goes, a leading `.` leaves it out: the owner is the binding's
 type, the parameter's, the block parameter's, or the routine's return type.
 
 ```tessera
-%list: List<S32>   = .construct(#alloc)
-%none: Option<S64> = .none()
+%list : List<S32>   = .construct(#alloc)
+%none : Option<S64> = .none()
 branch %hit ? return(.some(%index)) : return(.none())
 ```
 
@@ -83,14 +83,14 @@ statement, or at the head of a chain (`.from_bits(%b).shr(1)`), there's no owner
 In generic code, the type parameter itself is the namespace:
 
 ```tessera
-%id: T = .identity()          // resolved to the concrete type at monomorphization
+%id : T = .identity()          // resolved to the concrete type at monomorphization
 ```
 
 A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
 The stdlib uses this when the receiver type is a generic parameter:
 
 ```tessera
-%hk: U64 = K.hash(%k)          // same as %k.hash()
+%hk : U64 = K.hash(%k)          // same as %k.hash()
 ```
 
 **Rules:**
@@ -124,13 +124,13 @@ the body.
 ### Free Routine
 
 ```tessera
-%result: S32 = add(%a, %b)
+%result : S32 = add(%a, %b)
 
 // explicit generic
-%r: S64 = identity<S64>(%x)
+%r : S64 = identity<S64>(%x)
 
 // inferred generic
-%r: S64 = identity(%x)
+%r : S64 = identity(%x)
 ```
 
 ### Method Call Resolution
@@ -148,18 +148,18 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 `#self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```tessera
-%list_val: List<S32> = .construct(#alloc)
-#list: Ptr<List<S32>> = claim
+%list_val : List<S32>      = .construct(#alloc)
+#list     : Ptr<List<S32>> = claim
 #list.store(%list_val)
-%len: U64 = #list.length()
+%len : U64 = #list.length()
 ```
 
 Method calls read left to right (subject, verb, arguments), which follows natural reading order more closely than
 the free-routine form:
 
 ```tessera
-%lt: Bool = %self.lt(%other)        // reads: self is-less-than other
-%lt: Bool = slt<S32>(%self, %other)  // reads: less-than of self and other
+%lt : Bool = %self.lt(%other)        // reads: self is-less-than other
+%lt : Bool = slt<S32>(%self, %other)  // reads: less-than of self and other
 ```
 
 ### Chaining and Nesting
@@ -167,8 +167,8 @@ the free-routine form:
 Calls may be chained, and calls may be nested as arguments:
 
 ```tessera
-%is_right: Bool = %node.bitand(1).ne(0)
-%narrow:   S32  = %wide.trunc<S32>()
+%is_right : Bool = %node.bitand(1).ne(0)
+%narrow   : S32  = %wide.trunc<S32>()
 c_write(1, #newline, u64_to_csize(1))
 ```
 
@@ -191,8 +191,8 @@ Loads never appear inside an expression. For readability guidance, see
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
 require T: typename
     block entry():
-        %va: T = #a.load()
-        %vb: T = #b.load()
+        %va : T = #a.load()
+        %vb : T = #b.load()
         #a.store(%vb)
         #b.store(%va)
         return()
@@ -329,7 +329,7 @@ object file symbol: _D.List<S32>.push
 @[export("my_func")]
 routine my_func(%x: S32) -> S32
     block entry():
-        %r: S32 = %x.mul(2)
+        %r : S32 = %x.mul(2)
         return(%r)
 ```
 
@@ -349,8 +349,8 @@ Without virtual dispatch, dynamic dispatch is a record of `Callable`s plus an op
 
 ```tessera
 record Animal
-    speak_fn: Callable<@callconv("c"), (Addr,), Void>
-    state: Addr
+    speak_fn : Callable<@callconv("c"), (Addr,), Void>
+    state    : Addr
 
 @callconv("c")
 routine dog_speak(#state: Addr) -> Void
@@ -360,13 +360,13 @@ routine dog_speak(#state: Addr) -> Void
 
 routine make_dog() -> Animal
     block entry():
-        %dog: Animal = Animal { speak_fn: dog_speak, state: null }
+        %dog : Animal = Animal { speak_fn: dog_speak, state: null }
         return(%dog)
 
 routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():
-        %speak_fn: Callable<@callconv("c"), (Addr,), Void> = #self.speak_fn.load()
-        #state:    Addr = #self.state.load()
+        %speak_fn : Callable<@callconv("c"), (Addr,), Void> = #self.speak_fn.load()
+        #state    : Addr                                    = #self.state.load()
         %speak_fn.call(#state)          // an indirect call
         return()
 ```

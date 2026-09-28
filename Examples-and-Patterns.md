@@ -13,17 +13,17 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
         jump loop(0, %length)
 
     block loop(%lo: U64, %hi: U64):
-        %done: Bool = %lo.ge(%hi)
+        %done : Bool = %lo.ge(%hi)
         branch %done ? return(Option<U64>.none()) : check(%lo, %hi)
 
     block check(%lo: U64, %hi: U64):
-        %half: U64 = %hi.sub(%lo).div(2)
-        %mid:  U64 = %lo.add(%half)
-        %v:    S32 = #arr[%mid].load()
+        %half : U64 = %hi.sub(%lo).div(2)
+        %mid  : U64 = %lo.add(%half)
+        %v    : S32 = #arr[%mid].load()
         when:
             %v.eq(%target) -> return(Option<U64>.some(%mid))
             %v.lt(%target) -> loop(%mid.add(1), %hi)
-            _ -> loop(%lo, %mid)
+            _              -> loop(%lo, %mid)
 ```
 
 **Key patterns:**
@@ -40,14 +40,14 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
 /// %shift is in 0 ..< 26.
 routine caesar_shift(%c: Byte, %shift: U8) -> Byte
     block entry():
-        %is_upper: Bool = %c.ge(b'A').bitand(%c.le(b'Z'))
+        %is_upper : Bool = %c.ge(b'A').bitand(%c.le(b'Z'))
         branch %is_upper ? shift_it() : return(%c)
 
     block shift_it():
-        %base:    U8   = b'A'.to_u8()
-        %offset:  U8   = %c.to_u8().sub(%base)
-        %shifted: U8   = %offset.add(%shift).rem(26)
-        %new_c:   Byte = %shifted.add(%base).bits()
+        %base    : U8   = b'A'.to_u8()
+        %offset  : U8   = %c.to_u8().sub(%base)
+        %shifted : U8   = %offset.add(%shift).rem(26)
+        %new_c   : Byte = %shifted.add(%base).bits()
         return(%new_c)
 
 routine caesar_encrypt(#text: Ptr<Byte>, %length: U64, %shift: U8, #out: Ptr<Byte>) -> Void
@@ -55,12 +55,12 @@ routine caesar_encrypt(#text: Ptr<Byte>, %length: U64, %shift: U8, #out: Ptr<Byt
         jump loop(0)
 
     block loop(%i: U64):
-        %done: Bool = %i.ge(%length)
+        %done : Bool = %i.ge(%length)
         branch %done ? finish() : process(%i)
 
     block process(%i: U64):
-        %c:     Byte = #text[%i].load()
-        %new_c: Byte = caesar_shift(%c, %shift)
+        %c     : Byte = #text[%i].load()
+        %new_c : Byte = caesar_shift(%c, %shift)
         #out[%i].store(%new_c)
         jump loop(%i.add(1))
 
@@ -83,20 +83,20 @@ Condensed from `playground/dijkstra.tess`.
 
 ```tessera
 record Edge
-    to:     S64
-    weight: S64
+    to     : S64
+    weight : S64
 
 record DijkstraEntry
 conform Priority<DijkstraEntry>
-    dist: S64
-    node: S64
+    dist : S64
+    node : S64
 
 /// lower distance = higher priority
 routine DijkstraEntry.less(%a: Self, %b: Self) -> Bool
     block entry():
-        %a_dist: S64  = %a.dist
-        %b_dist: S64  = %b.dist
-        %result: Bool = %a_dist.lt(%b_dist)
+        %a_dist : S64  = %a.dist
+        %b_dist : S64  = %b.dist
+        %result : Bool = %a_dist.lt(%b_dist)
         return(%result)
 
 /// #adj[u] is a heap-allocated List<Edge>; #dist has %n slots
@@ -108,13 +108,13 @@ routine dijkstra(
     #alloc:  Ptr<Allocator>
 ) -> Void
     block entry():
-        %pq_val: PriorityQueue<DijkstraEntry> = .construct(#alloc)
-        #pq: Ptr<PriorityQueue<DijkstraEntry>> = claim
+        %pq_val : PriorityQueue<DijkstraEntry>      = .construct(#alloc)
+        #pq     : Ptr<PriorityQueue<DijkstraEntry>> = claim
         #pq.store(%pq_val)
         jump fill_inf(0, #pq)
 
     block fill_inf(%i: U64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        %done: Bool = %i.ge(%n)
+        %done : Bool = %i.ge(%n)
         branch %done ? seed(#pq) : write_inf(%i, #pq)
 
     block write_inf(%i: U64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
@@ -123,39 +123,41 @@ routine dijkstra(
 
     block seed(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
         #dist[%source].store(0)
-        %first: DijkstraEntry = DijkstraEntry { dist: 0, node: %source }
+        %first : DijkstraEntry = DijkstraEntry { dist: 0, node: %source }
         #pq.push(%first)
         jump main_loop(#pq)
 
     block main_loop(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        %empty: Bool = #pq.is_empty()
+        %empty : Bool = #pq.is_empty()
         branch %empty ? done(#pq) : dequeue(#pq)
 
     block dequeue(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        %entry: DijkstraEntry = #pq.pop()
-        %d:     S64  = %entry.dist
-        %u:     S64  = %entry.node
-        %best:  S64  = #dist[%u].load()
-        %stale: Bool = %d.gt(%best)
+        %entry : DijkstraEntry = #pq.pop()
+        %d     : S64           = %entry.dist
+        %u     : S64           = %entry.node
+        %best  : S64           = #dist[%u].load()
+        %stale : Bool          = %d.gt(%best)
         // re-push instead of decrease-key leaves stale entries — skip them
         branch %stale ? main_loop(#pq) : scan(%u, %d, #pq)
 
     block scan(%u: S64, %d: S64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        #list: Ptr<List<Edge>> = #adj.get(%u)
-        %len:  U64 = #list.length()
+        #list : Ptr<List<Edge>> = #adj.get(%u)
+        %len  : U64             = #list.length()
         jump edge_loop(0, %len, %d, #list, #pq)
 
-    block edge_loop(%i: U64, %len: U64, %d: S64, #list: Ptr<List<Edge>>, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        %done: Bool = %i.ge(%len)
+    block edge_loop(%i: U64, %len: U64, %d: S64, #list: Ptr<List<Edge>>,
+            #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        %done : Bool = %i.ge(%len)
         branch %done ? main_loop(#pq) : relax(%i, %len, %d, #list, #pq)
 
-    block relax(%i: U64, %len: U64, %d: S64, #list: Ptr<List<Edge>>, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        %edge:     Edge = #list.get(%i)
-        %v:        S64  = %edge.to
-        %w:        S64  = %edge.weight
-        %new_dist: S64  = %d.add(%w)
-        %best:     S64  = #dist[%v].load()
-        %better:   Bool = %new_dist.lt(%best)
+    block relax(%i: U64, %len: U64, %d: S64, #list: Ptr<List<Edge>>,
+            #pq: Ptr<PriorityQueue<DijkstraEntry>>):
+        %edge     : Edge = #list.get(%i)
+        %v        : S64  = %edge.to
+        %w        : S64  = %edge.weight
+        %new_dist : S64  = %d.add(%w)
+        %best     : S64  = #dist[%v].load()
+        %better   : Bool = %new_dist.lt(%best)
         branch %better ? improve(%i, %len, %d, #list, #pq, %v, %new_dist) \
                        : edge_loop(%i.add(1), %len, %d, #list, #pq)
 
@@ -166,7 +168,7 @@ routine dijkstra(
         %v: S64, %new_dist: S64
     ):
         #dist[%v].store(%new_dist)
-        %entry: DijkstraEntry = DijkstraEntry { dist: %new_dist, node: %v }
+        %entry : DijkstraEntry = DijkstraEntry { dist: %new_dist, node: %v }
         #pq.push(%entry)
         jump edge_loop(%i.add(1), %len, %d, #list, #pq)
 
@@ -193,12 +195,12 @@ routine dijkstra(
 ```tessera
 routine S64.combine(%self: Self, %right: Self) -> Self
     block entry():
-        %sum: S64 = %self.add(%right)
+        %sum : S64 = %self.add(%right)
         return(%sum)
 
 routine S64.apply(%self: Self, %lazy: S64, %len: U64) -> Self
     block entry():
-        %r: S64 = %self.add(%lazy.mul(%len.to_s64()))
+        %r : S64 = %self.add(%lazy.mul(%len.to_s64()))
         return(%r)
 
 /// T.identity() and L.identity() both resolve here when T = L = S64
@@ -208,16 +210,16 @@ routine S64.identity() -> Self
 
 routine S64.compose(%self: Self, %older: Self) -> Self
     block entry():
-        %sum: S64 = %self.add(%older)
+        %sum : S64 = %self.add(%older)
         return(%sum)
 
 routine S64.is_identity_lazy(%self: Self) -> Bool
     block entry():
-        %r: Bool = %self.eq(0)
+        %r : Bool = %self.eq(0)
         return(%r)
 
 // usage
-%tree_val: LazySegmentTree<S64, S64> = .construct(%n, #alloc)
+%tree_val : LazySegmentTree<S64, S64> = .construct(%n, #alloc)
 ```
 
 > A multi-type concept like this has no single `record … conform` site. How its conformance is declared is still open.
@@ -239,45 +241,45 @@ views are explicit pointer casts. From `playground/union_demo.tess`:
 record UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
-    storage: Array<Byte, max(sizeof<A>(), sizeof<B>())>
+    storage : Array<Byte, max(sizeof<A>(), sizeof<B>())>
 
 choice IntResultTag: U32
-    Ok:  0
-    Err: 1
+    Ok  : 0
+    Err : 1
 
 record IntResult
-    tag: IntResultTag
-    payload: UnionTwo<S64, S32>
+    tag     : IntResultTag
+    payload : UnionTwo<S64, S32>
 
 routine IntResult.err(%code: S32) -> Self
     block entry():
-        #payload_buf: Ptr<UnionTwo<S64, S32>> = claim
+        #payload_buf : Ptr<UnionTwo<S64, S32>> = claim
         #payload_buf.zeroinit(1)   // the S32 view covers only 4 of 8 bytes
-        #err_view: Ptr<S32> = #payload_buf.cast<S32>()
+        #err_view : Ptr<S32> = #payload_buf.cast<S32>()
         #err_view.store(%code)
-        %payload: UnionTwo<S64, S32> = #payload_buf.load()
-        %r: Self = Self { tag: IntResultTag.Err, payload: %payload }
+        %payload : UnionTwo<S64, S32> = #payload_buf.load()
+        %r       : Self               = Self { tag: IntResultTag.Err, payload: %payload }
         return(%r)
 
 routine IntResult.print(#self: Ptr<Self>) -> Void
     block entry():
-        %tag: IntResultTag = #self.tag.load()
+        %tag : IntResultTag = #self.tag.load()
         when %tag:
-            IntResultTag.Ok -> print_ok()
+            IntResultTag.Ok  -> print_ok()
             IntResultTag.Err -> print_err()
-            _ -> unreachable
+            _                -> unreachable
 
     block print_ok():
-        #payload: Ptr<UnionTwo<S64, S32>> = #self.payload     // field address
-        #ok_view: Ptr<S64> = #payload.cast<S64>()
-        %v: S64 = #ok_view.load()
+        #payload : Ptr<UnionTwo<S64, S32>> = #self.payload     // field address
+        #ok_view : Ptr<S64>                = #payload.cast<S64>()
+        %v       : S64                     = #ok_view.load()
         // ...
         return()
 
     block print_err():
-        #payload: Ptr<UnionTwo<S64, S32>> = #self.payload
-        #err_view: Ptr<S32> = #payload.cast<S32>()
-        %code: S32 = #err_view.load()
+        #payload  : Ptr<UnionTwo<S64, S32>> = #self.payload
+        #err_view : Ptr<S32>                = #payload.cast<S32>()
+        %code     : S32                     = #err_view.load()
         // ...
         return()
 ```
@@ -299,12 +301,12 @@ routine IntResult.print(#self: Ptr<Self>) -> Void
 ```tessera
 routine create_data(#alloc: Ptr<Allocator>, %n: U64) -> Ptr<S32>
     block entry():
-        #p: Ptr<S32> = alloc<S32>(#alloc, %n)
-        %failed: Bool = #p.is_null()
+        #p      : Ptr<S32> = alloc<S32>(#alloc, %n)
+        %failed : Bool     = #p.is_null()
         branch %failed ? trap() : fill(0, #p)
 
     block fill(%i: U64, #p: Ptr<S32>):
-        %done: Bool = %i.ge(%n)
+        %done : Bool = %i.ge(%n)
         branch %done ? return(#p) : set_val(%i, #p)
 
     block set_val(%i: U64, #p: Ptr<S32>):
@@ -314,11 +316,11 @@ routine create_data(#alloc: Ptr<Allocator>, %n: U64) -> Ptr<S32>
 /// the caller chooses the allocator
 routine main() -> S32
     block entry():
-        %heap: Allocator = make_heap_allocator()
-        #alloc: Ptr<Allocator> = claim
+        %heap  : Allocator      = make_heap_allocator()
+        #alloc : Ptr<Allocator> = claim
         #alloc.store(%heap)
 
-        #data: Ptr<S32> = create_data(#alloc, 100)
+        #data : Ptr<S32> = create_data(#alloc, 100)
         // ... use
         #data.free(#alloc)
         return(0)
@@ -341,8 +343,8 @@ routine c_fclose(#file: Addr) -> CInt
 routine main() -> S32
     block entry():
         c_printf("Hello, %lld!\n", 42)
-        #f: Addr = c_fopen("data.txt", "r")
-        %f_null: Bool = #f.is_null()
+        #f      : Addr = c_fopen("data.txt", "r")
+        %f_null : Bool = #f.is_null()
         branch %f_null ? return(1) : opened(#f)
 
     block opened(#f: Addr):
@@ -365,7 +367,7 @@ routine main() -> S32
 jump loop()
 
 block loop():
-    %cond: Bool = ...
+    %cond : Bool = ...
     branch %cond ? body() : exit()
 
 block body():
@@ -380,7 +382,7 @@ block body():
 jump loop(0)
 
 block loop(%i: U64):
-    %done: Bool = %i.ge(%n)
+    %done : Bool = %i.ge(%n)
     branch %done ? exit() : body(%i)
 
 block body(%i: U64):
@@ -395,7 +397,7 @@ jump body()
 
 block body():
     // process
-    %again: Bool = ...
+    %again : Bool = ...
     branch %again ? body() : exit()
 ```
 
@@ -403,7 +405,7 @@ block body():
 
 ```tessera
 block loop(%i: U64):
-    %found: Bool = ...
+    %found : Bool = ...
     branch %found ? return(%i) : next(%i)
 
 block next(%i: U64):

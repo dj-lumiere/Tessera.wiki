@@ -26,7 +26,7 @@ module Standard::Format
   modules, then a type, then a member:
 
 ```tessera
-%x: F128 = Standard::Core::F128.from_bits(%bits)
+%x : F128 = Standard::Core::F128.from_bits(%bits)
 Standard::Format::format_with(#out, %n, %spec)
 ```
 
@@ -113,7 +113,7 @@ reference from another file is an error ("routine 'u256_limb' is private to stdl
 private routine audit(%a: Account) -> Bool      // only this file can call it
 
 record Account
-    id:              U64
+    id : U64
     private balance: U64
 ```
 

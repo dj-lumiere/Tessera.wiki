@@ -50,8 +50,8 @@ conform Equal<S64>, Compare<S64>, Hash<S64>
 
 record String
 conform Equal<String>, Compare<String>, Hash<String>
-    data:   Ptr<Byte>
-    length: U64
+    data   : Ptr<Byte>
+    length : U64
 ```
 
 **Conditional**: the type satisfies the concept only when its parameters do. The conditions follow `when`, in the
@@ -62,8 +62,8 @@ record Option<T>
 conform Equal<Option<T>> when T: typename, Equal<T>
 conform Hash<Option<T>>  when T: typename, Hash<T>
 require T: typename
-    tag: Bool
-    value: T
+    tag   : Bool
+    value : T
 ```
 
 `require` and `when` mean different things. A record's `require` holds for **every** instantiation: `record
@@ -141,18 +141,18 @@ require T: typename, Compare<T>
         jump loop(0, %len)
 
     block loop(%lo: U64, %hi: U64):
-        %done: Bool = %lo.ge(%hi)
+        %done : Bool = %lo.ge(%hi)
         branch %done ? return(Option<U64>.none()) : check(%lo, %hi)
 
     block check(%lo: U64, %hi: U64):
-        %half: U64 = %hi.sub(%lo).div(2)
-        %mid: U64 = %lo.add(%half)
-        %v: T = #arr[%mid].load()
-        %cmp: S32 = %v.compare(%target)          // or: T.compare(%v, %target)
+        %half : U64 = %hi.sub(%lo).div(2)
+        %mid  : U64 = %lo.add(%half)
+        %v    : T   = #arr[%mid].load()
+        %cmp  : S32 = %v.compare(%target)          // or: T.compare(%v, %target)
         when:
             %cmp.eq(0) -> return(Option<U64>.some(%mid))
             %cmp.lt(0) -> loop(%mid.add(1), %hi)
-            _ -> loop(%lo, %mid)
+            _          -> loop(%lo, %mid)
 ```
 
 ---
@@ -238,14 +238,14 @@ require T: typename, Iter: typename
 ```tessera
 record Task
 conform Priority<Task>
-    deadline: S64
-    id: S64
+    deadline : S64
+    id       : S64
 
 routine Task.less(%a: Self, %b: Self) -> Bool
     block entry():
-        %da: S64 = %a.deadline
-        %db: S64 = %b.deadline
-        %r: Bool = %da.lt(%db)
+        %da : S64  = %a.deadline
+        %db : S64  = %b.deadline
+        %r  : Bool = %da.lt(%db)
         return(%r)
 
 // Task can now be used in PriorityQueue<Task>
@@ -256,16 +256,16 @@ How the stdlib implements `Compare` and `Hash` for integers (`stdlib/types/S64.t
 ```tessera
 routine S64.compare(%self: Self, %other: Self) -> S32
     block entry():
-        %lt: Bool = %self.lt(%other)
+        %lt : Bool = %self.lt(%other)
         branch %lt ? return(-1) : maybe_gt(%self, %other)
 
     block maybe_gt(%self: Self, %other: Self):
-        %gt: Bool = %self.gt(%other)
+        %gt : Bool = %self.gt(%other)
         branch %gt ? return(1) : return(0)
 
 routine S64.hash(%self: Self) -> U64
     block entry():
-        %h: U64 = xxh64_hash_u64(U64.from_bits(%self.bits()), 0)
+        %h : U64 = xxh64_hash_u64(U64.from_bits(%self.bits()), 0)
         return(%h)
 ```
 

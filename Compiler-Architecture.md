@@ -297,7 +297,7 @@ List<F64>.push call encountered
 ```tessera
 routine add(%a: S32, %b: S32) -> S32
     block entry():
-        %result: S32 = %a.add(%b)
+        %result : S32 = %a.add(%b)
         return(%result)
 ```
 
@@ -319,7 +319,7 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> S64
         jump loop(0, %length)
 
     block loop(%lo: U64, %hi: U64):
-        %done: Bool = %lo.ge(%hi)
+        %done : Bool = %lo.ge(%hi)
         branch %done ? return(-1) : check(%lo, %hi)
 ```
 

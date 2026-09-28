@@ -86,15 +86,35 @@ A typewise call whose type is written on the same line drops the repeat: `%none:
 
 ---
 
-## Alignment
+## Formatting
 
-Aligning the `:` / `=` columns of a run of related bindings is common in the stdlib and encouraged:
+`tessera fmt <files or directories>` lays source out this way, and `tessera fmt --check` lists the files it would
+change. It works line by line, so it keeps comments and line breaks, and formatting twice changes nothing.
 
-```tessera
-%a_dist: S64  = %a.dist
-%b_dist: S64  = %b.dist
-%result: Bool = %a_dist.lt(%b_dist)
-```
+- **Indentation** is 4 spaces per level.
+- **Blank lines:** one between blocks, and one between a routine and the next routine or top-level comment. The first
+  block follows its routine header directly.
+- **Doc comments** sit directly on what they document, above its attributes: doc comment, then `@attributes`, then
+  the declaration.
+- **`:`, `=`, and `->`** have one space on each side. Consecutive lines of one kind align them: bindings, record and
+  choice fields, and `when` arms. A line of another kind ends the run.
+
+  ```tessera
+  #self.tail.store(#node)
+  %len      : S64 = #self.length.load()
+  %next_len : S64 = %len.add(1)
+  #self.length.store(%next_len)
+  ```
+
+- **Line length** is at most 100 characters. A longer line breaks after the commas of its first bracketed list,
+  continuing 8 spaces further in; a line with no comma to break at (a long chain, a long string) stays whole.
+
+  ```tessera
+  jump rehash(%i.add(1), #old_keys, #old_hashes, #old_entry_states, #old_slots, %old_count,
+          #alloc)
+  ```
+
+Routine and block parameter lists keep `%name: T` without the aligned spacing, since they're written on one line.
 
 ---
 

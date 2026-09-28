@@ -23,7 +23,7 @@ block name(%param: Type, ...):
 ```tessera
 routine example(%n: S32) -> S32
     block entry():
-        %doubled: S32 = %n.mul(2)
+        %doubled : S32 = %n.mul(2)
         return(%doubled)
 ```
 
@@ -44,15 +44,15 @@ every cross-block dependency visible in the `jump` / `branch` that carries it:
 /// scales the first half of the data
 routine scale_half(#data: Ptr<S64>, %len: U64, %factor: S64) -> Void
     block entry():
-        %limit: U64 = %len.div(2)
+        %limit : U64 = %len.div(2)
         jump loop(0, %limit)                  // %limit must be passed on
 
     block loop(%i: U64, %limit: U64):
-        %done: Bool = %i.ge(%limit)          // %len, %factor, #data: routine params — visible here
+        %done : Bool = %i.ge(%limit)          // %len, %factor, #data: routine params — visible here
         branch %done ? return() : body(%i, %limit)
 
     block body(%i: U64, %limit: U64):
-        %x: S64 = #data[%i].load()
+        %x : S64 = #data[%i].load()
         #data[%i].store(%x.mul(%factor))
         jump loop(%i.add(1), %limit)
 ```
@@ -136,24 +136,24 @@ evaluated, so an arm can rely on the ones before it having failed (`%d.eq(0)` be
 when:
     condition -> target()
     condition -> target()
-    _ -> default()
+    _         -> default()
 ```
 
 ```tessera
 when:
     is_digit(%c) -> read_num()
-    %c.eq(b'+') -> handle_plus()
-    %c.eq(b'-') -> handle_minus()
-    _ -> default()
+    %c.eq(b'+')  -> handle_plus()
+    %c.eq(b'-')  -> handle_minus()
+    _            -> default()
 ```
 
 Inline terminators can be used in each arm:
 
 ```tessera
 when:
-    %ok -> continue()
+    %ok          -> continue()
     %is_overflow -> trap()
-    _ -> return(-1)
+    _            -> return(-1)
 ```
 
 Block arguments and the returned value of an arm may be expressions, and they're evaluated only when that arm is
@@ -173,7 +173,7 @@ so adding a member makes each such `when` an error until it's handled. An intege
 when %value:
     literal -> target()
     literal -> target()
-    _ -> default()
+    _       -> default()
 ```
 
 ```tessera
@@ -194,9 +194,9 @@ Inline terminators can be used:
 
 ```tessera
 when %kind:
-    TokenKind.EOF -> return(0)
+    TokenKind.EOF    -> return(0)
     TokenKind.NUMBER -> read_number()
-    _ -> trap()
+    _                -> trap()
 ```
 
 ---
@@ -224,9 +224,9 @@ block dead_code():
 
 // inline (common usage)
 when %tag:
-    ResultTag.Ok -> print_ok()
+    ResultTag.Ok  -> print_ok()
     ResultTag.Err -> print_err()
-    _ -> unreachable
+    _             -> unreachable
 ```
 
 ---
@@ -236,13 +236,13 @@ when %tag:
 An intentional crash. `trap` is a `@noreturn` routine in the prelude (lowered to `llvm.trap`), not a keyword.
 
 ```tessera
-%bounds_ok: Bool = %i.lt(%len)
+%bounds_ok : Bool = %i.lt(%len)
 branch %bounds_ok ? access(%i) : trap()
 
 when:
-    %is_valid -> process()
+    %is_valid    -> process()
     %is_overflow -> trap()
-    _ -> handle_other()
+    _            -> handle_other()
 ```
 
 `trap()` needs no runtime and prints nothing. For a crash that says why, use `panic`.
@@ -277,18 +277,18 @@ domain (such as `clamp` with `min > max`).
 Selects a value rather than branching between blocks, so it generates branchless code.
 
 ```tessera
-%result: T = %cond ? %a : %b
+%result : T = %cond ? %a : %b
 ```
 
 ```tessera
-%is_neg: Bool = %x.lt(0)
-%neg_x:  S32  = 0.sub(%x)
-%abs:    S32  = %is_neg ? %neg_x : %x
+%is_neg : Bool = %x.lt(0)
+%neg_x  : S32  = 0.sub(%x)
+%abs    : S32  = %is_neg ? %neg_x : %x
 
-%gt:  Bool = %a.gt(%b)
-%max: S32  = %gt ? %a : %b
+%gt  : Bool = %a.gt(%b)
+%max : S32  = %gt ? %a : %b
 
-%sign: S32 = %is_neg ? -1 : 1
+%sign : S32 = %is_neg ? -1 : 1
 ```
 
 - The operands are already-computed values or literals. Compute both sides first; value select doesn't
@@ -311,11 +311,11 @@ routine sum(%n: U64) -> U64
         jump loop(0, 0)
 
     block loop(%i: U64, %acc: U64):
-        %done: Bool = %i.ge(%n)
+        %done : Bool = %i.ge(%n)
         branch %done ? return(%acc) : body(%i, %acc)
 
     block body(%i: U64, %acc: U64):
-        %new_acc: U64 = %acc.add(%i)
+        %new_acc : U64 = %acc.add(%i)
         jump loop(%i.add(1), %new_acc)
 ```
 
@@ -327,11 +327,11 @@ routine process_all(#arr: Ptr<S32>, %len: U64) -> Void
         jump loop(0)
 
     block loop(%i: U64):
-        %done: Bool = %i.ge(%len)
+        %done : Bool = %i.ge(%len)
         branch %done ? return() : process(%i)
 
     block process(%i: U64):
-        %elem: S32 = #arr[%i].load()
+        %elem : S32 = #arr[%i].load()
         // ... process
         jump loop(%i.add(1))
 ```
@@ -344,21 +344,21 @@ cross-block value:
 ```tessera
 routine sum_slot(%n: U64) -> U64
     block entry():
-        #total: Ptr<U64> = claim
+        #total : Ptr<U64> = claim
         #total.store(0)
         jump loop(0, #total)
 
     block loop(%i: U64, #total: Ptr<U64>):
-        %done: Bool = %i.ge(%n)
+        %done : Bool = %i.ge(%n)
         branch %done ? finish(#total) : update(%i, #total)
 
     block update(%i: U64, #total: Ptr<U64>):
-        %cur: U64 = #total.load()
+        %cur : U64 = #total.load()
         #total.store(%cur.add(%i))
         jump loop(%i.add(1), #total)
 
     block finish(#total: Ptr<U64>):
-        %result: U64 = #total.load()
+        %result : U64 = #total.load()
         return(%result)
 ```
 
@@ -375,11 +375,11 @@ routine visit_grid(%rows: U64, %cols: U64) -> Void
         jump outer_loop(0)
 
     block outer_loop(%i: U64):
-        %i_done: Bool = %i.ge(%rows)
+        %i_done : Bool = %i.ge(%rows)
         branch %i_done ? return() : inner_loop(%i, 0)
 
     block inner_loop(%i: U64, %j: U64):
-        %j_done: Bool = %j.ge(%cols)
+        %j_done : Bool = %j.ge(%cols)
         branch %j_done ? outer_loop(%i.add(1)) : inner_body(%i, %j)
 
     block inner_body(%i: U64, %j: U64):
