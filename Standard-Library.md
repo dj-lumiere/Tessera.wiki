@@ -122,7 +122,7 @@ record Allocator
     free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
     state: Ptr
 
-routine make_heap_allocator() -> Allocator          ; libc malloc / realloc / free
+routine make_heap_allocator() -> Allocator          // libc malloc / realloc / free
 
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: U64) -> Ptr<T>
 routine realloc<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>, %new_count: U64) -> Ptr<T>
@@ -130,7 +130,7 @@ routine free<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>) -> Void
 routine zero<T>(#ptr: Ptr<T>, %count: U64) -> Void
 routine copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: U64) -> Void
 
-; FFI bridging, one definition per @target(size: …)
+/// FFI bridging, one definition per @target(size: …)
 routine u64_to_csize(%n: U64) -> CSize
 routine csize_to_u64(%n: CSize) -> U64
 ```
@@ -149,7 +149,7 @@ routine print(#str: Ptr<Byte>, %len: U64) -> Void
 routine println(#str: Ptr<Byte>, %len: U64) -> Void
 routine print_slice(%slice: String) -> Void
 routine println_slice(%slice: String) -> Void
-routine print_int(%n: S64) -> Void            ; no allocation (20-byte stack buffer)
+routine print_int(%n: S64) -> Void            // no allocation (20-byte stack buffer)
 ```
 
 ```tessera
@@ -204,11 +204,11 @@ and user types that conform to `Format` get padding too. Width counts code point
 
 ```tessera
 %n: S64 = -42
-format_with(#out, %n, FormatSpec.new(6))                            ; "   -42"
-format_with(#out, %n, FormatSpec.zero_padded(6))                    ; "-00042"
-format_with(#out, %n, FormatSpec.new(6).with_align(Align.Left))     ; "-42   "
+format_with(#out, %n, FormatSpec.new(6))                            // "   -42"
+format_with(#out, %n, FormatSpec.zero_padded(6))                    // "-00042"
+format_with(#out, %n, FormatSpec.new(6).with_align(Align.Left))     // "-42   "
 %s: String = "hé"
-format_with(#out, %s, FormatSpec.new(6).with_align(Align.Center).with_fill("*"))   ; "**hé**"
+format_with(#out, %s, FormatSpec.new(6).with_align(Align.Center).with_fill("*"))   // "**hé**"
 ```
 
 `Align.AfterSign` right-aligns but puts the padding after a leading `-` or `+`; `FormatSpec.zero_padded` uses it
@@ -221,7 +221,7 @@ with `"0"`. The value's other forms are views, small records that conform to `Fo
 
 ```tessera
 %h: Hex<S32> = Hex<S32> { value: 48879 }
-format_with(#out, %h, FormatSpec.zero_padded(8))                    ; "0000beef"
+format_with(#out, %h, FormatSpec.zero_padded(8))                    // "0000beef"
 ```
 
 ### Buffering
@@ -272,9 +272,9 @@ A reference xxHash64, bit-for-bit compatible with upstream. The core types' `has
 `Dict` / `Set` hashing go through it.
 
 ```tessera
-routine xxh64(#data: Ptr<Byte>, %len: U64, %seed: U64) -> U64      ; one-shot byte hash
-routine xxh64_hash_u64(%v: U64, %seed: U64) -> U64               ; fast path for one 8-byte value
-routine xxh64_combine2(%h1: U64, %h2: U64, %seed: U64) -> U64    ; combine two hashes
+routine xxh64(#data: Ptr<Byte>, %len: U64, %seed: U64) -> U64      // one-shot byte hash
+routine xxh64_hash_u64(%v: U64, %seed: U64) -> U64               // fast path for one 8-byte value
+routine xxh64_combine2(%h1: U64, %h2: U64, %seed: U64) -> U64    // combine two hashes
 ```
 
 ---
@@ -285,12 +285,12 @@ Text is `Char` (a Unicode scalar value); bytes are `Byte` in `Ptr<Byte>` buffers
 
 ```tessera
 record Utf8Decoded
-    char:     Char       ; U+FFFD on malformed input
-    next_pos: U64        ; %pos on malformed input
+    char:     Char       // U+FFFD on malformed input
+    next_pos: U64        // %pos on malformed input
     ok:       Bool
 
 routine utf8_decode(#bytes: Ptr<Byte>, %pos: U64, %len: U64) -> Utf8Decoded
-routine utf8_encode(%char: Char, #out: Ptr<Byte>) -> U64   ; bytes written (1–4); #out needs 4 bytes
+routine utf8_encode(%char: Char, #out: Ptr<Byte>) -> U64   // bytes written (1–4); #out needs 4 bytes
 ```
 
 ---
@@ -300,8 +300,8 @@ routine utf8_encode(%char: Char, #out: Ptr<Byte>) -> U64   ; bytes written (1–
 ```tessera
 record String
 conform Equal<String>, Compare<String>, Hash<String>
-    data:   Ptr<Byte>     ; null-terminated for C interop
-    length: U64         ; byte count, excluding the terminator
+    data:   Ptr<Byte>     // null-terminated for C interop
+    length: U64         // byte count, excluding the terminator
 ```
 
 - `String` is a non-owning, immutable view over UTF-8 bytes, analogous to Rust's `&str`.
@@ -310,30 +310,30 @@ conform Equal<String>, Compare<String>, Hash<String>
 - The caller must make sure the bytes outlive the `String`.
 
 ```tessera
-; construction
+/// construction
 routine String.empty() -> Self
 routine String.from_ptr(#data: Ptr<Byte>, %length: U64) -> Self
 
-; queries (by pointer)
+/// queries (by pointer)
 routine String.is_empty(#self: Ptr<Self>) -> Bool
-routine String.byte_at(#self: Ptr<Self>, %index: U64) -> U8              ; traps if out of bounds
-routine String.slice(#self: Ptr<Self>, %start: U64, %end: U64) -> Self   ; [start, end), traps if invalid
+routine String.byte_at(#self: Ptr<Self>, %index: U64) -> U8              // traps if out of bounds
+routine String.slice(#self: Ptr<Self>, %start: U64, %end: U64) -> Self   // [start, end), traps if invalid
 routine String.starts_with(#self: Ptr<Self>, %prefix: String) -> Bool
 routine String.ends_with(#self: Ptr<Self>, %suffix: String) -> Bool
-routine String.find(#self: Ptr<Self>, %needle: String) -> Option<U64>    ; byte index of first match
+routine String.find(#self: Ptr<Self>, %needle: String) -> Option<U64>    // byte index of first match
 routine String.contains(#self: Ptr<Self>, %needle: String) -> Bool
 
-; Equal / Compare / Hash (by value)
+/// Equal / Compare / Hash (by value)
 routine String.eq(%self: Self, %other: Self) -> Bool
-routine String.compare(%self: Self, %other: Self) -> S32                 ; bytewise, unsigned
-routine String.hash(%self: Self) -> U64                                  ; xxh64 of the bytes
+routine String.compare(%self: Self, %other: Self) -> S32                 // bytewise, unsigned
+routine String.hash(%self: Self) -> U64                                  // xxh64 of the bytes
 
-; allocating — caller frees the data with free<Byte>
+/// allocating — caller frees the data with free<Byte>
 routine String.concat(%a: Self, %b: Self, #alloc: Ptr<Allocator>) -> Self
 
-; iterators
-routine String.bytes(#self: Ptr<Self>) -> StringBytesIter    ; Iterator<U8, StringBytesIter>
-routine String.chars(#self: Ptr<Self>) -> StringCharsIter    ; Iterator<Char, StringCharsIter>; malformed → U+FFFD
+/// iterators
+routine String.bytes(#self: Ptr<Self>) -> StringBytesIter    // Iterator<U8, StringBytesIter>
+routine String.chars(#self: Ptr<Self>) -> StringCharsIter    // Iterator<Char, StringCharsIter>; malformed → U+FFFD
 ```
 
 ---
@@ -355,16 +355,16 @@ record Result<T, E>
 conform Equal<Result<T, E>> when T: typename, E: typename, Equal<T>, Equal<E>
 conform Hash<Result<T, E>>  when T: typename, E: typename, Hash<T>, Hash<E>
 require T: typename, E: typename
-    tag:   Bool     ; true = Ok
-    value: T        ; meaningful only when tag is true
-    error: E        ; meaningful only when tag is false
+    tag:   Bool     // true = Ok
+    value: T        // meaningful only when tag is true
+    error: E        // meaningful only when tag is false
 
 routine Result<T, E>.ok(%value: T) -> Self
 routine Result<T, E>.err(%error: E) -> Self
 routine Result<T, E>.is_ok(#self: Ptr<Self>) -> Bool
 routine Result<T, E>.is_err(#self: Ptr<Self>) -> Bool
-routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T          ; traps on Err
-routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      ; traps on Ok
+routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T          // traps on Err
+routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      // traps on Ok
 ```
 
 - **Separate fields, not an overlay.** A `Result` held as a value is read with plain field extraction (`%r.tag`,
@@ -387,7 +387,7 @@ routine parse_request(%s: String) -> Result<Request, ParseError>
         branch %ok ? got_len(%r.value) : return(%fail)
 
     block got_len(%len: U64):
-        ; ...
+        // ...
 ```
 
 Whether an inline terminator may take a pure expression, such as

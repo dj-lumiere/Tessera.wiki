@@ -10,8 +10,8 @@ All code lives inside a block.
 
 ```tessera
 block name(%param: Type, ...):
-    ; statements
-    ; must end with a terminator
+    // statements
+    // must end with a terminator
 ```
 
 - Block parameters carry dataflow across blocks, replacing LLVM IR's phi nodes.
@@ -41,14 +41,14 @@ Nothing else is in scope. A value defined in one block reaches another block onl
 every cross-block dependency visible in the `jump` / `branch` that carries it:
 
 ```tessera
-; scales the first half of the data
+/// scales the first half of the data
 routine scale_half(#data: Ptr<S64>, %len: U64, %factor: S64) -> Void
     block entry():
         %limit: U64 = %len.div(2)
-        jump loop(0, %limit)                  ; %limit must be passed on
+        jump loop(0, %limit)                  // %limit must be passed on
 
     block loop(%i: U64, %limit: U64):
-        %done: Bool = %i.ge(%limit)          ; %len, %factor, #data: routine params — visible here
+        %done: Bool = %i.ge(%limit)          // %len, %factor, #data: routine params — visible here
         branch %done ? return() : body(%i, %limit)
 
     block body(%i: U64, %limit: U64):
@@ -84,8 +84,8 @@ A call to a `@noreturn` routine (such as `trap()`) can also end a block.
 An unconditional branch to a block.
 
 ```tessera
-jump loop(0, 100)          ; with arguments
-jump exit()                ; no arguments
+jump loop(0, 100)          // with arguments
+jump exit()                // no arguments
 ```
 
 ---
@@ -108,13 +108,13 @@ Each target can be an inline terminator instead of a block call, which saves a b
 bounds checks, null checks, and early returns.
 
 ```tessera
-; @noreturn routine call
+// @noreturn routine call
 branch %is_valid ? process() : trap()
 
-; inline unreachable
+// inline unreachable
 branch %known_true ? continue() : unreachable
 
-; inline return
+// inline return
 branch %is_error ? return(-1) : do_work()
 branch %is_done ? return(%result) : continue(%i)
 branch %enough ? return() : grow(%capacity)
@@ -173,7 +173,7 @@ switch %op:
     3 -> mul_op()
     _ -> unknown_op()
 
-; exhaustive — tells the compiler every case is handled
+// exhaustive — tells the compiler every case is handled
 switch %tag:
     0 -> handle_zero()
     1 -> handle_one()
@@ -196,9 +196,9 @@ switch %kind:
 Exits the routine.
 
 ```tessera
-return(%result)    ; return a value
-return(0)          ; literals are fine
-return()           ; Void
+return(%result)    // return a value
+return(0)          // literals are fine
+return()           // Void
 ```
 
 ---
@@ -208,11 +208,11 @@ return()           ; Void
 Marks a point as unreachable. It informs the optimizer and generates no code.
 
 ```tessera
-; standalone (block terminator)
+// standalone (block terminator)
 block dead_code():
     unreachable
 
-; inline (common usage)
+// inline (common usage)
 switch %tag:
     ResultTag.Ok -> print_ok()
     ResultTag.Err -> print_err()
@@ -295,7 +295,7 @@ Tessera has no `for` or `while` keywords. Loops are built from block parameters.
 ### Basic Loop
 
 ```tessera
-; sum 0 to n
+/// sum 0 to n
 routine sum(%n: U64) -> U64
     block entry():
         jump loop(0, 0)
@@ -322,7 +322,7 @@ routine process_all(#arr: Ptr<S32>, %len: U64) -> Void
 
     block process(%i: U64):
         %elem: S32 := #arr[%i]
-        ; ... process
+        // ... process
         jump loop(%i.add(1))
 ```
 
@@ -372,7 +372,7 @@ routine visit_grid(%rows: U64, %cols: U64) -> Void
         branch %j_done ? outer_loop(%i.add(1)) : inner_body(%i, %j)
 
     block inner_body(%i: U64, %j: U64):
-        ; ... process (%i, %j)
+        // ... process (%i, %j)
         jump inner_loop(%i, %j.add(1))
 ```
 

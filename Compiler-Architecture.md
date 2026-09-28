@@ -35,7 +35,7 @@ Recognizes:
 - Line continuation (`\` at end of line; newlines inside `()`, `[]`, `{}`)
 - Literals (integer, float, `b'…'` byte, `'…'` char, string)
 - Identifiers
-- Comments (starting with `;`)
+- Comments (`//`, and `///` doc comments)
 
 **Estimated effort:** 1–2 weeks
 

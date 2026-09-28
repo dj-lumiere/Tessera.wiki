@@ -36,7 +36,7 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
 ## Caesar Cipher
 
 ```tessera
-; %shift is in 0 ..< 26.
+/// %shift is in 0 ..< 26.
 routine caesar_shift(%c: Byte, %shift: U8) -> Byte
     block entry():
         %is_upper: Bool = %c.ge(b'A').bitand(%c.le(b'Z'))
@@ -90,7 +90,7 @@ conform Priority<DijkstraEntry>
     dist: S64
     node: S64
 
-; lower distance = higher priority
+/// lower distance = higher priority
 routine DijkstraEntry.less(%a: Self, %b: Self) -> Bool
     block entry():
         %a_dist: S64  = %a.dist
@@ -98,7 +98,7 @@ routine DijkstraEntry.less(%a: Self, %b: Self) -> Bool
         %result: Bool = %a_dist.lt(%b_dist)
         return(%result)
 
-; #adj[u] is a heap-allocated List<Edge>; #dist has %n slots
+/// #adj[u] is a heap-allocated List<Edge>; #dist has %n slots
 routine dijkstra(
     #adj:    Ptr<List<Ptr<List<Edge>>>>,
     %n:      U64,
@@ -135,7 +135,7 @@ routine dijkstra(
         %u:     S64  = %entry.node
         %best:  S64 := #dist[%u]
         %stale: Bool = %d.gt(%best)
-        ; re-push instead of decrease-key leaves stale entries — skip them
+        // re-push instead of decrease-key leaves stale entries — skip them
         branch %stale ? main_loop(#pq) : scan(%u, %d, #pq)
 
     block scan(%u: S64, %d: S64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
@@ -199,7 +199,7 @@ routine S64.apply(%self: Self, %lazy: S64, %len: U64) -> Self
         %r: S64 = %self.add(%lazy.mul(%len.to_s64()))
         return(%r)
 
-; T.identity() and L.identity() both resolve here when T = L = S64
+/// T.identity() and L.identity() both resolve here when T = L = S64
 routine S64.identity() -> Self
     block entry():
         return(0)
@@ -214,7 +214,7 @@ routine S64.is_identity_lazy(%self: Self) -> Bool
         %r: Bool = %self.eq(0)
         return(%r)
 
-; usage
+// usage
 %tree_val: LazySegmentTree<S64, S64> = LazySegmentTree<S64, S64>.new(%n, #alloc)
 ```
 
@@ -250,7 +250,7 @@ record IntResult
 routine IntResult.err(%code: S32) -> Self
     block entry():
         #payload_buf: Ptr<UnionTwo<S64, S32>> = alloca<UnionTwo<S64, S32>>
-        zero<UnionTwo<S64, S32>>(#payload_buf, 1)   ; the S32 view covers only 4 of 8 bytes
+        zero<UnionTwo<S64, S32>>(#payload_buf, 1)   // the S32 view covers only 4 of 8 bytes
         #err_view: Ptr<S32> = #payload_buf.cast<S32>()
         #err_view = %code
         %payload: UnionTwo<S64, S32> := #payload_buf
@@ -266,17 +266,17 @@ routine IntResult.print(#self: Ptr<Self>) -> Void
             _ -> unreachable
 
     block print_ok():
-        #payload: Ptr<UnionTwo<S64, S32>> = #self.payload     ; field address
+        #payload: Ptr<UnionTwo<S64, S32>> = #self.payload     // field address
         #ok_view: Ptr<S64> = #payload.cast<S64>()
         %v: S64 := #ok_view
-        ; ...
+        // ...
         return()
 
     block print_err():
         #payload: Ptr<UnionTwo<S64, S32>> = #self.payload
         #err_view: Ptr<S32> = #payload.cast<S32>()
         %code: S32 := #err_view
-        ; ...
+        // ...
         return()
 ```
 
@@ -309,14 +309,14 @@ routine create_data(#alloc: Ptr<Allocator>, %n: U64) -> Ptr<S32>
         #p[%i] = %i.to_s32()
         jump fill(%i.add(1), #p)
 
-; the caller chooses the allocator
+/// the caller chooses the allocator
 routine main() -> S32
     block entry():
         %heap: Allocator = make_heap_allocator()
         #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
         #data: Ptr<S32> = create_data(#alloc, 100)
-        ; ... use
+        // ... use
         free<S32>(#alloc, #data)
         return(0)
 ```
@@ -343,7 +343,7 @@ routine main() -> S32
         branch %f_null ? return(1) : opened(#f)
 
     block opened(#f: Ptr):
-        ; ... file processing
+        // ... file processing
         c_fclose(#f)
         return(0)
 ```
@@ -366,14 +366,14 @@ block loop():
     branch %cond ? body() : exit()
 
 block body():
-    ; process
+    // process
     jump loop()
 ```
 
 ### Counted (for i)
 
 ```tessera
-; for (i = 0; i < n; i++) { body(i) }
+// for (i = 0; i < n; i++) { body(i) }
 jump loop(0)
 
 block loop(%i: U64):
@@ -381,7 +381,7 @@ block loop(%i: U64):
     branch %done ? exit() : body(%i)
 
 block body(%i: U64):
-    ; use %i
+    // use %i
     jump loop(%i.add(1))
 ```
 
@@ -391,7 +391,7 @@ block body(%i: U64):
 jump body()
 
 block body():
-    ; process
+    // process
     %again: Bool = ...
     branch %again ? body() : exit()
 ```

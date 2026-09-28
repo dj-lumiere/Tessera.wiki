@@ -61,7 +61,7 @@ the IR text, so it's a **compile-time choice value parameter**:
 
 ```tessera
 choice Ordering: U32
-    Relaxed: 0      ; LLVM monotonic
+    Relaxed: 0      // LLVM monotonic
     Acquire: 1
     Release: 2
     AcqRel:  3
@@ -118,7 +118,7 @@ point uses the same manual-vtable shape as `Allocator`: a C-ABI `Callable` plus 
 captured implicitly, because the state record *is* the capture list.
 
 ```tessera
-; proposed API
+/// proposed API
 routine Thread.spawn(
     %entry: Callable<@callconv("c"), (Ptr,), Ptr>,
     #arg:   Ptr
@@ -130,14 +130,14 @@ routine Thread.join(#self: Ptr<Self>) -> Result<Ptr, ThreadError>
 ```tessera
 record WorkerArgs
     queue: Ptr<WorkQueue>
-    alloc: Ptr<Allocator>        ; this worker's own allocator
+    alloc: Ptr<Allocator>        // this worker's own allocator
     hits:  Ptr<Atomic<S64>>
 
 @callconv("c")
 routine worker_main(#raw: Ptr) -> Ptr
     block entry():
         #args: Ptr<WorkerArgs> = #raw.cast<WorkerArgs>()
-        ; ...
+        // ...
         return(null)
 ```
 
@@ -149,7 +149,7 @@ own the argument records and `join` before releasing them.
 ## Mutex
 
 ```tessera
-; proposed API
+/// proposed API
 routine Mutex.new() -> Self
 routine Mutex.lock(#self: Ptr<Self>) -> Void
 routine Mutex.unlock(#self: Ptr<Self>) -> Void
@@ -202,10 +202,10 @@ choice ConnState: U32
 record Conn
     state:    ConnState
     fd:       CInt
-    body_len: S64            ; a value that survives a suspension → explicit frame field
+    body_len: S64            // a value that survives a suspension → explicit frame field
     buf:      List<Byte>
 
-; called by the event loop each time the fd is ready
+/// called by the event loop each time the fd is ready
 routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
     block entry():
         %s: ConnState := #self.state
@@ -214,8 +214,8 @@ routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
             ConnState.ReadBody -> read_body()
             ConnState.WriteReply -> write_reply()
             _ -> unreachable
-    ; each handler reads/writes without blocking, updates #self.state,
-    ; and returns StepOutcome.WouldBlock to suspend or StepOutcome.Done to close
+    // each handler reads/writes without blocking, updates #self.state,
+    // and returns StepOutcome.WouldBlock to suspend or StepOutcome.Done to close
 ```
 
 Everything `async` would hide is on the page:

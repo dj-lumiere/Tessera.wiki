@@ -5,11 +5,11 @@
 ## Integer
 
 ```tessera
-42           ; decimal
--5           ; negative
-0xFF         ; hexadecimal
-0b1010       ; binary
-0o17         ; octal
+42           // decimal
+-5           // negative
+0xFF         // hexadecimal
+0b1010       // binary
+0o17         // octal
 ```
 
 - Integer literals are untyped. They take their type from context: the annotated binding, the parameter they're
@@ -44,13 +44,13 @@ false
 ## Byte Literal (`b'...'`)
 
 ```tessera
-b'A'         ; ASCII byte
-b'\n'        ; newline
-b'\t'        ; tab
-b'\0'        ; null
-b'\\'        ; backslash
-b'\''        ; single quote
-b'\xFF'      ; hex escape
+b'A'         // ASCII byte
+b'\n'        // newline
+b'\t'        // tab
+b'\0'        // null
+b'\\'        // backslash
+b'\''        // single quote
+b'\xFF'      // hex escape
 ```
 
 - The `b` prefix gives a `Byte`. For its number, use `%b.to_u8()`.
@@ -61,10 +61,10 @@ b'\xFF'      ; hex escape
 ## Character Literal (`'...'`)
 
 ```tessera
-'A'          ; Unicode scalar value (U+0041)
-'한'          ; U+D55C
-'\n'         ; newline
-'\u{1F600}'  ; emoji codepoint
+'A'          // Unicode scalar value (U+0041)
+'한'          // U+D55C
+'\n'         // newline
+'\u{1F600}'  // emoji codepoint
 ```
 
 - Without the prefix, a character literal is a `Char`, a Unicode scalar value. `%c.to_u32()` gives its number.
@@ -75,7 +75,7 @@ b'\xFF'      ; hex escape
 
 ```tessera
 "hello"
-"한글"        ; UTF-8 byte sequence
+"한글"        // UTF-8 byte sequence
 "line1\nline2"
 ```
 
@@ -120,7 +120,7 @@ preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```tessera
 Vector3D { x: 1.0, y: 2.0, z: 3.0 }
 Pair<S32, Bool> { first: 42, second: true }
-Self { data: null, length: 0 }          ; inside a type-associated routine
+Self { data: null, length: 0 }          // inside a type-associated routine
 ```
 
 Record literals may span lines inside the braces. See [Lexical Structure](Lexical-Structure#line-continuation).
@@ -151,7 +151,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 ## Null
 
 ```tessera
-#p: Ptr<S32> = null     ; typed null — Ptr<T> taken from context
+#p: Ptr<S32> = null     // typed null — Ptr<T> taken from context
 ```
 
 ---
@@ -162,28 +162,28 @@ Integer and boolean literals may appear directly as operation arguments, or as t
 inferred from the other operand. At least one operand must be a typed SSA value.
 
 ```tessera
-; ok — %cmp: S32 resolves 0 to S32
+// ok — %cmp: S32 resolves 0 to S32
 %equal: Bool = %cmp.eq(0)
 
-; ok — %len: U64 resolves 1 to U64
+// ok — %len: U64 resolves 1 to U64
 %next: U64 = %len.add(1)
 
-; ok — literal as receiver, type inferred from the argument
+// ok — literal as receiver, type inferred from the argument
 %width: U64 = 1.shl(%height)
 %rest:  S32 = 100.sub(%x)
 
-; rejected — both operands are untyped literals
+// rejected — both operands are untyped literals
 %bad: Bool = 0.eq(1)
 ```
 
 This avoids naming single-use literal intermediates:
 
 ```tessera
-; before
+// before
 %zero: U64 = 0
 %empty: Bool = %len.eq(%zero)
 
-; after
+// after
 %empty: Bool = %len.eq(0)
 ```
 

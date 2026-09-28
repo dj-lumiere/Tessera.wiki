@@ -10,7 +10,7 @@
 routine name<T1, T2>(%arg: T1, #arg: Ptr<T2>) -> ReturnType
 require T1: typename, T2: typename
     block entry():
-        ; ...
+        // ...
         return(...)
 ```
 
@@ -45,14 +45,14 @@ determines how it's called:
 routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
 require T: typename
     block entry():
-        ; ...
+        // ...
 
 routine String.eq(%self: Self, %other: Self) -> Bool
     block entry():
-        ; ...
+        // ...
 
-#list.push(42)                 ; #self dispatch
-%same: Bool = %s.eq(%t)        ; %self dispatch
+#list.push(42)                 // #self dispatch
+%same: Bool = %s.eq(%t)        // %self dispatch
 ```
 
 **Typewise routines** have no receiver. They are factories or constants that belong to the type but don't operate
@@ -62,7 +62,7 @@ on an instance. Call them through the type's namespace:
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
 require T: typename
     block entry():
-        ; ...
+        // ...
 
 %list: List<S32> = List<S32>.new(#alloc)
 %none: Option<S64> = Option<S64>.none()
@@ -71,14 +71,14 @@ require T: typename
 In generic code, the type parameter itself is the namespace:
 
 ```tessera
-%id: T = T.identity()          ; resolved to the concrete type at monomorphization
+%id: T = T.identity()          // resolved to the concrete type at monomorphization
 ```
 
 A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
 The stdlib uses this when the receiver type is a generic parameter:
 
 ```tessera
-%hk: U64 = K.hash(%k)          ; same as %k.hash()
+%hk: U64 = K.hash(%k)          // same as %k.hash()
 ```
 
 **Rules:**
@@ -95,10 +95,10 @@ The stdlib uses this when the receiver type is a generic parameter:
 Inside a type-associated routine, `Self` is the owning type with all its parameters filled in:
 
 ```tessera
-; without Self
+/// without Self
 routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
 
-; with Self
+/// with Self
 routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
 ```
 
@@ -114,10 +114,10 @@ the body.
 ```tessera
 %result: S32 = add(%a, %b)
 
-; explicit generic
+// explicit generic
 %r: S64 = identity<S64>(%x)
 
-; inferred generic
+// inferred generic
 %r: S64 = identity(%x)
 ```
 
@@ -145,8 +145,8 @@ Method calls read left to right (subject, verb, arguments), which follows natura
 the free-routine form:
 
 ```tessera
-%lt: Bool = %self.lt(%other)        ; reads: self is-less-than other
-%lt: Bool = slt<S32>(%self, %other)  ; reads: less-than of self and other
+%lt: Bool = %self.lt(%other)        // reads: self is-less-than other
+%lt: Bool = slt<S32>(%self, %other)  // reads: less-than of self and other
 ```
 
 ### Chaining and Nesting
@@ -194,8 +194,8 @@ require T: typename, Compare<T>
 ### Monomorphization
 
 ```tessera
-swap<S32>(#x, #y)    ; instantiates @"_D.swap<S32>"
-swap<F64>(#p, #q)    ; instantiates @"_D.swap<F64>"
+swap<S32>(#x, #y)    // instantiates @"_D.swap<S32>"
+swap<F64>(#p, #q)    // instantiates @"_D.swap<F64>"
 ```
 
 - A concrete version is generated for each instantiation at compile time.
@@ -286,9 +286,9 @@ Template variables:
 ## Calling Convention
 
 ```tessera
-@callconv("c")      ; C ABI
-@callconv("fast")   ; LLVM fastcc
-@callconv("cold")   ; rarely-called routine
+@callconv("c")      // C ABI
+@callconv("fast")   // LLVM fastcc
+@callconv("cold")   // rarely-called routine
 ```
 
 `@external("c")` routines use `"c"` without it. A Tessera routine used as a C callback (for example `heap_alloc_fn` in an
@@ -342,7 +342,7 @@ record Animal
 @callconv("c")
 routine dog_speak(#state: Ptr) -> Void
     block entry():
-        ; ...
+        // ...
         return()
 
 routine make_dog() -> Animal
@@ -353,7 +353,7 @@ routine make_dog() -> Animal
 routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():
         #state: Ptr := #self.state
-        #self.speak_fn(#state)          ; call through the Callable field
+        #self.speak_fn(#state)          // call through the Callable field
         return()
 ```
 

@@ -91,7 +91,7 @@ handling, zeroing) would be a different attribute if it's ever needed. The compi
 reference from another file is an error ("routine 'u256_limb' is private to stdlib/div256.tess").
 
 ```tessera
-private routine audit(%a: Account) -> Bool      ; only this file can call it
+private routine audit(%a: Account) -> Bool      // only this file can call it
 
 record Account
     id:              U64

@@ -7,10 +7,10 @@ Attributes start with the `@` sigil and attach metadata to routines, records, fi
 ## Syntax
 
 ```tessera
-@name                    ; standalone
-@name(arg)               ; with argument
-@[a, b, c]               ; multiple, grouped
-@[a(x), b, c(y)]         ; grouped, with arguments
+@name                    // standalone
+@name(arg)               // with argument
+@[a, b, c]               // multiple, grouped
+@[a(x), b, c(y)]         // grouped, with arguments
 ```
 
 An attribute goes on the line before the declaration it annotates, or directly before a field or parameter.
@@ -25,16 +25,16 @@ The calling convention. `@external("c")` routines use `"c"` without it, so it's 
 that C calls back (one stored in a `Callable<@callconv("c"), …>`), or to pick `"fast"` / `"cold"`.
 
 ```tessera
-@callconv("c")      ; C ABI
-@callconv("fast")   ; LLVM fastcc
-@callconv("cold")   ; rarely called
+@callconv("c")      // C ABI
+@callconv("fast")   // LLVM fastcc
+@callconv("cold")   // rarely called
 ```
 
 ```tessera
 @[external("c"), symbol("malloc")]
 routine c_malloc(%size: CSize) -> Ptr
 
-; a Tessera routine stored in a C-ABI Callable
+/// a Tessera routine stored in a C-ABI Callable
 @callconv("c")
 routine heap_free_fn(#state: Ptr, #ptr: Ptr) -> Void
 ```
@@ -71,7 +71,7 @@ preset MY_ALIGN: U64 = 32
 record AlignedBuffer
     data: Array<Byte, 64>
 
-; field-level — used for manual unions
+/// field-level — used for manual unions
 record UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
@@ -89,7 +89,7 @@ zero or several fields.
 
 ```tessera
 @aggregate
-record CDuration        ; struct { double seconds; } in C
+record CDuration        // struct { double seconds; } in C
     seconds: F64
 
 @[aggregate, aligned(32)]
@@ -191,8 +191,8 @@ routine min3(%a: S32, %b: S32, %c: S32) -> S32
 Declares a routine whose implementation lives outside Tessera. The routine has no body.
 
 ```tessera
-@external("c")     ; C library function
-@external("llvm")  ; LLVM instruction/intrinsic via @template
+@external("c")     // C library function
+@external("llvm")  // LLVM instruction/intrinsic via @template
 ```
 
 ### `@symbol`
@@ -249,7 +249,7 @@ supported, so there is no `endian` key.
 ```tessera
 @target(size: 64)
 @target(os: "windows")
-@target(os: "linux", abi: "musl")          ; several keys = all must match
+@target(os: "linux", abi: "musl")          // several keys = all must match
 @target(arch: "aarch64", os: "macos")
 ```
 
@@ -271,8 +271,8 @@ feature. Prefix a feature with `!` to require its absence.
 
 ```tessera
 @feature("avx2")
-@feature("avx2", "bmi2")        ; both required
-@feature(!"avx2")               ; the fallback
+@feature("avx2", "bmi2")        // both required
+@feature(!"avx2")               // the fallback
 ```
 
 Feature names use LLVM spelling (`avx2`, `popcnt`, `neon`, `sve`, `crc`, `zbb`, …), and a name unknown for the
@@ -282,15 +282,15 @@ per-architecture:
 ```tessera
 @[target(arch: "x86_64"), feature("avx2")]
 routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
-    ; AVX2 path — uses @external("llvm") vector intrinsics
+    // AVX2 path — uses @external("llvm") vector intrinsics
     block entry():
-        ; ...
+        // ...
 
 @[target(arch: "x86_64"), feature(!"avx2")]
 routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
-    ; scalar fallback
+    // scalar fallback
     block entry():
-        ; ...
+        // ...
 ```
 
 ### Selection Rules
@@ -317,7 +317,7 @@ routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
 From `stdlib/memory.tess`:
 
 ```tessera
-; CSize is U64 on 64-bit (no-op bitcast) and U32 on 32-bit (truncation).
+// CSize is U64 on 64-bit (no-op bitcast) and U32 on 32-bit (truncation).
 
 @target(size: 64)
 routine u64_to_csize(%n: U64) -> CSize

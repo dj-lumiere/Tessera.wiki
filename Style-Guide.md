@@ -19,13 +19,13 @@ These are conventions, not rules the compiler enforces. The stdlib follows them.
 A block whose only statement is `return` adds indirection without meaning. Use the inline terminator:
 
 ```tessera
-; avoid
+// avoid
 branch %done ? finish(%result) : continue(%i)
 
 block finish(%v: T):
     return(%v)
 
-; prefer
+// prefer
 branch %done ? return(%result) : continue(%i)
 ```
 
@@ -57,15 +57,15 @@ branch %in_bounds ? load(%index) : trap()
 Pure `%` operations may be chained or inlined when the intermediate **has no name worth keeping**:
 
 ```tessera
-; chained — the intermediate is anonymous
+// chained — the intermediate is anonymous
 %is_right: Bool = %node.bitand(1).ne(0)
 %right_child: S64 = %node.shl(1).bitor(1)
 
-; inlined argument — a mechanical rename
+// inlined argument — a mechanical rename
 jump loop(%i.add(1), %acc)
 jump shift_children(%i.sub(1), #left, #right, %mid)
 
-; inlined store value
+// inlined store value
 #self.length = %length.sub(1)
 ```
 
@@ -100,5 +100,6 @@ Aligning the `:` / `=` columns of a run of related bindings is common in the std
 
 - Put `conform` / `require` at column 0, directly under the header.
 - Use `Self` inside type-associated routines rather than repeating `List<T>`.
-- Section stdlib-style files with a `; -- title ---` rule, and start each file with a header comment that explains
+- Section stdlib-style files with a `// -- title ---` rule, and start each file with a header comment that explains
   the type's invariants and layout.
+- Document declarations with `///` Markdown doc comments directly above them; use `//` for everything else.

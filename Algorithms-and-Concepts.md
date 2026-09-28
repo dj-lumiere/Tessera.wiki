@@ -77,7 +77,7 @@ The routines that implement a conditional conformance repeat the constraint:
 routine Option<T>.eq(%self: Self, %other: Self) -> Bool
 require T: typename, Equal<T>
     block entry():
-        ; ...
+        // ...
 ```
 
 **Top-level**: a conformance no record can carry is its own declaration: a multi-type concept, or a concept for a
@@ -147,7 +147,7 @@ require T: typename, Compare<T>
         %half: U64 = %hi.sub(%lo).div(2)
         %mid: U64 = %lo.add(%half)
         %v: T := #arr[%mid]
-        %cmp: S32 = %v.compare(%target)          ; or: T.compare(%v, %target)
+        %cmp: S32 = %v.compare(%target)          // or: T.compare(%v, %target)
         select:
             %cmp.eq(0) -> return(Option<U64>.some(%mid))
             %cmp.lt(0) -> loop(%mid.add(1), %hi)
@@ -193,7 +193,7 @@ A three-way comparison, used by `SortedDict`, `SortedSet`, and `List.sort`.
 ```tessera
 concept Compare<T>
 require T: typename
-    ; -1 when a < b, 0 when equal, 1 when a > b
+    /// -1 when a < b, 0 when equal, 1 when a > b
     routine Self.compare(%a: Self, %b: Self) -> S32
 ```
 
@@ -204,7 +204,7 @@ The heap ordering used by `PriorityQueue`.
 ```tessera
 concept Priority<T>
 require T: typename
-    ; true when a should be closer to the top than b
+    /// true when a should be closer to the top than b
     routine Self.less(%a: Self, %b: Self) -> Bool
 ```
 
@@ -215,7 +215,7 @@ Traversal. Every collection iterator conforms to this.
 ```tessera
 concept Iterator<T, Iter>
 require T: typename, Iter: typename
-    ; the next element, or Option<T>.none() when exhausted
+    /// the next element, or Option<T>.none() when exhausted
     routine Iter.next(#self: Ptr<Self>) -> Option<T>
 ```
 
@@ -236,7 +236,7 @@ routine Task.less(%a: Self, %b: Self) -> Bool
         %r: Bool = %da.lt(%db)
         return(%r)
 
-; Task can now be used in PriorityQueue<Task>
+// Task can now be used in PriorityQueue<Task>
 ```
 
 How the stdlib implements `Compare` and `Hash` for integers (`stdlib/types/S64.tess`, generated):

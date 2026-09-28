@@ -137,8 +137,8 @@ The stdlib keeps the conversion in one place, per target (`stdlib/memory.tess`):
 routine c_strlen(#s: Ptr<Byte>) -> CSize
 
 %raw: CSize = c_strlen(#my_str)
-%len: U64 = csize_to_u64(%raw)        ; identity on 64-bit, zext on 32-bit
-; ... work in U64 from here ...
+%len: U64 = csize_to_u64(%raw)        // identity on 64-bit, zext on 32-bit
+// ... work in U64 from here ...
 ```
 
 ---
@@ -160,9 +160,9 @@ to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<By
 ## Pointers
 
 ```tessera
-Ptr<T>       ; typed pointer — T is the pointee type used by load/store/index
-Ptr          ; untyped (opaque) pointer — must be converted before load/store
-null         ; typed null literal
+Ptr<T>       // typed pointer — T is the pointee type used by load/store/index
+Ptr          // untyped (opaque) pointer — must be converted before load/store
+null         // typed null literal
 ```
 
 Both map to LLVM's opaque `ptr`. The type parameter exists only for the type checker.
@@ -171,7 +171,7 @@ Both map to LLVM's opaque `ptr`. The type parameter exists only for the type che
 #p:   Ptr<S32> = alloca<S32>
 #raw: Ptr      = bitcast<Ptr<S32>, Ptr>(#p)
 #q:   Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
-#r:   Ptr<S64> = #p.cast<S64>()               ; Ptr<T>.cast<U>() — same thing, method form
+#r:   Ptr<S64> = #p.cast<S64>()               // Ptr<T>.cast<U>() — same thing, method form
 ```
 
 Pointer helpers (`stdlib/types/ptr.tess`): `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`,
@@ -184,7 +184,7 @@ parameter is `#self: Ptr<Self>`:
 
 ```tessera
 #list: Ptr<List<S32>> = ...
-%len: U64 = #list.length()   ; List<S32>.length(#list)
+%len: U64 = #list.length()   // List<S32>.length(#list)
 ```
 
 **Concept conformance doesn't carry over.** `Ptr<T>` doesn't automatically conform to `Equal`, `Hash`, or any other
@@ -192,10 +192,10 @@ concept that T satisfies. Pointer equality is always **address equality**: two p
 the same location, not when their referents are equal.
 
 ```tessera
-; address equality — are these the same allocation?
+// address equality — are these the same allocation?
 %same: Bool = #a.ptr_eq(#b)
 
-; value equality — do they point to equal content? (explicit loads required)
+// value equality — do they point to equal content? (explicit loads required)
 %va: T := #a
 %vb: T := #b
 %eq: Bool = %va.eq(%vb)
@@ -210,21 +210,21 @@ couldn't be expressed.
 ## Array
 
 ```tessera
-Array<T, N>   ; fixed-size inline array (LLVM [N x T]); N is a compile-time S64
+Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time S64
 ```
 
 ```tessera
-; declaration and initialization
+// declaration and initialization
 #arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([1, 2, 3, 4, 5])
 
-; multi-dimensional
+// multi-dimensional
 #matrix: Ptr<Array<Array<S32, 3>, 3>> = alloca<Array<Array<S32, 3>, 3>>
 
-; size via a preset
+/// size via a preset
 preset SIZE: U64 = 8
 #buf: Ptr<Array<Byte, SIZE>> = alloca<Array<Byte, SIZE>>
 
-; as a record field — indexed in place
+/// as a record field — indexed in place
 record Node
     keys: Array<S64, 7>
 
@@ -264,10 +264,10 @@ alignment, and calling convention, and reading or building it costs nothing. It 
 implicit conversion between it and its field. This is what makes newtypes free:
 
 ```tessera
-record Meters           ; an LLVM double, passed in a float register like F64
+record Meters           // an LLVM double, passed in a float register like F64
     value: F64
 
-record F128             ; an LLVM i128
+record F128             // an LLVM i128
     bits: Bits128
 ```
 
@@ -308,16 +308,16 @@ See [require](#require-generic-parameter-declaration) below.
 ### Field Access
 
 ```tessera
-; value record — extract a field (no memory access)
+// value record — extract a field (no memory access)
 %px: F32 = %p.x
 
-; through a pointer — load a field
+// through a pointer — load a field
 %px2: F32 := #ptr.x
 
-; through a pointer — store a field
+// through a pointer — store a field
 #ptr.x = 3.0
 
-; through a pointer — address of a field (no memory access)
+// through a pointer — address of a field (no memory access)
 #px_ptr: Ptr<F32> = #ptr.x
 ```
 
@@ -446,9 +446,9 @@ require T: typename
 `require` declares the kind of each generic parameter and any concept constraints.
 
 ```tessera
-require T: typename                 ; T is a type parameter
-require N: U64                      ; N is an S64 value parameter (compile-time constant)
-require T: typename, Compare<T>     ; plus a concept constraint
+require T: typename                 // T is a type parameter
+require N: U64                      // N is an S64 value parameter (compile-time constant)
+require T: typename, Compare<T>     // plus a concept constraint
 require K: typename, V: typename, HashEqual<K>, Equal<V>
 ```
 
@@ -467,23 +467,23 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
   clause lists the constraints that routine needs, which may be fewer than the type's:
 
 ```tessera
-; free routine
+/// free routine
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: U64) -> Ptr<T>
 require T: typename
     block entry():
-        ; ...
+        // ...
 
-; type-associated — only needs T to be a type
+/// type-associated — only needs T to be a type
 routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
 require T: typename
     block entry():
-        ; ...
+        // ...
 
-; type-associated — needs Equal<T> for element comparison
+/// type-associated — needs Equal<T> for element comparison
 routine List<T>.eq(%self: Self, %other: Self) -> Bool
 require T: typename, Equal<T>
     block entry():
-        ; ...
+        // ...
 ```
 
 Routines of non-generic types (`String`, `S64`, …) have no `require` clause.
@@ -500,7 +500,7 @@ preset NODE_CHILDREN: U64 = NODE_KEYS.add(1)
 preset BUF_SIZE: U64 = 1024
 preset ALIGN: S64 = max(alignof<S64>(), alignof<F64>())
 
-; associated constant — lives in a type's namespace
+/// associated constant — lives in a type's namespace
 preset S64.MAX: S64 = 9223372036854775807
 ```
 
@@ -520,9 +520,9 @@ A preset of `Array` type is read-only static data: a constant global in the bina
 ```tessera
 preset K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
-%k_t:   S32                   := K[%t]      ; K[i] is a place: load it with :=
-#table: Ptr<Array<S32, 4>>    = K           ; the name alone is the address
-%k2:    S32                   = K.get(2)    ; Array methods work through that address
+%k_t:   S32                   := K[%t]      // K[i] is a place: load it with :=
+#table: Ptr<Array<S32, 4>>    = K           // the name alone is the address
+%k2:    S32                   = K.get(2)    // Array methods work through that address
 ```
 
 - Elements are integer, float, or `Bool` literals (or integer presets), or nested array literals. Each must be in
@@ -566,27 +566,27 @@ Type conversions are always explicit. There are two layers:
 2. **Type methods**: named conversions defined per type.
 
    ```tessera
-   ; integer widening / narrowing: exact, or it panics
-   %wide:   S64 = %narrow.to_s64()      ; S32 → S64 always fits
-   %wideu:  U64 = %narrow.to_u64()      ; S32 → U64 panics on a negative value
-   %narrow: S32 = %wide.to_s32()        ; panics outside S32's range
-   %low:    S32 = %wide.to_s32_wrap()   ; keeps the low 32 bits
-   %sat:    S32 = %wide.to_s32_clamp()  ; saturates
+   // integer widening / narrowing: exact, or it panics
+   %wide:   S64 = %narrow.to_s64()      // S32 → S64 always fits
+   %wideu:  U64 = %narrow.to_u64()      // S32 → U64 panics on a negative value
+   %narrow: S32 = %wide.to_s32()        // panics outside S32's range
+   %low:    S32 = %wide.to_s32_wrap()   // keeps the low 32 bits
+   %sat:    S32 = %wide.to_s32_clamp()  // saturates
    %maybe:  Option<S32> = %wide.to_s32_checked()
 
-   ; raw bits
+   // raw bits
    %bits:   Bits64 = %x.bits()
    %back:   F64    = F64.from_bits(%bits)
    %number: U64    = U64.from_bits(%bits)
 
-   ; any type — generic method form of the intrinsics
+   // any type — generic method form of the intrinsics
    %narrow: S32 = %wide.trunc<S32>()
 
-   ; float ↔ integer (float → integer truncates toward zero)
-   %n: S32 = %f.to_s32()                ; panics on NaN or out of range; also _checked, _clamp
+   // float ↔ integer (float → integer truncates toward zero)
+   %n: S32 = %f.to_s32()                // panics on NaN or out of range; also _checked, _clamp
    %f: F64 = %n.to_f64()
 
-   ; float size
+   // float size
    %d: F64 = %f.to_f64()
    %f: F32 = %d.to_f32()
    ```
@@ -598,9 +598,9 @@ The full method list per type is in [Operations → Conversions](Operations#type
 ## Type Information
 
 ```tessera
-%size:  U64 = sizeof<S32>()        ; = 4
+%size:  U64 = sizeof<S32>()        // = 4
 %size2: U64 = sizeof<List<S32>>()
-%align: U64 = alignof<F64>()       ; = 8
+%align: U64 = alignof<F64>()       // = 8
 ```
 
 `sizeof` and `alignof` are compile-time intrinsics provided by the compiler and folded to constants. They are also

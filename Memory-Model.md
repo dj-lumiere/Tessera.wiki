@@ -18,25 +18,25 @@ Memory in Tessera is completely explicit: no hidden allocation, no automatic dea
   pointer, field, or element) it's a store.
 
 ```tessera
-%v: S32 = 42           ; binding
-#p = %v                ; store — no annotation
-%w: S32 := #p          ; load
+%v: S32 = 42           // binding
+#p = %v                // store — no annotation
+%w: S32 := #p          // load
 ```
 
 A place expression (`#p.field`, `#p[i]`, `#p.field[i]`) on the right of an annotated `=` is its **address**, not
 its value:
 
 ```tessera
-#from: Ptr<Byte>      = #base[%start]    ; pointer to element %start (GEP only)
-#pay:  Ptr<Payload> = #self.payload    ; pointer to a record field (GEP only)
-%byte: Byte        := #base[%start]    ; the byte itself (GEP + load)
+#from: Ptr<Byte>      = #base[%start]    // pointer to element %start (GEP only)
+#pay:  Ptr<Payload> = #self.payload    // pointer to a record field (GEP only)
+%byte: Byte        := #base[%start]    // the byte itself (GEP + load)
 ```
 
 On a **value** record, `%s.field` extracts the field. That touches no memory, so it uses `=`:
 
 ```tessera
 %len:  U64     = %self.length
-#data: Ptr<T>  = %self.data           ; pointer-typed field of a value record
+#data: Ptr<T>  = %self.data           // pointer-typed field of a value record
 ```
 
 ---
@@ -44,10 +44,10 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 ## Stack Allocation (alloca)
 
 ```tessera
-#x:   Ptr<T>           = alloca<T>                     ; uninitialized
-#x:   Ptr<T>           = alloca<T>([%initial])         ; initialized with one value
-#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>           ; array, uninitialized
-#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([a, b, …]) ; array, initialized
+#x:   Ptr<T>           = alloca<T>                     // uninitialized
+#x:   Ptr<T>           = alloca<T>([%initial])         // initialized with one value
+#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>           // array, uninitialized
+#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([a, b, …]) // array, initialized
 ```
 
 The initializer is always a bracketed list; a scalar or record slot takes a one-element list:
@@ -78,10 +78,10 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 ### Record Fields
 
 ```tessera
-%px: F32 = %point.x         ; value record: extract
-%px: F32 := #ptr.x          ; pointer: GEP + load
-#ptr.x = 3.14               ; pointer: GEP + store
-#px_ptr: Ptr<F32> = #ptr.x  ; pointer: GEP only (field address)
+%px: F32 = %point.x         // value record: extract
+%px: F32 := #ptr.x          // pointer: GEP + load
+#ptr.x = 3.14               // pointer: GEP + store
+#px_ptr: Ptr<F32> = #ptr.x  // pointer: GEP only (field address)
 ```
 
 ### Pointer Index
@@ -89,18 +89,18 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 `#p[i]` addresses the `i`-th `T` from `#p: Ptr<T>`.
 
 ```tessera
-%elem: S32 := #data[%i]     ; load
-#data[%i] = %val            ; store
-%first: S32 := #data[0]     ; constant index
-#elem_ptr: Ptr<S32> = #data[%i]   ; element address
+%elem: S32 := #data[%i]     // load
+#data[%i] = %val            // store
+%first: S32 := #data[0]     // constant index
+#elem_ptr: Ptr<S32> = #data[%i]   // element address
 ```
 
 ### Nested Access
 
 ```tessera
-%value: S32 := #node.inner.value      ; record inside record
-%key:   K   := #node.keys[%i]         ; Array<K, N> field, indexed in place
-%x:     F32 := #points[%i].x          ; record inside a pointer-indexed buffer
+%value: S32 := #node.inner.value      // record inside record
+%key:   K   := #node.keys[%i]         // Array<K, N> field, indexed in place
+%x:     F32 := #points[%i].x          // record inside a pointer-indexed buffer
 #points[%i].x = 1.0
 ```
 
@@ -109,8 +109,8 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert to an element pointer:
 
 ```tessera
-%e: S32 = #arr.get(2)                      ; Array<S32, 5>.get — traps if out of bounds
-#elems: Ptr<S32> = #arr.cast<S32>()        ; Ptr<Array<S32, 5>> → Ptr<S32>
+%e: S32 = #arr.get(2)                      // Array<S32, 5>.get — traps if out of bounds
+#elems: Ptr<S32> = #arr.cast<S32>()        // Ptr<Array<S32, 5>> → Ptr<S32>
 %e2: S32 := #elems[2]
 ```
 
@@ -135,7 +135,7 @@ the helpers.
 ### Default Heap Allocator
 
 ```tessera
-; backed by libc malloc / realloc / free
+// backed by libc malloc / realloc / free
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 ```
@@ -143,11 +143,11 @@ the helpers.
 ### Generic Helpers
 
 ```tessera
-#p: Ptr<T> = alloc<T>(#alloc, %count)          ; sizeof<T>() * count bytes (null on failure)
-#p: Ptr<T> = realloc<T>(#alloc, #old, %count)  ; resize
-free<T>(#alloc, #p)                            ; release
-zero<T>(#p, %count)                            ; memset 0
-copy<T>(#dst, #src, %count)                    ; memcpy (non-overlapping)
+#p: Ptr<T> = alloc<T>(#alloc, %count)          // sizeof<T>() * count bytes (null on failure)
+#p: Ptr<T> = realloc<T>(#alloc, #old, %count)  // resize
+free<T>(#alloc, #p)                            // release
+zero<T>(#p, %count)                            // memset 0
+copy<T>(#dst, #src, %count)                    // memcpy (non-overlapping)
 ```
 
 ### Who Holds the Allocator
@@ -160,10 +160,10 @@ visibility.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.new(#alloc)   ; the allocator is recorded here
+  %list_val: List<S32> = List<S32>.new(#alloc)   // the allocator is recorded here
   #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
-  #list.push(42)                                  ; may grow via the stored allocator
-  #list.free()                                    ; releases via the stored allocator
+  #list.push(42)                                  // may grow via the stored allocator
+  #list.free()                                    // releases via the stored allocator
   ```
 
 ---
@@ -171,13 +171,13 @@ visibility.
 ## Pointer Arithmetic
 
 ```tessera
-; element-wise: address of element i (preferred)
+// element-wise: address of element i (preferred)
 #next: Ptr<S32> = #p[%i]
 
-; byte-wise: Ptr<T>.offset(%bytes)
+// byte-wise: Ptr<T>.offset(%bytes)
 #q: Ptr<S32> = #p.offset(8)
 
-; reinterpret
+// reinterpret
 #bytes: Ptr<Byte> = #p.cast<Byte>()
 #raw:   Ptr     = bitcast<Ptr<S32>, Ptr>(#p)
 #typed: Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)

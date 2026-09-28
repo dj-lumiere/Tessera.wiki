@@ -51,7 +51,7 @@ To preserve SSA discipline and keep control flow explicit. Block-parameter loops
 the loop state is always visible.
 
 ```tessera
-; equivalent to for (i = 0; i < n; i++)
+// equivalent to for (i = 0; i < n; i++)
 jump loop(0)
 
 block loop(%i: U64):
@@ -74,9 +74,9 @@ was tried and dropped: readability comes from decomposing code into well-named b
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 #data: Ptr<S32> = alloc<S32>(#alloc, 100)
 
-; ... use
+// ... use
 
-free<S32>(#alloc, #data)   ; explicit release
+free<S32>(#alloc, #data)   // explicit release
 ```
 
 Because release is explicit, the code flow always shows when deallocation happens.
@@ -96,7 +96,7 @@ Block parameters read like function arguments:
 
 ```tessera
 block loop(%i: U64, %sum: S64):
-    ; %i and %sum are this block's inputs
+    // %i and %sum are this block's inputs
 ```
 
 The semantics are identical, and block parameters are lowered to phi nodes during code generation. They also make

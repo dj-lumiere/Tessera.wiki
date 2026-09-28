@@ -38,22 +38,22 @@ record Option<T>
 conform Equal<Option<T>> when T: typename, Equal<T>
 conform Hash<Option<T>>  when T: typename, Hash<T>
 require T: typename
-    tag: Bool      ; true = Some
-    value: T       ; meaningful only when tag is true
+    tag: Bool      // true = Some
+    value: T       // meaningful only when tag is true
 ```
 
 ```tessera
-; construction
+// construction
 %some: Option<S32> = Option<S32>.some(42)
 %none: Option<S32> = Option<S32>.none()
 
-; predicates and extraction take a pointer
+// predicates and extraction take a pointer
 #opt: Ptr<Option<S32>> = alloca<Option<S32>>([%some])
 %is_some: Bool = #opt.is_some()
 %is_none: Bool = #opt.is_none()
-%val: S32 = #opt.unwrap()          ; traps on None
+%val: S32 = #opt.unwrap()          // traps on None
 
-; or read the fields of the value directly
+// or read the fields of the value directly
 %tag: Bool = %some.tag
 %v:   S32  = %some.value
 ```
@@ -82,15 +82,15 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `S64`.
 ```tessera
 #arr: Ptr<Array<S32, 8>> = alloca<Array<S32, 8>>([1, 2, 3, 4, 5, 6, 7, 8])
 
-%len:  U64 = Array<S32, 8>.length()        ; = 8 (typewise)
-%elem: S32 = #arr.get(%i)                  ; traps if out of bounds
-#arr.set(%i, %val)                         ; traps if out of bounds
-#first: Ptr<S32> = #arr.as_ptr()           ; pointer to element 0
-%same: Bool = #arr.eq(#other)              ; element-wise, needs Equal<T>
+%len:  U64 = Array<S32, 8>.length()        // = 8 (typewise)
+%elem: S32 = #arr.get(%i)                  // traps if out of bounds
+#arr.set(%i, %val)                         // traps if out of bounds
+#first: Ptr<S32> = #arr.as_ptr()           // pointer to element 0
+%same: Bool = #arr.eq(#other)              // element-wise, needs Equal<T>
 
-; in-place range helpers — half-open [start, end), no bounds checks
-#arr.shift_right(%start, %end)             ; move [start, end) one slot right
-#arr.shift_left(%start, %end)              ; move [start, end) one slot left
+// in-place range helpers — half-open [start, end), no bounds checks
+#arr.shift_right(%start, %end)             // move [start, end) one slot right
+#arr.shift_left(%start, %end)              // move [start, end) one slot left
 #arr.copy(%dst_start, #src, %src_start, %count)
 ```
 
@@ -115,15 +115,15 @@ record List<T>
 #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
 
 #list.push(%val)
-%last: S32 = #list.pop()              ; traps if empty
-%elem: S32 = #list.get(%i)            ; traps if out of bounds
-#list.set(%i, %val)                   ; traps if out of bounds
+%last: S32 = #list.pop()              // traps if empty
+%elem: S32 = #list.get(%i)            // traps if out of bounds
+#list.set(%i, %val)                   // traps if out of bounds
 
 %len:   U64  = #list.length()
 %empty: Bool = #list.is_empty()
-#list.reserve(%capacity)              ; grow to at least %capacity
-#list.clear()                         ; length = 0, keeps capacity
-#list.sort()                          ; stable, needs Compare<T>
+#list.reserve(%capacity)              // grow to at least %capacity
+#list.clear()                         // length = 0, keeps capacity
+#list.sort()                          // stable, needs Compare<T>
 #list.free()
 ```
 
@@ -139,11 +139,11 @@ A double-ended queue: a dynamic array with a centered start index, so both ends 
 %dq_val: CircularList<S32> = CircularList<S32>.new(#alloc)
 #circular_list: Ptr<CircularList<S32>> = alloca<CircularList<S32>>([%dq_val])
 
-#circular_list.push_back(%val)                ; also: push
+#circular_list.push_back(%val)                // also: push
 #circular_list.push_front(%val)
-%back:  S32 = #circular_list.pop_back()       ; also: pop — traps if empty
-%front: S32 = #circular_list.pop_front()      ; traps if empty
-%elem:  S32 = #circular_list.get(%i)          ; logical index from the front
+%back:  S32 = #circular_list.pop_back()       // also: pop — traps if empty
+%front: S32 = #circular_list.pop_front()      // traps if empty
+%elem:  S32 = #circular_list.get(%i)          // logical index from the front
 #circular_list.set(%i, %val)
 
 %len:   U64  = #circular_list.length()
@@ -180,13 +180,13 @@ keys in the order their current entries were created:
 %map_val: Dict<S32, S64> = Dict<S32, S64>.new(#alloc)
 #map: Ptr<Dict<S32, S64>> = alloca<Dict<S32, S64>>([%map_val])
 
-#map.put(%key, %val)                  ; insert or update in place
+#map.put(%key, %val)                  // insert or update in place
 %has: Bool = #map.contains(%key)
-%v:   S64  = #map.get(%key)           ; traps if missing — check contains() first
-%removed: Bool = #map.remove(%key)    ; false if absent
+%v:   S64  = #map.get(%key)           // traps if missing — check contains() first
+%removed: Bool = #map.remove(%key)    // false if absent
 
 %len: U64 = #map.length()
-%same: Bool = #map.eq(#other)         ; same key→value pairs, order ignored
+%same: Bool = #map.eq(#other)         // same key→value pairs, order ignored
 #map.free()
 ```
 
@@ -204,11 +204,11 @@ removing and re-adding moves it to the end.
 %set_val: Set<S32> = Set<S32>.new(#alloc)
 #set: Ptr<Set<S32>> = alloca<Set<S32>>([%set_val])
 
-%added:   Bool = #set.add(%key)       ; false if already present
+%added:   Bool = #set.add(%key)       // false if already present
 %has:     Bool = #set.contains(%key)
-%removed: Bool = #set.remove(%key)    ; false if absent
+%removed: Bool = #set.remove(%key)    // false if absent
 %len:     U64  = #set.length()
-%same:    Bool = #set.eq(#other)      ; same elements, order ignored
+%same:    Bool = #set.eq(#other)      // same elements, order ignored
 #set.free()
 ```
 
@@ -224,12 +224,12 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 %map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.new(#alloc)
 #map: Ptr<SortedDict<S32, S64>> = alloca<SortedDict<S32, S64>>([%map_val])
 
-#map.put(%key, %val)                  ; insert or update
+#map.put(%key, %val)                  // insert or update
 %has: Bool = #map.contains(%key)
-%v:   S64  = #map.get(%key)           ; traps if missing
+%v:   S64  = #map.get(%key)           // traps if missing
 %removed: Bool = #map.remove(%key)
 
-; order statistics — rank 0 is the smallest key; traps if out of range
+// order statistics — rank 0 is the smallest key; traps if out of range
 %k: S32 = #map.key_order(%rank)
 %w: S64 = #map.get_order(%rank)
 
@@ -250,10 +250,10 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 %set_val: SortedSet<S32> = SortedSet<S32>.new(#alloc)
 #set: Ptr<SortedSet<S32>> = alloca<SortedSet<S32>>([%set_val])
 
-%added:   Bool = #set.add(%key)       ; false if already present
+%added:   Bool = #set.add(%key)       // false if already present
 %has:     Bool = #set.contains(%key)
 %removed: Bool = #set.remove(%key)
-%k:       S32  = #set.get_order(%rank) ; rank-th smallest; traps if out of range
+%k:       S32  = #set.get_order(%rank) // rank-th smallest; traps if out of range
 %len:     U64  = #set.length()
 #set.free()
 ```
@@ -271,11 +271,11 @@ O(log n).
 %list_val: SortedList<S32> = SortedList<S32>.new(#alloc)
 #list: Ptr<SortedList<S32>> = alloca<SortedList<S32>>([%list_val])
 
-#list.push(%val)                      ; append
-#list.insert(%i, %val)                ; insert before position %i
+#list.push(%val)                      // append
+#list.insert(%i, %val)                // insert before position %i
 %v: S32 = #list.get(%i)
 #list.set(%i, %val)
-%old: S32 = #list.remove(%i)          ; returns the removed element
+%old: S32 = #list.remove(%i)          // returns the removed element
 %len: U64 = #list.length()
 #list.free()
 ```
@@ -293,8 +293,8 @@ A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` shoul
 #pq: Ptr<PriorityQueue<Task>> = alloca<PriorityQueue<Task>>([%pq_val])
 
 #pq.push(%task)
-%top:  Task = #pq.peek()              ; traps if empty
-%next: Task = #pq.pop()               ; traps if empty
+%top:  Task = #pq.peek()              // traps if empty
+%next: Task = #pq.pop()               // traps if empty
 %len:   U64  = #pq.length()
 %empty: Bool = #pq.is_empty()
 #pq.reserve(%capacity)

@@ -6,14 +6,25 @@ The surface syntax of a Tessera source file (`.tess`).
 
 ## Comments
 
-`;` starts a comment that runs to the end of the line.
+`//` starts a comment that runs to the end of the line, and `///` starts a doc comment. There are no block
+comments. (Until 2026-09-28 comments started with `;`; the compiler now rejects `;` with a hint.)
 
 ```tessera
-; full-line comment
-%x: S64 = 42   ; trailing comment
+// full-line comment
+%x: S64 = 42   // trailing comment
+
+/// Divides with remainder. The divisor must be nonzero.
+///
+/// - `%u`: the dividend
+/// - `%d`: the divisor
+routine u256_divrem(%u: U256, %d: U256) -> U256DivRem
 ```
 
-There are no block comments.
+A doc comment documents what directly follows it: a declaration (routine, record, choice, preset, concept, conform,
+or the attribute line above one), a record field, a choice member, or a concept's required routine. Its text is
+Markdown: `` `code` ``, lists, and paragraphs separated by a `///` line. Parameters are described in a list, by
+their sigiled names. File headers, section rules (`// -- limbs ---`), and comments inside routine bodies are plain
+`//` comments.
 
 ---
 
@@ -83,13 +94,13 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 Layout uses indentation, 4 spaces per level:
 
 ```tessera
-record Point                      ; declaration header
-require T: typename               ; require / conform clauses: column 0, right after the header
-    x: F32                        ; members: one level in
+record Point                      // declaration header
+require T: typename               // require / conform clauses: column 0, right after the header
+    x: F32                        // members: one level in
 
-routine f(%n: U64) -> U64         ; routine header
-    block entry():                ; blocks: one level in
-        %m: U64 = %n.add(1)       ; statements: two levels in
+routine f(%n: U64) -> U64         // routine header
+    block entry():                // blocks: one level in
+        %m: U64 = %n.add(1)       // statements: two levels in
         return(%m)
 ```
 

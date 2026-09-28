@@ -33,7 +33,7 @@ Hello, world!
 
 **Sigils:** `%` SSA value · `#` pointer · `@` attribute
 
-`trap` is not a keyword; it's a `@noreturn` routine in the prelude. Comments start with `;`. See
+`trap` is not a keyword; it's a `@noreturn` routine in the prelude. Comments start with `//`, doc comments with `///`. See
 [Lexical Structure](Lexical-Structure).
 
 ---
@@ -56,13 +56,13 @@ routine add(%a: S32, %b: S32) -> S32
 ## Types
 
 ```tessera
-%a: S32  = 42          ; signed 32-bit integer (S8 to S256; U8 to U256 are unsigned)
-%b: F64  = 3.14        ; 64-bit float
+%a: S32  = 42          // signed 32-bit integer (S8 to S256; U8 to U256 are unsigned)
+%b: F64  = 3.14        // 64-bit float
 %c: Bool = true
-%d: Byte = b'A'        ; byte literal
-%e: Char = 'A'         ; Unicode scalar value
+%d: Byte = b'A'        // byte literal
+%e: Char = 'A'         // Unicode scalar value
 
-#p: Ptr<S32> = alloca<S32>    ; typed pointer
+#p: Ptr<S32> = alloca<S32>    // typed pointer
 ```
 
 See [Type System](Type-System).
@@ -74,15 +74,15 @@ See [Type System](Type-System).
 `:=` always loads. `=` binds when annotated and stores when not.
 
 ```tessera
-#x: Ptr<S32> = alloca<S32>          ; stack allocation
-#x = 42                             ; store
-%v: S32 := #x                       ; load
+#x: Ptr<S32> = alloca<S32>          // stack allocation
+#x = 42                             // store
+%v: S32 := #x                       // load
 
-#y: Ptr<S32> = alloca<S32>([7])     ; allocation with an initial value
+#y: Ptr<S32> = alloca<S32>([7])     // allocation with an initial value
 
-#buf: Ptr<S64> = alloc<S64>(#alloc, 8)   ; heap allocation via an allocator
-#buf[2] = 99                        ; indexed store
-%elem: S64 := #buf[2]               ; indexed load
+#buf: Ptr<S64> = alloc<S64>(#alloc, 8)   // heap allocation via an allocator
+#buf[2] = 99                        // indexed store
+%elem: S64 := #buf[2]               // indexed load
 free<S64>(#alloc, #buf)
 ```
 
@@ -104,7 +104,7 @@ routine count_to(%n: U64) -> Void
         branch %done ? return() : body(%i)
 
     block body(%i: U64):
-        ; ... use %i here
+        // ... use %i here
         jump loop(%i.add(1))
 ```
 
@@ -116,7 +116,7 @@ argument.
 ```tessera
 branch %cond ? then_block() : else_block()
 
-; inline terminators
+// inline terminators
 branch %is_valid ? process() : trap()
 branch %is_done ? return(0) : continue(%i)
 ```
@@ -157,12 +157,12 @@ There are no operators; everything is a method:
 
 ```tessera
 %sum:  S64  = %a.add(%b)
-%q:    S64  = %a.div(%b)        ; signed, because %a and %b are S64; panics on overflow
-%h:    U64  = %u.mul_wrap(%k)   ; modular arithmetic is asked for by name
+%q:    S64  = %a.div(%b)        // signed, because %a and %b are S64; panics on overflow
+%h:    U64  = %u.mul_wrap(%k)   // modular arithmetic is asked for by name
 %fl:   F64  = %x.div(%y)
 %wide: S64  = %small.to_s64()
 
-; pure operations may be chained or inlined
+// pure operations may be chained or inlined
 %is_right: Bool = %node.bitand(1).ne(0)
 jump loop(%i.add(1))
 ```
@@ -174,11 +174,11 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 ## Routine Calls
 
 ```tessera
-%result: S32 = compute(%a, %b)            ; free routine
-%r: S64 = identity<S64>(%x)               ; generic routine
-%len: U64 = #list.length()                ; method on a pointer receiver (#self)
-%same: Bool = %s.eq(%t)                   ; method on a value receiver (%self)
-%list: List<S32> = List<S32>.new(#alloc)  ; typewise (no receiver)
+%result: S32 = compute(%a, %b)            // free routine
+%r: S64 = identity<S64>(%x)               // generic routine
+%len: U64 = #list.length()                // method on a pointer receiver (#self)
+%same: Bool = %s.eq(%t)                   // method on a value receiver (%self)
+%list: List<S32> = List<S32>.new(#alloc)  // typewise (no receiver)
 ```
 
 ---
@@ -190,10 +190,10 @@ record Point
     x: F32
     y: F32
 
-%p: Point = Point { x: 1.0, y: 2.0 }   ; construction
-%px: F32 = %p.x                        ; field of a value
-%py: F32 := #ptr.y                     ; field through a pointer (load)
-#ptr.x = 3.0                           ; field through a pointer (store)
+%p: Point = Point { x: 1.0, y: 2.0 }   // construction
+%px: F32 = %p.x                        // field of a value
+%py: F32 := #ptr.y                     // field through a pointer (load)
+#ptr.x = 3.0                           // field through a pointer (store)
 ```
 
 ---
@@ -242,7 +242,7 @@ See [Collections](Collections).
 @[external("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<Byte>) -> S32
 
-c_printf("value: %lld\n", %val)      ; extra arguments get C's default promotions
+c_printf("value: %lld\n", %val)      // extra arguments get C's default promotions
 ```
 
 ---
