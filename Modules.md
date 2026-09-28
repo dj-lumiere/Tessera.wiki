@@ -59,13 +59,27 @@ like `Std::Arch`, as `Std::Arch::F128`, not in a `Std::F128` module of its own.
 
 | Level | Visible to | How |
 |-------|------------|-----|
-| file | the declaring file | `priv` |
+| file | the declaring file | `private` |
 | solution | everything compiled with it | the default |
 | outside the solution | other solutions | listed in the solution's interface source |
 
-Everything that isn't `priv` is visible by default. Because a module is only a namespace, helpers can be shared
-between files and directories freely: the F128 helpers split across `types/F128.tess`, `f128_math.tess`, and
+Everything that isn't `private` is visible by default. Because a module is only a namespace, helpers can be
+shared between files and directories freely: the F128 helpers split across `types/F128.tess`, `f128_math.tess`, and
 `wide_div.tess` don't have to become one file to stay out of reach.
+
+`private` also applies to a record field (decided 2026-09-28). Only the declaring file can read or write a private
+field or build the record with a literal; other files go through that file's routines. It's the one keyword for
+hiding, for declarations and fields alike: there's no separate `secret`, and security-sensitive data (constant-time
+handling, zeroing) would be a different attribute if it's ever needed. The compiler enforces both today: a
+reference from another file is an error ("routine 'u256_limb' is private to stdlib/div256.tess").
+
+```tessera
+private routine audit(%a: Account) -> Bool      ; only this file can call it
+
+record Account
+    id:              U64
+    private balance: U64
+```
 
 ### Declarations and implementations
 
@@ -122,7 +136,7 @@ makes two things part of the ABI:
 - **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, and
   symbols follow the Itanium C++ mangling exactly: `Std::Format::write_str` becomes `_ZN3Std6Format9write_strE`
   followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `S128`, and
-  `BF16`, is mangled as a named type by its path (`Std::Arch::S128` is `N3Std4Arch4I128E`), not as a C++ built-in.
+  `BF16`, is mangled as a named type by its path (`Std::Arch::S128` is `N3Std4Arch4S128E`), not as a C++ built-in.
   Sigils don't appear in symbols.
 - **Record layout.** The default follows std430. std140 and other layouts are chosen per record with an attribute.
 
@@ -136,4 +150,5 @@ between the two.
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Record fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
+| M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. |
 | M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? |

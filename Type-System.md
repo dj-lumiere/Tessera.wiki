@@ -323,6 +323,15 @@ See [require](#require-generic-parameter-declaration) below.
 
 See [Memory Model](Memory-Model#the-rule) for the `=` / `:=` rule.
 
+A field marked `private` can be read, written, or given in a record literal only in the file that declares the
+record; code elsewhere goes through that file's routines. See [Modules → Visibility](Modules#visibility).
+
+```tessera
+record FdWriter
+    private fd:     S32
+    private failed: Bool
+```
+
 ---
 
 ## Choice

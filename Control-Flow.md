@@ -17,7 +17,8 @@ block name(%param: Type, ...):
 - Block parameters carry dataflow across blocks, replacing LLVM IR's phi nodes.
 - A block with no parameters is written `block name():`.
 - Each block ends with exactly one terminator.
-- The first block of a routine is `entry`, and it has no parameters.
+- The first block of a routine is `entry`, and it has no parameters. A routine without any blocks is a
+  compile error unless it's [`@external`](Attributes#external).
 
 ```tessera
 routine example(%n: S32) -> S32

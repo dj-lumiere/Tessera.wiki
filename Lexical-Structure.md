@@ -17,11 +17,11 @@ There are no block comments.
 
 ---
 
-## Keywords (19)
+## Keywords (20)
 
 | Group        | Keywords                                                                                |
 |--------------|-----------------------------------------------------------------------------------------|
-| Declarations | `routine`, `block`, `record`, `choice`, `const`, `concept`, `conform`, `require`, `typename` |
+| Declarations | `routine`, `block`, `record`, `choice`, `const`, `concept`, `conform`, `require`, `typename`, `private` |
 | Terminators  | `jump`, `branch`, `select`, `switch`, `return`, `unreachable`                           |
 | Memory       | `alloca`                                                                                |
 | Literals     | `true`, `false`, `null`                                                                 |
