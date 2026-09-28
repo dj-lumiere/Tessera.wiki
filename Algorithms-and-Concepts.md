@@ -115,7 +115,8 @@ conform Sendable<U64>
 
 - **At declaration.** A conformance whose types are fixed (`conform Equal<Point>`) is checked against the concept
   when the program is compiled, whether or not anything uses it. Every required routine must exist on its owner with
-  the same number of parameters, the same sigils, and the same types, and the same return type. Routine type
+  the same number of parameters, the same sigils, and the same types, and the same return type. The sigil follows
+  the type, so where the concept writes `%self: Self`, a pointer type (`Ptr<T>`, `Addr`) declares `#self: Self`. Routine type
   parameters (`Self.format<W>`) are matched by count. A generic conformance (`Equal<Option<T>>`) is checked for each
   concrete type the first time it's used.
 - **At use.** A generic routine's `require` concepts are checked when a call instantiates it, and a record's when its

@@ -184,6 +184,7 @@ write_line(#out)
 | `%f.format_fixed(#out, %digits)` | the same floats with exactly `%digits` digits after the point, like C's `%.*f`, rounded from the exact value, ties to even (`0.125` at 2 is `0.12`) |
 | `%b.format(#out)` | `true` / `false` |
 | `%s.format(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
+| `#p.format(#out)` | a `Ptr<T>` or `Addr` as its address in hex after `0x`, no leading zeros (`0x7ffd5e8c1a40`, null is `0x0`); never what it points to |
 | `write_line(#out)` | `"\n"` |
 
 `FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
