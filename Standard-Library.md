@@ -352,8 +352,8 @@ allocation failure. Bugs (contract violations) still `trap()`.
 
 ```tessera
 record Result<T, E>
-conform Equal<Result<T, E>> require T: typename, E: typename, Equal<T>, Equal<E>
-conform Hash<Result<T, E>>  require T: typename, E: typename, Hash<T>, Hash<E>
+conform Equal<Result<T, E>> when T: typename, E: typename, Equal<T>, Equal<E>
+conform Hash<Result<T, E>>  when T: typename, E: typename, Hash<T>, Hash<E>
 require T: typename, E: typename
     tag:   Bool     ; true = Ok
     value: T        ; meaningful only when tag is true

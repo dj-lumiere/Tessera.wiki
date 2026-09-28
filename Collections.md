@@ -35,8 +35,8 @@ A tagged "maybe" value, returned by iterators and `String.find` (`stdlib/types/o
 
 ```tessera
 record Option<T>
-conform Equal<Option<T>> require T: typename, Equal<T>
-conform Hash<Option<T>>  require T: typename, Hash<T>
+conform Equal<Option<T>> when T: typename, Equal<T>
+conform Hash<Option<T>>  when T: typename, Hash<T>
 require T: typename
     tag: Bool      ; true = Some
     value: T       ; meaningful only when tag is true

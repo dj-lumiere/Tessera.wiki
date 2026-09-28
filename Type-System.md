@@ -456,7 +456,11 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
 
 - `typename`: the parameter accepts any type.
 - A concrete type such as `S64`: the parameter is a compile-time value of that type.
-- A concept name: the argument must conform to that concept.
+- A concept name: the argument must conform to that concept. The compiler checks it where the constraint applies:
+  a routine's when a call instantiates it, a record's when its type is formed.
+- A record's `require` holds for every instantiation. A conformance that holds only sometimes says so with `when`
+  (`conform Equal<Option<T>> when T: typename, Equal<T>`), and a constraint only some routines need goes on those
+  routines. See [Algorithms and Concepts](Algorithms-and-Concepts#declaring-conformance).
 - Everything goes in one comma-separated clause at column 0, right after the `record` / `routine` / `concept` header
   and before the members or the first `block`.
 - Every generic routine carries its own `require` clause, including type-associated routines of generic types. The

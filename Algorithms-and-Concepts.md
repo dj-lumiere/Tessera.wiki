@@ -7,8 +7,8 @@
 A concept is a **compile-time contract**: a named set of routines that a type must provide.
 
 - It isn't a runtime interface: no vtable, no boxing.
-- Conformance is **explicit**: a type declares it with `conform`, and the compiler checks that the required routines
-  exist.
+- Conformance is **explicit**: a type declares it with `conform`, and the compiler checks the declaration against
+  the concept's routines, signature by signature (see [How Conformance Is Checked](#how-conformance-is-checked)).
 - It costs nothing at runtime.
 
 ```tessera
@@ -17,12 +17,13 @@ require T: typename
     routine Self.required_method(...) -> ...
 ```
 
-Inside a concept, **`Self` is the conforming type**, the type that writes `conform Name<...>`. For
-`record S64 conform Equal<S64>`, `Self` is `S64`. For `record ListIter<T> conform Iterator<T, ListIter<T>>`, `Self`
-is `ListIter<T>`.
+A required routine written `routine Self.name` belongs to the concept's **first** parameter, and inside a required
+routine **`Self` is its owner**. For `record S64 conform Equal<S64>`, `Self` is `S64`. When the routines belong to
+another parameter, they name it: `Iterator<T, Iter>` requires `routine Iter.next(#self: Ptr<Self>) -> Option<T>`, so
+for `ListIter<T> conform Iterator<T, ListIter<T>>` the owner and `Self` are `ListIter<T>`.
 
-A concept that constrains several types at once has no single conformer. Its required routines name their owner
-explicitly (from the playground's lazy segment tree):
+A concept that constrains several types at once names each routine's owner the same way (from the playground's lazy
+segment tree):
 
 ```tessera
 concept LazySegmentOps<T, L>
@@ -38,7 +39,8 @@ require T: typename, L: typename
 
 ## Declaring Conformance
 
-`conform` goes at column 0 right after the record header, before `require`.
+`conform` goes at column 0 on the lines right after the record header, next to `require`. A clause belongs to the
+header only if it follows it line by line; after a blank line, `conform` starts a declaration of its own (below).
 
 **Unconditional**: the type always satisfies the concept.
 
@@ -52,17 +54,22 @@ conform Equal<String>, Compare<String>, Hash<String>
     length: U64
 ```
 
-**Conditional**: the type satisfies the concept only when its parameters do. Each `conform` line carries its own
-`require`:
+**Conditional**: the type satisfies the concept only when its parameters do. The conditions follow `when`, in the
+same form as `require`:
 
 ```tessera
 record Option<T>
-conform Equal<Option<T>> require T: typename, Equal<T>
-conform Hash<Option<T>>  require T: typename, Hash<T>
+conform Equal<Option<T>> when T: typename, Equal<T>
+conform Hash<Option<T>>  when T: typename, Hash<T>
 require T: typename
     tag: Bool
     value: T
 ```
+
+`require` and `when` mean different things. A record's `require` holds for **every** instantiation: `record
+PriorityQueue<T> require T: typename, Priority<T>` rejects `PriorityQueue<Job>` unless `Job` is a `Priority`. A
+`when` only limits the conformance: `Option<Job>` is fine for any `Job`, and it's `Equal` exactly when `Job` is.
+Constraints that only some routines need go on those routines (`List<T>.eq` requires `Equal<T>`; the record doesn't).
 
 The routines that implement a conditional conformance repeat the constraint:
 
@@ -73,17 +80,51 @@ require T: typename, Equal<T>
         ; ...
 ```
 
-> The collections currently declare `conform Equal<List<T>>` unconditionally, with `Equal<T>` placed in the record's
-> own `require` clause. Read literally, that makes `Equal<T>` mandatory for every `List<T>`. See
-> [Roadmap](Roadmap#open-questions).
+**Top-level**: a conformance no record can carry is its own declaration: a multi-type concept, or a concept for a
+type declared in another file. `stdlib/format.tess` declares `Format` for the built-in types this way, next to their
+`format` routines.
 
-**Refinement**: a concept can require another concept with `conform`:
+```tessera
+conform LazySegmentOps<RangeSum, RangeAdd>
+conform Format<S8>, Format<S16>, Format<S32>, Format<S64>, Format<S128>, Format<S256>
+conform Equal<Pair<A, B>> when A: typename, B: typename, Equal<A>, Equal<B>
+```
+
+**Refinement**: a concept can require another concept with `conform`. A concept that has no routines of its own and
+only refines others is satisfied by satisfying them, with no declaration: every type that is `Equal` and `Hash` is a
+`HashEqual`.
 
 ```tessera
 concept HashEqual<T>
 conform Equal<T>, Hash<T>
 require T: typename
 ```
+
+**Markers**: a concept with no routines and nothing to refine holds only where it's declared. It states a capability
+the compiler can't see in signatures, and a `@target` on the declaration can limit it to some targets (the proposed
+atomics use this; see [Roadmap](Roadmap#open-questions) #26).
+
+```tessera
+concept Sendable<T>
+require T: typename
+
+conform Sendable<U64>
+```
+
+### How Conformance Is Checked
+
+- **At declaration.** A conformance whose types are fixed (`conform Equal<Point>`) is checked against the concept
+  when the program is compiled, whether or not anything uses it. Every required routine must exist on its owner with
+  the same number of parameters, the same sigils, and the same types, and the same return type. Routine type
+  parameters (`Self.format<W>`) are matched by count. A generic conformance (`Equal<Option<T>>`) is checked for each
+  concrete type the first time it's used.
+- **At use.** A generic routine's `require` concepts are checked when a call instantiates it, and a record's when its
+  type is formed. The error says which constraint failed and why:
+
+  ```text
+  Equal<Point> doesn't hold, which 'same' requires: no conformance to Equal<Point> is declared
+  Priority<Job> doesn't hold, which PriorityQueue<Job> requires: ...
+  ```
 
 ---
 
@@ -93,14 +134,14 @@ List the concept in a generic routine's `require` clause. Inside the body, the c
 `T` values, either as methods or through the explicit namespace:
 
 ```tessera
-routine binary_search<T>(#arr: Ptr<T>, %len: U64, %target: T) -> S64
+routine binary_search<T>(#arr: Ptr<T>, %len: U64, %target: T) -> Option<U64>
 require T: typename, Compare<T>
     block entry():
         jump loop(0, %len)
 
     block loop(%lo: U64, %hi: U64):
         %done: Bool = %lo.ge(%hi)
-        branch %done ? return(-1) : check(%lo, %hi)
+        branch %done ? return(Option<U64>.none()) : check(%lo, %hi)
 
     block check(%lo: U64, %hi: U64):
         %half: U64 = %hi.sub(%lo).div(2)
@@ -108,7 +149,7 @@ require T: typename, Compare<T>
         %v: T := #arr[%mid]
         %cmp: S32 = %v.compare(%target)          ; or: T.compare(%v, %target)
         select:
-            %cmp.eq(0) -> return(%mid)
+            %cmp.eq(0) -> return(Option<U64>.some(%mid))
             %cmp.lt(0) -> loop(%mid.add(1), %hi)
             _ -> loop(%lo, %mid)
 ```
@@ -152,7 +193,7 @@ A three-way comparison, used by `SortedDict`, `SortedSet`, and `List.sort`.
 ```tessera
 concept Compare<T>
 require T: typename
-    ; < 0 when a < b, 0 when equal, > 0 when a > b
+    ; -1 when a < b, 0 when equal, 1 when a > b
     routine Self.compare(%a: Self, %b: Self) -> S32
 ```
 
@@ -173,9 +214,9 @@ Traversal. Every collection iterator conforms to this.
 
 ```tessera
 concept Iterator<T, Iter>
-require T: typename
+require T: typename, Iter: typename
     ; the next element, or Option<T>.none() when exhausted
-    routine Self.next(#self: Ptr<Self>) -> Option<T>
+    routine Iter.next(#self: Ptr<Self>) -> Option<T>
 ```
 
 ---
@@ -198,7 +239,7 @@ routine Task.less(%a: Self, %b: Self) -> Bool
 ; Task can now be used in PriorityQueue<Task>
 ```
 
-How the stdlib implements `Compare` for integers (`stdlib/types/i64.tess`):
+How the stdlib implements `Compare` and `Hash` for integers (`stdlib/types/S64.tess`, generated):
 
 ```tessera
 routine S64.compare(%self: Self, %other: Self) -> S32
@@ -212,7 +253,7 @@ routine S64.compare(%self: Self, %other: Self) -> S32
 
 routine S64.hash(%self: Self) -> U64
     block entry():
-        %h: U64 = xxh64_hash_i64(%self, 0)
+        %h: U64 = xxh64_hash_u64(U64.from_bits(%self.bits()), 0)
         return(%h)
 ```
 
