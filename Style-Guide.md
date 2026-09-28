@@ -143,6 +143,8 @@ change. It works line by line, so it keeps comments and line breaks, and formatt
   block follows its routine header directly.
 - **Doc comments** sit directly on what they document, above its attributes: doc comment, then `@attributes`, then
   the declaration.
+- **Section comments** (a top-level comment group with a `// --`, `// ==`, or `// ──` divider) have a blank line
+  before and after. A plain `//` comment directly above a declaration stays on it.
 - **`:`, `=`, and `->`** have one space on each side. Consecutive lines of one kind align them: bindings, record and
   choice fields, and `when` arms. A line of another kind ends the run.
 

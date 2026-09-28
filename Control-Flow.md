@@ -169,6 +169,19 @@ Compares one value with constants: integer literals, presets, `Byte` or `Char` l
 lowers to an LLVM `switch` (a jump table or a binary search), and a choice `when` without `_` must list every member,
 so adding a member makes each such `when` an error until it's handled. An integer `when %v:` needs a `_` arm.
 
+An arm may list several values, and a value may appear in only one arm. There are no range patterns: test a range in
+the condition form with `between` / `in_range`.
+
+```tessera
+when %c:
+    b'+', b'-'         -> sign(%c)
+    b' ', b'\t', b'\n' -> skip()
+    _                  -> continue
+when:
+    %c.between(b'0', b'9') -> digit(%c)
+    _                      -> other(%c)
+```
+
 ```tessera
 when %value:
     literal -> target()
