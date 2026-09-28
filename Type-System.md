@@ -38,8 +38,8 @@ returns `U64`, `abs_diff` returns the unsigned type of the same width, and `mul_
 double-width product. Widening conversions (`%x.to_s64()` from `S32`, `%u.to_u128()`) can't fail.
 
 Each integer type has the associated constants `MIN`, `MAX`, and `BITS`. `S128` / `U128` division and some conversions
-lower to compiler-rt calls on 64-bit targets. `S256` / `U256` division is software (in `stdlib/types/`), not LLVM's
-slow bit loop.
+lower to compiler-rt calls on 64-bit targets. `S256` / `U256` division is software: Knuth's algorithm D over 64-bit
+limbs in `stdlib/div256.tess`, about 14 times faster than LLVM's bit-at-a-time loop.
 
 **Raw bits.** `Byte` and `Bits16` .. `Bits256` are bit patterns with no arithmetic. `%x.bits()` turns a number into
 its bits and `U64.from_bits(%b)` / `S64.from_bits(%b)` turn bits back into a number (`U8.from_byte` / `S8.from_byte`

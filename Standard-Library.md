@@ -20,6 +20,7 @@ stdlib/
 ├── float_parse.tess          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
 ├── bignat.tess               ; BigNat<N>: fixed-capacity big naturals for exact float text
 ├── wide_div.tess             ; 2-by-1 and 3-by-2 limb division (divq on x86_64, Möller–Granlund elsewhere)
+├── div256.tess               ; U256 / S256 division (Knuth's algorithm D over wide_div's steps)
 ├── f128_math.tess            ; F128 math functions, erf, gamma (192-bit intermediate, Payne-Hanek)
 ├── f128_extra.tess           ; F128 sin_pi / cos_pi / tan_pi (exact reduction, correctly rounded)
 ├── f128_core/                ; CORE-MATH binary128 ports via RazorForge (MIT, LICENSE-CORE-MATH):
