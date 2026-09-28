@@ -32,28 +32,38 @@ Operations come in two layers:
 The prelude intrinsics are free generic routines that map 1:1 to LLVM instructions through `@template`:
 
 ```tessera
-@[external("llvm"), template("{result} = icmp slt {T} {%a}, {%b}")]
-routine slt<T>(%a: T, %b: T) -> Bool
+@[external("llvm"), template("{result} = sdiv {T} {%a}, {%b}")]
+routine sdiv<T>(%a: T, %b: T) -> T
 require T: typename
 ```
 
-Each type then exposes them as member routines:
+Each type then exposes them as member routines, adding the checks the language promises:
 
 ```tessera
-routine S64.lt(%self: Self, %other: Self) -> Bool
+routine S64.div(%self: Self, %other: Self) -> Self
     block entry():
-        %r: Bool = slt<Self>(%self, %other)
+        ; ... panic on a zero divisor or MIN.div(-1) ...
+        %r: Self = sdiv<Self>(%self, %other)
         return(%r)
 ```
 
-User code calls the method form. The intrinsics carry LLVM's signedness in their names; the methods take it from
-the type:
+A method can also be the template itself. The ordered integer comparisons work this way, so the prelude has no
+`slt` / `ult` family: signedness belongs to the type, and `S64.lt` is simply `icmp slt`.
+
+```tessera
+@[external("llvm"), template("{result} = icmp slt i64 {%self}, {%other}")]
+routine S64.lt(%self: Self, %other: Self) -> Bool
+```
+
+User code calls the method form. Where LLVM has separate signed and unsigned instructions, the intrinsics keep both
+names and the methods pick by type:
 
 | Intrinsic (prelude)                   | Method (types)                        |
 |---------------------------------------|---------------------------------------|
 | `band`, `bor`, `bxor`, `bnot`         | `bitand`, `bitor`, `bitxor`, `bitnot` |
 | `ieq`, `ine`                          | `eq`, `ne` (integers, `Bool`)         |
-| `slt` / `ult`, `sdiv` / `udiv`, `srem` / `urem`, `ashr` / `lshr` | `lt`, `div`, `rem`, `shr` on `S` / `U` types |
+| `sdiv` / `udiv`, `srem` / `urem`, `ashr` / `lshr` | `div`, `rem`, `shr` on `S` / `U` types |
+| `shl`                                 | `shl`                                 |
 | `fadd`, `fsub`, `fmul`                | `add`, `sub`, `mul` (floats)          |
 | `feq`, `fne`                          | `eq`, `ne` (floats)                   |
 | `flt`, `fle`, `fgt`, `fge`            | `lt`, `le`, `gt`, `ge` (floats)       |
@@ -112,9 +122,12 @@ overflow panic with `TrapCode.Overflow`; see [Semantics](#semantics) for the `_c
 %r: S32 = %v.rotr(%n)      ; rotate right
 ```
 
-The shift amount has the same type as the value. An amount outside `0 ..< BITS` is poison
-([Roadmap #8](Roadmap#open-questions)); `shl_checked` / `shr_checked` return `none` for it, and `shl_wrap` /
-`shr_wrap` take the amount modulo the width.
+The shift amount has the same type as the value. A shift by `BITS` or more shifts every bit out: `shl` gives 0,
+`shr` gives 0 on `U` types and the sign fill (0 or -1) on `S` types. A negative amount counts as out of range. This
+is the arithmetic meaning (`x · 2ⁿ mod 2^w` is 0 for n ≥ w), and it keeps multi-word code simple:
+`hi.shl(s).bitor(lo.shr(64.sub(s)))` is right at `s = 0` too ([Roadmap #8](Roadmap#open-questions)).
+`shl_checked` / `shr_checked` return `none` for an out-of-range amount, and `shl_wrap` / `shr_wrap` take it modulo
+the width, as x86 hardware does.
 
 ### Comparison
 
@@ -223,8 +236,8 @@ Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
 - **Eager evaluation.** A call runs where it's written, even if a later `branch` wouldn't use it, and both sides of a
   select are evaluated. Compute an operation that is only valid on one path (`%length.sub(1)` when the length may be
   0) in that path's block, or as a `branch` arm argument, which is evaluated only when the arm is taken.
-- **Shifts.** A shift amount ≥ the bit width yields an LLVM poison value. Keep the amount in `0..width-1`, or use
-  `_checked` / `_wrap`.
+- **Shifts.** A shift by the bit width or more shifts every bit out (0, or the sign fill for `shr` on `S`); a
+  variable amount costs a compare and a select, a constant one nothing. `_checked` / `_wrap` are the alternatives.
 - **Floats.** IEEE 754. Comparisons are ordered: any comparison involving NaN is `false`, except `ne`, which is also
   ordered and therefore `false` for NaN too.
 

@@ -73,12 +73,11 @@ generic over their operand type:
 | Group                 | Intrinsics                                             |
 |-----------------------|--------------------------------------------------------|
 | Integer arithmetic    | `add`, `sub`, `mul`                                    |
-| Signed / unsigned compare | `slt`, `sgt`, `sle`, `sge` / `ult`, `ugt`, `ule`, `uge` |
 | Division              | `sdiv`, `srem`, `udiv`, `urem`, `frem`                 |
 | Overflow and saturation | `sadd_overflows` … `umul_overflows`, `sadd_sat` … `usub_sat`, `smin` / `smax` / `umin` / `umax` |
 | Bitwise               | `band`, `bor`, `bxor`, `bnot`                          |
 | Equality              | `ieq`, `ine`                                           |
-| Shifts                | `shl`, `ashr`, `lshr`                                  |
+| Shifts                | `shl`, `ashr`, `lshr` (the three LLVM shift instructions) |
 | Float arithmetic      | `fadd`, `fsub`, `fmul`, `fdiv`                         |
 | Float compare (ordered) | `feq`, `fne`, `flt`, `fgt`, `fle`, `fge`             |
 | Conversions           | `sext`, `zext`, `trunc`, `bitcast`, `fptosi`, `fptoui`, `sitofp`, `uitofp`, `fpext`, `fptrunc`, `ptrtoint`, `inttoptr` |
@@ -86,6 +85,8 @@ generic over their operand type:
 | Control               | `trap()` (`@noreturn`)                                 |
 
 User code normally calls the per-type methods that wrap these (`%a.add(%b)` rather than `add<S64>(%a, %b)`).
+Ordered integer comparisons have no intrinsic: `S*.lt` and `U*.lt` are themselves templates for `icmp slt` /
+`icmp ult`, since the type already says which.
 See [Operations → Two Layers](Operations#two-layers).
 
 `sizeof<T>()`, `alignof<T>()`, `max(...)`, and `min(...)` in constant expressions are compiler intrinsics. They
