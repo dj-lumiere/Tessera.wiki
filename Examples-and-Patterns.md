@@ -109,7 +109,8 @@ routine dijkstra(
 ) -> Void
     block entry():
         %pq_val: PriorityQueue<DijkstraEntry> = PriorityQueue<DijkstraEntry>.construct(#alloc)
-        #pq: Ptr<PriorityQueue<DijkstraEntry>> = alloca<PriorityQueue<DijkstraEntry>>([%pq_val])
+        #pq: Ptr<PriorityQueue<DijkstraEntry>> = alloca
+        #pq.store(%pq_val)
         jump fill_inf(0, #pq)
 
     block fill_inf(%i: U64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
@@ -177,7 +178,7 @@ routine dijkstra(
 **Key patterns:**
 
 - `Priority<T>` implemented by a plain `less` routine, with conformance declared on the record.
-- The collection value goes into a stack slot (`alloca<...>([%pq_val])`) so its `#self` methods can be called.
+- The collection value goes into a stack slot (`alloca`, then `.store(%pq_val)`) so its `#self` methods can be called.
 - Stale entries are skipped by comparing distances before relaxing.
 - Nested loops (queue drain, then edge scan) carry all their state in block parameters.
 - Long parameter lists span lines inside `( )`, and a long `branch` uses `\`.
@@ -250,7 +251,7 @@ record IntResult
 
 routine IntResult.err(%code: S32) -> Self
     block entry():
-        #payload_buf: Ptr<UnionTwo<S64, S32>> = alloca<UnionTwo<S64, S32>>
+        #payload_buf: Ptr<UnionTwo<S64, S32>> = alloca
         #payload_buf.zeroinit(1)   // the S32 view covers only 4 of 8 bytes
         #err_view: Ptr<S32> = #payload_buf.cast<S32>()
         #err_view.store(%code)
@@ -314,7 +315,8 @@ routine create_data(#alloc: Ptr<Allocator>, %n: U64) -> Ptr<S32>
 routine main() -> S32
     block entry():
         %heap: Allocator = make_heap_allocator()
-        #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
+        #alloc: Ptr<Allocator> = alloca
+        #alloc.store(%heap)
 
         #data: Ptr<S32> = create_data(#alloc, 100)
         // ... use

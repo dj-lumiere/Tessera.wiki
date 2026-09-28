@@ -62,7 +62,7 @@ routine add(%a: S32, %b: S32) -> S32
 %d: Byte = b'A'        // byte literal
 %e: Char = 'A'         // Unicode scalar value
 
-#p: Ptr<S32> = alloca<S32>    // typed pointer
+#p: Ptr<S32> = alloca    // typed pointer
 ```
 
 See [Type System](Type-System).
@@ -74,11 +74,12 @@ See [Type System](Type-System).
 `=` only binds. Memory is read with `#p.load()` and written with `#p.store(%v)`.
 
 ```tessera
-#x: Ptr<S32> = alloca<S32>          // stack allocation
+#x: Ptr<S32> = alloca          // stack allocation
 #x.store(42)                             // store
 %v: S32 = #x.load()                       // load
 
-#y: Ptr<S32> = alloca<S32>([7])     // allocation with an initial value
+#y: Ptr<S32> = alloca     // allocation with an initial value
+#y.store(7)
 
 #buf: Ptr<S64> = alloc<S64>(#alloc, 8)   // heap allocation via an allocator
 #buf[2].store(99)                        // indexed store
@@ -222,10 +223,12 @@ Collections store their allocator; you pass it once, to `new`.
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
+#alloc: Ptr<Allocator> = alloca
+#alloc.store(%heap)
 
 %list_val: List<S64> = List<S64>.construct(#alloc)
-#list: Ptr<List<S64>> = alloca<List<S64>>([%list_val])
+#list: Ptr<List<S64>> = alloca
+#list.store(%list_val)
 #list.push(10)
 #list.push(20)
 %first: S64 = #list.get(0)

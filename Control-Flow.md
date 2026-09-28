@@ -334,7 +334,8 @@ cross-block value:
 ```tessera
 routine sum_slot(%n: U64) -> U64
     block entry():
-        #total: Ptr<U64> = alloca<U64>([0])
+        #total: Ptr<U64> = alloca
+        #total.store(0)
         jump loop(0, #total)
 
     block loop(%i: U64, #total: Ptr<U64>):

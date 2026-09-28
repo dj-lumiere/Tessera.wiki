@@ -11,7 +11,8 @@ These apply to every collection in `stdlib/collection/`:
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)
-  #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
+  #list: Ptr<List<S32>> = alloca
+  #list.store(%list_val)
   ```
 
 - **Contract violations trap.** Out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection, and `get` of a
@@ -52,7 +53,8 @@ require T: typename
 %none: Option<S32> = Option<S32>.none()
 
 // predicates and extraction take a pointer
-#opt: Ptr<Option<S32>> = alloca<Option<S32>>([%some])
+#opt: Ptr<Option<S32>> = alloca
+#opt.store(%some)
 %is_some: Bool = #opt.is_some()
 %is_none: Bool = #opt.is_none()
 %val: S32 = #opt.unwrap()          // traps on None
@@ -86,7 +88,8 @@ be the i-th whole array, since `[]` is plain address arithmetic.
 
 ```tessera
 %init: Array<S32, 8> = Array<S32, 8>.from([1, 2, 3, 4, 5, 6, 7, 8])
-#arr: Ptr<Array<S32, 8>> = alloca<Array<S32, 8>>([%init])
+#arr: Ptr<Array<S32, 8>> = alloca
+#arr.store(%init)
 
 %len:  U64 = Array<S32, 8>.length()        // = 8 (typewise)
 %elem: S32 = #arr.get(%i)                  // traps if out of bounds
@@ -118,7 +121,8 @@ record List<T>
 
 ```tessera
 %list_val: List<S32> = List<S32>.construct(#alloc)
-#list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
+#list: Ptr<List<S32>> = alloca
+#list.store(%list_val)
 
 #list.push(%val)
 %last: S32 = #list.pop()              // traps if empty
@@ -143,7 +147,8 @@ A double-ended queue: a dynamic array with a centered start index, so both ends 
 
 ```tessera
 %dq_val: CircularList<S32> = CircularList<S32>.construct(#alloc)
-#circular_list: Ptr<CircularList<S32>> = alloca<CircularList<S32>>([%dq_val])
+#circular_list: Ptr<CircularList<S32>> = alloca
+#circular_list.store(%dq_val)
 
 #circular_list.push_back(%val)                // also: push
 #circular_list.push_front(%val)
@@ -184,7 +189,8 @@ keys in the order their current entries were created:
 
 ```tessera
 %map_val: Dict<S32, S64> = Dict<S32, S64>.construct(#alloc)
-#map: Ptr<Dict<S32, S64>> = alloca<Dict<S32, S64>>([%map_val])
+#map: Ptr<Dict<S32, S64>> = alloca
+#map.store(%map_val)
 
 #map.put(%key, %val)                  // insert or update in place
 %has: Bool = #map.contains(%key)
@@ -208,7 +214,8 @@ removing and re-adding moves it to the end.
 
 ```tessera
 %set_val: Set<S32> = Set<S32>.construct(#alloc)
-#set: Ptr<Set<S32>> = alloca<Set<S32>>([%set_val])
+#set: Ptr<Set<S32>> = alloca
+#set.store(%set_val)
 
 %added:   Bool = #set.add(%key)       // false if already present
 %has:     Bool = #set.contains(%key)
@@ -228,7 +235,8 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 
 ```tessera
 %map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.construct(#alloc)
-#map: Ptr<SortedDict<S32, S64>> = alloca<SortedDict<S32, S64>>([%map_val])
+#map: Ptr<SortedDict<S32, S64>> = alloca
+#map.store(%map_val)
 
 #map.put(%key, %val)                  // insert or update
 %has: Bool = #map.contains(%key)
@@ -254,7 +262,8 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
 %set_val: SortedSet<S32> = SortedSet<S32>.construct(#alloc)
-#set: Ptr<SortedSet<S32>> = alloca<SortedSet<S32>>([%set_val])
+#set: Ptr<SortedSet<S32>> = alloca
+#set.store(%set_val)
 
 %added:   Bool = #set.add(%key)       // false if already present
 %has:     Bool = #set.contains(%key)
@@ -275,7 +284,8 @@ O(log n).
 
 ```tessera
 %list_val: SortedList<S32> = SortedList<S32>.construct(#alloc)
-#list: Ptr<SortedList<S32>> = alloca<SortedList<S32>>([%list_val])
+#list: Ptr<SortedList<S32>> = alloca
+#list.store(%list_val)
 
 #list.push(%val)                      // append
 #list.insert(%i, %val)                // insert before position %i
@@ -296,7 +306,8 @@ A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` shoul
 
 ```tessera
 %pq_val: PriorityQueue<Task> = PriorityQueue<Task>.construct(#alloc)
-#pq: Ptr<PriorityQueue<Task>> = alloca<PriorityQueue<Task>>([%pq_val])
+#pq: Ptr<PriorityQueue<Task>> = alloca
+#pq.store(%pq_val)
 
 #pq.push(%task)
 %top:  Task = #pq.peek()              // traps if empty
@@ -326,7 +337,8 @@ require T: typename
 routine sum_list(#list: Ptr<List<S64>>) -> S64
     block entry():
         %it_val: ListIter<S64> = ListIter<S64>.construct(#list)
-        #it: Ptr<ListIter<S64>> = alloca<ListIter<S64>>([%it_val])
+        #it: Ptr<ListIter<S64>> = alloca
+        #it.store(%it_val)
         jump loop(#it, 0)
 
     block loop(#it: Ptr<ListIter<S64>>, %acc: S64):

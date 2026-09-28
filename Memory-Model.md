@@ -50,22 +50,23 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 ## Stack Allocation (alloca)
 
 ```tessera
-#x:   Ptr<T>           = alloca<T>                     // uninitialized
-#x:   Ptr<T>           = alloca<T>([%initial])         // initialized with one value
-#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>           // array, uninitialized
-#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([%arr])   // array, initialized with one array value
+#x: Ptr<T> = alloca        // an uninitialized slot for one T
+#x.store(%initial)         // the value goes in with a store
 ```
 
-The initializer is always a one-element bracketed list holding a value of the slot's type, arrays included. An array
-value comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a
-load:
+`alloca` only reserves a slot and gives its address. It takes no type argument: the slot's type comes from the
+binding's `Ptr<T>`, so `alloca` needs a typed pointer (`#a: Addr = alloca` is an error). It takes no initializer
+either; a slot starts uninitialized and is filled with `store`, arrays included. An array value comes from
+`Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a load:
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
+#alloc: Ptr<Allocator> = alloca
+#alloc.store(%heap)
 
 %grid: Array<Array<S32, 3>, 2> = Array<Array<S32, 3>, 2>.from([[1, 2, 3], [4, 5, 6]])
-#matrix: Ptr<Array<Array<S32, 3>, 2>> = alloca<Array<Array<S32, 3>, 2>>([%grid])
+#matrix: Ptr<Array<Array<S32, 3>, 2>> = alloca
+#matrix.store(%grid)
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
@@ -74,7 +75,8 @@ load:
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)
-  #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
+  #list: Ptr<List<S32>> = alloca
+  #list.store(%list_val)
   #list.push(1)
   ```
 
@@ -149,7 +151,8 @@ the helpers.
 ```tessera
 // backed by libc malloc / realloc / free
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
+#alloc: Ptr<Allocator> = alloca
+#alloc.store(%heap)
 ```
 
 ### Generic Helpers
@@ -173,7 +176,8 @@ visibility.
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)   // the allocator is recorded here
-  #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
+  #list: Ptr<List<S32>> = alloca
+  #list.store(%list_val)
   #list.push(42)                                  // may grow via the stored allocator
   #list.destruct()                                    // releases via the stored allocator
   ```
@@ -227,7 +231,8 @@ pointer along:
 
 ```tessera
 block entry():
-    #counter: Ptr<S64> = alloca<S64>([0])
+    #counter: Ptr<S64> = alloca
+    #counter.store(0)
     jump update(#counter)
 
 block update(#counter: Ptr<S64>):

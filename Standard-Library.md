@@ -168,7 +168,8 @@ formatted is a compile error instead of printf's undefined behavior.
 
 ```tessera
 %out_val: FdWriter      = FdWriter.stdout()
-#out:     Ptr<FdWriter> = alloca<FdWriter>([%out_val])
+#out:     Ptr<FdWriter> = alloca
+#out.store(%out_val)
 write_str(#out, "x = ")
 %x.format(#out)
 write_line(#out)
@@ -231,7 +232,7 @@ itself (Tessera has no destructors), so call `flush()` before the program ends o
 flushes and goes straight through.
 
 ```tessera
-#out: Ptr<BufWriter<FdWriter>> = alloca<BufWriter<FdWriter>>
+#out: Ptr<BufWriter<FdWriter>> = alloca
 #out.construct(#fd)
 %x.format(#out)
 #out.flush()

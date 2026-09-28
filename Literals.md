@@ -107,14 +107,15 @@ preset array directly:
 
 ```tessera
 %nums: Array<S32, 5> = Array<S32, 5>.from([1, 2, %x, 4, 5])
-#arr:  Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([%nums])
+#arr:  Ptr<Array<S32, 5>> = alloca
+#arr.store(%nums)
 preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
 - A bare literal (`%a: Array<S32, 2> = [1, 2]`) is an error: write `Array<S32, 2>.from([1, 2])`.
-- Every `alloca` initializer is a one-element list holding a value: `alloca<Allocator>([%alloc])`,
-  `alloca<Array<S32, 5>>([%nums])`. See [Memory Model](Memory-Model#stack-allocation-alloca).
+- A stack slot is filled with a store: `#arr: Ptr<Array<S32, 5>> = alloca`, then `#arr.store(%nums)`. See
+  [Memory Model](Memory-Model#stack-allocation-alloca).
 
 ---
 
