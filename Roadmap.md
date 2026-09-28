@@ -155,6 +155,7 @@ the compiler is written.
 
 **Target audience:**
 
-- Primary: compiler writers, IR learners and researchers
-- Secondary: systems tool authors, small interpreter writers
-- Not intended for general applications or large-scale projects
+- Primary: compiler and code generator writers, embedded and systems programmers
+- Secondary: IR learners and researchers, library authors
+- General applications are possible and pay in line count; frameworks, or a higher-level language that lowers to
+  Tessera, make them easier

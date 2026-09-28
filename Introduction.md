@@ -95,17 +95,18 @@ the language design.
 
 **Fit:**
 
-- Compiler backends (LLVM alternative)
-- IR learning/research
-- Small system tools
-- Algorithms (tens to hundreds of lines)
-- Small-to-medium data structures
+- Compiler backends, and a target for code generators to emit (see `Mini/`)
+- Embedded and systems code, from the Arduino Uno to Linux boards
+- Libraries where cost matters: the stdlib itself is about 37,000 lines of Tessera
+- IR learning and research
 
-**Limit:**
+**Trade-offs:**
 
-- General applications (verbose overhead)
-- Large programs (tens of thousands of lines)
-- Code requiring rich abstractions
+- Application logic takes more lines than C, up to 2 to 3 times for loop-heavy code, because every step is written
+  out (see [Roadmap](Roadmap#size-estimates)).
+- There are no built-in closures, async, or virtual dispatch. Patterns cover them (a manual vtable like `Allocator`,
+  a record holding a callback's state), and a framework can package those patterns.
+- High-level application code is often easier to write in a language that lowers to Tessera.
 
 ---
 
