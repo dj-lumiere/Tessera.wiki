@@ -108,7 +108,7 @@ routine dijkstra(
     #alloc:  Ptr<Allocator>
 ) -> Void
     block entry():
-        %pq_val: PriorityQueue<DijkstraEntry> = PriorityQueue<DijkstraEntry>.construct(#alloc)
+        %pq_val: PriorityQueue<DijkstraEntry> = .construct(#alloc)
         #pq: Ptr<PriorityQueue<DijkstraEntry>> = claim
         #pq.store(%pq_val)
         jump fill_inf(0, #pq)
@@ -217,7 +217,7 @@ routine S64.is_identity_lazy(%self: Self) -> Bool
         return(%r)
 
 // usage
-%tree_val: LazySegmentTree<S64, S64> = LazySegmentTree<S64, S64>.construct(%n, #alloc)
+%tree_val: LazySegmentTree<S64, S64> = .construct(%n, #alloc)
 ```
 
 > A multi-type concept like this has no single `record … conform` site. How its conformance is declared is still open.

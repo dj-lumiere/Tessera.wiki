@@ -218,7 +218,7 @@ Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time U64
 
 ```tessera
 // declaration and initialization
-%init: Array<S32, 5> = Array<S32, 5>.from([1, 2, 3, 4, 5])
+%init: Array<S32, 5> = .from([1, 2, 3, 4, 5])
 #arr: Ptr<Array<S32, 5>> = claim
 #arr.store(%init)
 
@@ -583,8 +583,8 @@ Type conversions are always explicit. There are two layers:
 
    // raw bits
    %bits:   Bits64 = %x.bits()
-   %back:   F64    = F64.from_bits(%bits)
-   %number: U64    = U64.from_bits(%bits)
+   %back:   F64    = .from_bits(%bits)
+   %number: U64    = .from_bits(%bits)
 
    // any type — generic method form of the intrinsics
    %narrow: S32 = %wide.trunc<S32>()

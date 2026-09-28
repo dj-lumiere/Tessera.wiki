@@ -68,10 +68,22 @@ require T: typename
 %none: Option<S64> = Option<S64>.none()
 ```
 
+Where the type is already known from where the value goes, a leading `.` leaves it out: the owner is the binding's
+type, the parameter's, the block parameter's, or the routine's return type.
+
+```tessera
+%list: List<S32>   = .construct(#alloc)
+%none: Option<S64> = .none()
+branch %hit ? return(.some(%index)) : return(.none())
+```
+
+Only typewise routines can be called this way (`.is_some()` is an error), and only where a type is expected: as a
+statement, or at the head of a chain (`.from_bits(%b).shr(1)`), there's no owner, so write the type.
+
 In generic code, the type parameter itself is the namespace:
 
 ```tessera
-%id: T = T.identity()          // resolved to the concrete type at monomorphization
+%id: T = .identity()          // resolved to the concrete type at monomorphization
 ```
 
 A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
@@ -136,7 +148,7 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 `#self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```tessera
-%list_val: List<S32> = List<S32>.construct(#alloc)
+%list_val: List<S32> = .construct(#alloc)
 #list: Ptr<List<S32>> = claim
 #list.store(%list_val)
 %len: U64 = #list.length()
@@ -152,7 +164,7 @@ the free-routine form:
 
 ### Chaining and Nesting
 
-Pure `%` calls may be chained, and calls may be nested as arguments:
+Calls may be chained, and calls may be nested as arguments:
 
 ```tessera
 %is_right: Bool = %node.bitand(1).ne(0)

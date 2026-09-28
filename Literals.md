@@ -106,7 +106,7 @@ An array literal becomes a value through `Array<T, N>.from`, which is built into
 preset array directly:
 
 ```tessera
-%nums: Array<S32, 5> = Array<S32, 5>.from([1, 2, %x, 4, 5])
+%nums: Array<S32, 5> = .from([1, 2, %x, 4, 5])
 #arr:  Ptr<Array<S32, 5>> = claim
 #arr.store(%nums)
 preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]

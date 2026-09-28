@@ -167,7 +167,7 @@ format string: each value is one visible call, nothing allocates unless the Writ
 formatted is a compile error instead of printf's undefined behavior.
 
 ```tessera
-%out_val: FdWriter      = FdWriter.stdout()
+%out_val: FdWriter      = .stdout()
 #out:     Ptr<FdWriter> = claim
 #out.store(%out_val)
 write_str(#out, "x = ")
@@ -385,7 +385,7 @@ routine parse_request(%s: String) -> Result<Request, ParseError>
         %r:    Result<S64, ParseError>     = parse_int(%s)
         %ok:   Bool                        = %r.tag
         %e:    ParseError                  = %r.error
-        %fail: Result<Request, ParseError> = Result<Request, ParseError>.err(%e)
+        %fail: Result<Request, ParseError> = .err(%e)
         branch %ok ? got_len(%r.value) : return(%fail)
 
     block got_len(%len: U64):

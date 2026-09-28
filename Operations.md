@@ -218,8 +218,8 @@ Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
 %wide:   S64 = %x.to_s64()             // from S32: can't fail
 %small:  U8  = %n.to_u8()              // panics unless 0 <= n <= 255
 %low:    U8  = %n.to_u8_wrap()         // the low 8 bits
-%byte:   U8  = U8.from_byte(%b)
-%bits:   U64 = U64.from_bits(%f.bits())
+%byte:   U8  = .from_byte(%b)
+%bits:   U64 = .from_bits(%f.bits())
 %n:      S32 = %f.to_s32_clamp()
 %addr:   U64 = ptrtoint<Ptr<T>, U64>(#p)
 ```
@@ -245,16 +245,17 @@ Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
 
 ## Chaining
 
-Pure `%` operations may be chained, and a single operation may be inlined as an argument or as a store value:
+Operations may be chained, and a single operation may be inlined as an argument or as a store value:
 
 ```tessera
 %is_right: Bool = %node.bitand(1).ne(0)
 jump loop(%i.add(1), %acc)
 #self.length.store(%length.sub(1))
+#count.store(#count.load().add(1))
 ```
 
-A load or store is a method call like any other, but bind each load on its own line (`%x: T = #p.load()`) rather
-than chaining through it, so every memory access stays visible. For when to chain
+A load or store is a method call like any other, so it chains too: `.load()` is written out wherever memory is read,
+and the parts of a line run left to right. For when to chain
 and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inlining).
 
 ---

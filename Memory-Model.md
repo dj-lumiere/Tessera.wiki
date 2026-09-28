@@ -64,7 +64,7 @@ takes no initializer either; a slot starts uninitialized and is filled with `sto
 #alloc: Ptr<Allocator> = claim
 #alloc.store(%heap)
 
-%grid: Array<Array<S32, 3>, 2> = Array<Array<S32, 3>, 2>.from([[1, 2, 3], [4, 5, 6]])
+%grid: Array<Array<S32, 3>, 2> = .from([[1, 2, 3], [4, 5, 6]])
 #matrix: Ptr<Array<Array<S32, 3>, 2>> = claim
 #matrix.store(%grid)
 ```
@@ -74,7 +74,7 @@ takes no initializer either; a slot starts uninitialized and is filled with `sto
 - A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.construct(#alloc)
+  %list_val: List<S32> = .construct(#alloc)
   #list: Ptr<List<S32>> = claim
   #list.store(%list_val)
   #list.push(1)
@@ -175,7 +175,7 @@ visibility.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.construct(#alloc)   // the allocator is recorded here
+  %list_val: List<S32> = .construct(#alloc)   // the allocator is recorded here
   #list: Ptr<List<S32>> = claim
   #list.store(%list_val)
   #list.push(42)                                  // may grow via the stored allocator

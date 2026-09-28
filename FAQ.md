@@ -199,12 +199,12 @@ routine parse_digit(%c: Byte) -> Result<U64, ParseError>
         branch %is_digit ? ok() : fail()
 
     block fail():
-        %r: Result<U64, ParseError> = Result<U64, ParseError>.err(ParseError.NotADigit)
+        %r: Result<U64, ParseError> = .err(ParseError.NotADigit)
         return(%r)
 
     block ok():
         %v: U64 = %c.to_u8().sub(b'0'.to_u8()).to_u64()
-        %r: Result<U64, ParseError> = Result<U64, ParseError>.ok(%v)
+        %r: Result<U64, ParseError> = .ok(%v)
         return(%r)
 ```
 

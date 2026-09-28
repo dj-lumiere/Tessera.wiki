@@ -54,7 +54,7 @@ branch %in_bounds ? load(%index) : trap()
 
 ## Chaining and Inlining
 
-Pure `%` operations may be chained or inlined when the intermediate **has no name worth keeping**:
+Operations, loads included, may be chained or inlined when the intermediate **has no name worth keeping**:
 
 ```tessera
 // chained — the intermediate is anonymous
@@ -78,10 +78,11 @@ Name the intermediate when the name adds meaning:
 
 Limits:
 
-- **No memory access in an expression.** Bind each `load()` on its own line and make each `store(...)` its own
-  statement, rather than chaining through them.
 - **One level of argument nesting.** An operation inside an operation inside an argument should be written out.
 - **Keep lines under about 100 characters.**
+
+A typewise call whose type is written on the same line drops the repeat: `%none: Option<T> = .none()`, not
+`Option<T>.none()`. Keep the type when it isn't visible nearby, as at the head of a chain.
 
 ---
 

@@ -10,7 +10,7 @@ These apply to every collection in `stdlib/collection/`:
   (or the heap) first:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.construct(#alloc)
+  %list_val: List<S32> = .construct(#alloc)
   #list: Ptr<List<S32>> = claim
   #list.store(%list_val)
   ```
@@ -49,8 +49,8 @@ require T: typename
 
 ```tessera
 // construction
-%some: Option<S32> = Option<S32>.some(42)
-%none: Option<S32> = Option<S32>.none()
+%some: Option<S32> = .some(42)
+%none: Option<S32> = .none()
 
 // predicates and extraction take a pointer
 #opt: Ptr<Option<S32>> = claim
@@ -87,7 +87,7 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `U64`. Elements 
 be the i-th whole array, since `[]` is plain address arithmetic.
 
 ```tessera
-%init: Array<S32, 8> = Array<S32, 8>.from([1, 2, 3, 4, 5, 6, 7, 8])
+%init: Array<S32, 8> = .from([1, 2, 3, 4, 5, 6, 7, 8])
 #arr: Ptr<Array<S32, 8>> = claim
 #arr.store(%init)
 
@@ -120,7 +120,7 @@ record List<T>
 ```
 
 ```tessera
-%list_val: List<S32> = List<S32>.construct(#alloc)
+%list_val: List<S32> = .construct(#alloc)
 #list: Ptr<List<S32>> = claim
 #list.store(%list_val)
 
@@ -146,7 +146,7 @@ record List<T>
 A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
 ```tessera
-%dq_val: CircularList<S32> = CircularList<S32>.construct(#alloc)
+%dq_val: CircularList<S32> = .construct(#alloc)
 #circular_list: Ptr<CircularList<S32>> = claim
 #circular_list.store(%dq_val)
 
@@ -188,7 +188,7 @@ keys in the order their current entries were created:
 `eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
 ```tessera
-%map_val: Dict<S32, S64> = Dict<S32, S64>.construct(#alloc)
+%map_val: Dict<S32, S64> = .construct(#alloc)
 #map: Ptr<Dict<S32, S64>> = claim
 #map.store(%map_val)
 
@@ -213,7 +213,7 @@ An **insertion-ordered** open-addressing hash set with the same two-layer design
 removing and re-adding moves it to the end.
 
 ```tessera
-%set_val: Set<S32> = Set<S32>.construct(#alloc)
+%set_val: Set<S32> = .construct(#alloc)
 #set: Ptr<Set<S32>> = claim
 #set.store(%set_val)
 
@@ -234,7 +234,7 @@ removing and re-adding moves it to the end.
 A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
 ```tessera
-%map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.construct(#alloc)
+%map_val: SortedDict<S32, S64> = .construct(#alloc)
 #map: Ptr<SortedDict<S32, S64>> = claim
 #map.store(%map_val)
 
@@ -261,7 +261,7 @@ O(log n), which keeps the iterator allocation-free.
 A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
-%set_val: SortedSet<S32> = SortedSet<S32>.construct(#alloc)
+%set_val: SortedSet<S32> = .construct(#alloc)
 #set: Ptr<SortedSet<S32>> = claim
 #set.store(%set_val)
 
@@ -283,7 +283,7 @@ A sequence stored in a B-tree keyed by position (subtree counts, no keys). Inser
 O(log n).
 
 ```tessera
-%list_val: SortedList<S32> = SortedList<S32>.construct(#alloc)
+%list_val: SortedList<S32> = .construct(#alloc)
 #list: Ptr<SortedList<S32>> = claim
 #list.store(%list_val)
 
@@ -305,7 +305,7 @@ O(log n).
 A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
 ```tessera
-%pq_val: PriorityQueue<Task> = PriorityQueue<Task>.construct(#alloc)
+%pq_val: PriorityQueue<Task> = .construct(#alloc)
 #pq: Ptr<PriorityQueue<Task>> = claim
 #pq.store(%pq_val)
 
@@ -336,7 +336,7 @@ require T: typename
 ```tessera
 routine sum_list(#list: Ptr<List<S64>>) -> S64
     block entry():
-        %it_val: ListIter<S64> = ListIter<S64>.construct(#list)
+        %it_val: ListIter<S64> = .construct(#list)
         #it: Ptr<ListIter<S64>> = claim
         #it.store(%it_val)
         jump loop(#it, 0)

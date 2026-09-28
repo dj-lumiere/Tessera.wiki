@@ -179,7 +179,7 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 %r: S64 = identity<S64>(%x)               // generic routine
 %len: U64 = #list.length()                // method on a pointer receiver (#self)
 %same: Bool = %s.eq(%t)                   // method on a value receiver (%self)
-%list: List<S32> = List<S32>.construct(#alloc)  // typewise (no receiver)
+%list: List<S32> = .construct(#alloc)  // typewise (no receiver)
 ```
 
 ---
@@ -226,7 +226,7 @@ Collections store their allocator; you pass it once, to `new`.
 #alloc: Ptr<Allocator> = claim
 #alloc.store(%heap)
 
-%list_val: List<S64> = List<S64>.construct(#alloc)
+%list_val: List<S64> = .construct(#alloc)
 #list: Ptr<List<S64>> = claim
 #list.store(%list_val)
 #list.push(10)
