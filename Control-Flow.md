@@ -151,6 +151,13 @@ select:
     _ -> return(-1)
 ```
 
+Block arguments and the returned value of an arm may be expressions, and they're evaluated only when that arm is
+taken:
+
+```tessera
+branch %found ? return(%index.to_s32()) : search(%i.add(1))
+```
+
 - `_` is the default arm.
 
 ---
