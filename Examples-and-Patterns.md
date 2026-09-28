@@ -1,6 +1,7 @@
 # Examples and Patterns
 
-The full programs live in `playground/`. The examples here are self-contained excerpts.
+Short introductory programs live in `examples/` (start with its README), and larger ones in `playground/`. The
+examples here are self-contained excerpts.
 
 ---
 

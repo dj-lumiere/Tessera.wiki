@@ -10,10 +10,11 @@
 - [x] Compiler in C# (`Tessera/`): it builds the whole stdlib, instantiating generics lazily, and emits LLVM IR text
       that `clang` links
 - [x] Golden test suite: `tests/` (numeric methods, formatting, F128, a randomized model test per collection) and
-      the playground programs, run with `tessera test tests playground`
+      the example and playground programs, run with `tessera test tests playground examples`
 - [x] Playground programs: Dijkstra, lazy segment tree, linked list, manual union, SHA-256, calculator
 - [x] README
-- [ ] Introductory examples (binary search, Caesar cipher, and 5–10 more)
+- [x] Introductory examples in `examples/`: hello, FizzBuzz, GCD, Fibonacci, Collatz, prime sieve, binary search,
+      Caesar cipher, insertion sort, bracket matching, word count, temperature table
 - [ ] Decisions on the open questions below
 
 The stdlib was written ahead of the compiler to validate the design. It's still the largest body of Tessera code there
