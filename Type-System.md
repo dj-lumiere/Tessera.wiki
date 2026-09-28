@@ -220,8 +220,8 @@ Array<T, N>   ; fixed-size inline array (LLVM [N x T]); N is a compile-time S64
 ; multi-dimensional
 #matrix: Ptr<Array<Array<S32, 3>, 3>> = alloca<Array<Array<S32, 3>, 3>>
 
-; size via const
-const SIZE: U64 = 8
+; size via a preset
+preset SIZE: U64 = 8
 #buf: Ptr<Array<Byte, SIZE>> = alloca<Array<Byte, SIZE>>
 
 ; as a record field — indexed in place
@@ -486,40 +486,42 @@ Routines of non-generic types (`String`, `S64`, …) have no `require` clause.
 
 ---
 
-## `const` (Compile-Time Constants)
+## `preset` (Compile-Time Constants)
+
+The keyword was `const` until 2026-09-28; the compiler now rejects `const` with a hint.
 
 ```tessera
-const NODE_KEYS: U64 = 7
-const NODE_CHILDREN: U64 = NODE_KEYS.add(1)
-const BUF_SIZE: U64 = 1024
-const ALIGN: S64 = max(alignof<S64>(), alignof<F64>())
+preset NODE_KEYS: U64 = 7
+preset NODE_CHILDREN: U64 = NODE_KEYS.add(1)
+preset BUF_SIZE: U64 = 1024
+preset ALIGN: S64 = max(alignof<S64>(), alignof<F64>())
 
 ; associated constant — lives in a type's namespace
-const S64.MAX: S64 = 9223372036854775807
+preset S64.MAX: S64 = 9223372036854775807
 ```
 
 **Rules:**
 
-- Consts are declared at file scope, optionally in a type's namespace (`Type.NAME`).
+- Presets are declared at file scope, optionally in a type's namespace (`Type.NAME`).
 - The RHS must be computable at compile time.
-  - Allowed: integer, boolean, and float arithmetic; other consts; `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`.
+  - Allowed: integer, boolean, and float arithmetic; other presets; `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`.
   - Rejected: regular routine calls and runtime-dependent expressions.
-- Consts can be used as `N` in `Array<T, N>`, in `@aligned(N)`, as generic arguments, as choice values, in other consts,
+- Presets can be used as `N` in `Array<T, N>`, in `@aligned(N)`, as generic arguments, as choice values, in other presets,
   and in ordinary value positions, where the value is substituted at the use site.
 
-### Const Arrays
+### Preset Arrays
 
-A const of `Array` type is read-only static data: a constant global in the binary, not a value copied to each use.
+A preset of `Array` type is read-only static data: a constant global in the binary, not a value copied to each use.
 
 ```tessera
-const K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
+preset K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
 %k_t:   S32                   := K[%t]      ; K[i] is a place: load it with :=
 #table: Ptr<Array<S32, 4>>    = K           ; the name alone is the address
 %k2:    S32                   = K.get(2)    ; Array methods work through that address
 ```
 
-- Elements are integer, float, or `Bool` literals (or integer consts), or nested array literals. Each must be in
+- Elements are integer, float, or `Bool` literals (or integer presets), or nested array literals. Each must be in
   range for the element type, as for other literals.
 - Stores through the name (`K[0] = 1`) are compile errors. A `Ptr` taken from `K` has no read-only marker, so a
   routine that writes through it faults at run time (see [Roadmap](Roadmap#open-questions) #31).
@@ -598,4 +600,4 @@ The full method list per type is in [Operations → Conversions](Operations#type
 ```
 
 `sizeof` and `alignof` are compile-time intrinsics provided by the compiler and folded to constants. They are also
-valid in `const` initializers and `@aligned(...)`.
+valid in `preset` initializers and `@aligned(...)`.

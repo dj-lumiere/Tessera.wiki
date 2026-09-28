@@ -21,7 +21,7 @@ There are no block comments.
 
 | Group        | Keywords                                                                                |
 |--------------|-----------------------------------------------------------------------------------------|
-| Declarations | `routine`, `block`, `record`, `choice`, `const`, `concept`, `conform`, `require`, `typename`, `private` |
+| Declarations | `routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `require`, `typename`, `private` |
 | Terminators  | `jump`, `branch`, `select`, `switch`, `return`, `unreachable`                           |
 | Memory       | `alloca`                                                                                |
 | Literals     | `true`, `false`, `null`                                                                 |
@@ -43,7 +43,7 @@ Contextual names that are not keywords:
 | `@`   | attribute                                        | `@noreturn`                  |
 
 The sigil is determined by the type: a `Ptr` value **must** use `#`, every other value **must** use `%`.
-Types, routines, blocks, fields, and consts carry no sigil.
+Types, routines, blocks, fields, and presets carry no sigil.
 
 ---
 
@@ -74,7 +74,7 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 | Types, concepts          | `PascalCase`       | `Dict`, `Compare`            |
 | Routines, fields, blocks | `snake_case`       | `push_back`, `entries_count`    |
 | Values (`%` / `#`)       | `snake_case`       | `%next_i`, `#new_data`          |
-| Consts, choice variants    | `UPPER_SNAKE_CASE` | `NODE_KEYS`, `TokenKind.EOF`    |
+| Presets, choice variants   | `UPPER_SNAKE_CASE` | `NODE_KEYS`, `TokenKind.EOF`    |
 
 ---
 
@@ -134,7 +134,7 @@ A file is a sequence of top-level declarations:
 |--------------------------|----------------------------------------------------|
 | `routine`                | [Routines and Generics](Routines-and-Generics)     |
 | `record`, `choice`         | [Type System](Type-System)                         |
-| `const`                  | [Type System](Type-System#const-compile-time-constants) |
+| `preset`                 | [Type System](Type-System#preset-compile-time-constants) |
 | `concept`                | [Algorithms and Concepts](Algorithms-and-Concepts) |
 | attributes (`@...`)      | [Attributes](Attributes)                           |
 

@@ -264,9 +264,9 @@ branch %ok ? access(%i) : trap()
 ### Bit Flags
 
 ```tessera
-const FLAG_A: U32 = 1
-const FLAG_B: U32 = 2
-const FLAG_C: U32 = 4
+preset FLAG_A: U32 = 1
+preset FLAG_B: U32 = 2
+preset FLAG_C: U32 = 4
 
 %ac:      U32  = FLAG_A.bitor(FLAG_C)
 %has_a:   Bool = %flags.bitand(FLAG_A).ne(0)

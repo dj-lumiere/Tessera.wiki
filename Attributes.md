@@ -66,7 +66,7 @@ Alignment, on a record or on a single field. The argument is any compile-time `S
 record SimdVec
     data: Array<F32, 4>
 
-const MY_ALIGN: U64 = 32
+preset MY_ALIGN: U64 = 32
 @aligned(MY_ALIGN)
 record AlignedBuffer
     data: Array<Byte, 64>
@@ -237,7 +237,7 @@ define i32 @"_D.my_api_function"(i32 %x) { ... }
 ## Target Selection
 
 What the build targets is known at build time, through two attributes. They select **declarations**: routines,
-records, consts, and externals. There is no compile-time `if` inside a routine body.
+records, presets, and externals. There is no compile-time `if` inside a routine body.
 
 ### `@target`
 
@@ -300,14 +300,14 @@ routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
 - Several definitions of the same name may coexist. Exactly one must survive for the build: none is a compile error,
   and more than one is an ambiguity error. There's no "most specific wins" rule, so make the predicates mutually
   exclusive.
-- Consts can be selected too. That's how a build-time **value** is expressed:
+- Presets can be selected too. That's how a build-time **value** is expressed:
 
   ```tessera
   @target(arch: "x86_64")
-  const CACHE_LINE: U64 = 64
+  preset CACHE_LINE: U64 = 64
 
   @target(arch: "aarch64", os: "macos")
-  const CACHE_LINE: U64 = 128
+  preset CACHE_LINE: U64 = 128
   ```
 
 - This is **build-time** selection only: the binary assumes the features it was built for. Choosing an

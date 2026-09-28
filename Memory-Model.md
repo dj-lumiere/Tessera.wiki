@@ -187,7 +187,7 @@ visibility.
 
 ## Read-Only Static Data
 
-A [const array](Type-System#const-arrays) lives in the binary's read-only data. `K[i]` is a place like `#p[i]`, so
+A [preset array](Type-System#preset-arrays) lives in the binary's read-only data. `K[i]` is a place like `#p[i]`, so
 reading it is a load (`%x: S32 := K[%i]`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
 it is a compile error.
 

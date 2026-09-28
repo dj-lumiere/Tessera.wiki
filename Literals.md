@@ -102,11 +102,11 @@ b'\xFF'      ; hex escape
 [[1, 2, 3], [4, 5, 6]]
 ```
 
-Array literals appear only as the initializer of `alloca` or of a const array:
+Array literals appear only as the initializer of `alloca` or of a preset array:
 
 ```tessera
 #arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([1, 2, 3, 4, 5])
-const PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
+preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
@@ -191,5 +191,5 @@ This avoids naming single-use literal intermediates:
 
 ## Constants
 
-Named compile-time constants (`const`) are covered in
-[Type System → const](Type-System#const-compile-time-constants).
+Named compile-time constants (`preset`) are covered in
+[Type System → preset](Type-System#preset-compile-time-constants).

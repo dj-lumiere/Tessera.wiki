@@ -51,7 +51,7 @@ Key syntax:
 - Inline terminators
 - Expressions (routine calls, method calls, value select)
 - Type expressions (`Ptr<T>`, `Array<T, N>`, `Callable<...>`)
-- Record/choice/const definitions
+- Record/choice/preset definitions
 - `concept`, `conform`, `require` clauses
 
 **Estimated effort:** 2–3 weeks
@@ -64,7 +64,7 @@ Key syntax:
 - Symbol resolution (namespace), method-call resolution by receiver type
 - Block visibility (routine params + block params + same-block values)
 - **Target resolution** (`@target` / `@feature` predicate filtering, C ABI alias resolution)
-- `const` expression compile-time evaluation
+- `preset` expression compile-time evaluation
 
 **Estimated effort:** 1–2 weeks
 

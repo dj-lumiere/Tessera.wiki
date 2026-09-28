@@ -18,7 +18,7 @@ Concurrency has to follow the same rule as the rest of Tessera: **if it exists a
 
 What Tessera already gets right:
 
-- **No mutable globals.** File scope only has `const`, so any state shared between threads has to be passed as a
+- **No mutable globals.** File scope only has `preset`, so any state shared between threads has to be passed as a
   `#` pointer argument. Sharing is always visible in signatures.
 - **Explicit allocators.** Giving each thread its own allocator (for example an arena) is the natural shape. Nothing
   implicitly funnels every thread into one global heap lock.

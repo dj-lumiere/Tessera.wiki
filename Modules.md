@@ -134,7 +134,7 @@ The author of an emptied module chooses what to empty. Two cases:
 
 - **Record fields** can be kept or emptied, per type. Kept, the size is public and importers can `alloca` the record.
   Emptied, only the API is left, and importers hold it through `Ptr<Foo>`.
-- **Const values** always stay. Importers need them in compile-time expressions, so an interface can't empty them.
+- **Preset values** always stay. Importers need them in compile-time expressions, so an interface can't empty them.
 
 ### Link dependencies go one way
 
@@ -267,6 +267,6 @@ with. The index type on 32-bit targets (#24) decides whether `Std::Collections` 
 
 | # | Question |
 |---|----------|
-| M3 | **The rest of an interface.** Record fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
+| M3 | **The rest of an interface.** Record fields and preset values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
 | M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? A proposed mapping is in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets). |
 | M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
