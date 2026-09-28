@@ -352,14 +352,12 @@ routine make_dog() -> Animal
 
 routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():
-        #state: Addr = #self.state.load()
-        #self.speak_fn(#state)          // call through the Callable field
+        %speak_fn: Callable<@callconv("c"), (Addr,), Void> = #self.speak_fn.load()
+        #state:    Addr = #self.state.load()
+        %speak_fn.call(#state)          // an indirect call
         return()
 ```
 
-`#obj.field(args)` where `field` is a `Callable` calls through the function pointer stored in that field. The call
-site makes it visible that this is an indirect call.
-
-> In `stdlib/memory.tess` the state argument is also written inline, as
-> `#alloc.alloc_fn(#alloc.state, %size)`. Whether a field read in argument position is an implicit load is an open
-> question. See [Roadmap](Roadmap#open-questions).
+A `Callable` value is called with `.call(args)`. One stored in memory is loaded first, like any other value:
+`#obj.speak_fn(args)` is an error, because it would read the field without a `.load()`. The two steps keep both costs
+visible: the load of the function pointer and the indirect call.

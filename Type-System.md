@@ -399,7 +399,8 @@ record Allocator
 %a: Allocator = Allocator { alloc_fn: heap_alloc_fn, ... }
 ```
 
-For calling a `Callable`, see [Routines and Generics → Manual Vtable](Routines-and-Generics#pattern-manual-vtable).
+A `Callable` value is called with `%f.call(args)`; one in memory is loaded first (`%f: Callable<…> = #p.f.load()`).
+See [Routines and Generics → Manual Vtable](Routines-and-Generics#pattern-manual-vtable).
 
 Tuples exist only inside `Callable`. There's no tuple value type and no multiple return; to return several values,
 return a record, such as `Utf8Decoded` (see [FAQ](FAQ#why-no-tuples-or-multiple-return-values)).
