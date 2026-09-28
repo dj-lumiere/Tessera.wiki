@@ -64,7 +64,7 @@ The initializer is always a bracketed list; a scalar or record slot takes a one-
 - A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.new(#alloc)
+  %list_val: List<S32> = List<S32>.construct(#alloc)
   #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
   #list.push(1)
   ```
@@ -160,10 +160,10 @@ visibility.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.new(#alloc)   // the allocator is recorded here
+  %list_val: List<S32> = List<S32>.construct(#alloc)   // the allocator is recorded here
   #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
   #list.push(42)                                  // may grow via the stored allocator
-  #list.free()                                    // releases via the stored allocator
+  #list.destruct()                                    // releases via the stored allocator
   ```
 
 ---
@@ -269,7 +269,7 @@ Tessera doesn't guarantee memory safety at the compiler level. The user is respo
 - **Bounds**: check directly with `%i.lt(%len)`, or use the stdlib accessors (`List.get`, `Array.get`, …), which
   `trap()` when out of bounds.
 - **Null**: check directly with `#p.is_null()`.
-- **Lifetimes**: call `free` after `alloc`, and `.free()` on collections. A `String` or iterator must not outlive
+- **Lifetimes**: call `free` after `alloc`, and `.destruct()` on collections. A `String` or iterator must not outlive
   the memory it views.
 
 This is intentional design and part of cost visibility.

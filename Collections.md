@@ -4,13 +4,13 @@
 
 These apply to every collection in `stdlib/collection/`:
 
-- **The allocator is given once.** `new(#alloc)` stores it in the record, and every later growth and `free()` uses
+- **The allocator is given once.** `construct(#alloc)` stores it in the record, and every later growth and `destruct()` uses
   it. Other operations take no allocator argument.
 - **Operate through a pointer.** Members take `#self: Ptr<Self>`. `new` returns a value, so put it on the stack (or
   the heap) first:
 
   ```tessera
-  %list_val: List<S32> = List<S32>.new(#alloc)
+  %list_val: List<S32> = List<S32>.construct(#alloc)
   #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
   ```
 
@@ -18,9 +18,9 @@ These apply to every collection in `stdlib/collection/`:
   missing key call `trap()`. Check first with `length()` / `contains()`, or use `Option`-returning APIs where they
   exist.
 - **Allocation failure traps.**
-- **`free()` releases storage and resets the record to empty.** It doesn't free the elements' own resources. For
+- **`destruct()` releases storage and resets the record to empty.** It doesn't free the elements' own resources. For
   example, a `List<Ptr<List<Edge>>>` must free each inner list first.
-- **Iterators are separate records** created with `XIter.new(#collection)`. They borrow the collection, which must
+- **Iterators are separate records** created with `XIter.construct(#collection)`. They borrow the collection, which must
   outlive them and must not be mutated during iteration.
 - **Every collection has a defined iteration order.** None of them is "unordered": sequences iterate by index,
   `SortedDict` / `SortedSet` in ascending key order, and `Dict` / `Set` in insertion order (see
@@ -94,7 +94,7 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `S64`.
 #arr.copy(%dst_start, #src, %src_start, %count)
 ```
 
-**Iterator:** `ArrayIter<T, N>.new(#arr)` → `Iterator<T, ArrayIter<T, N>>`.
+**Iterator:** `ArrayIter<T, N>.construct(#arr)` → `Iterator<T, ArrayIter<T, N>>`.
 
 ---
 
@@ -111,7 +111,7 @@ record List<T>
 ```
 
 ```tessera
-%list_val: List<S32> = List<S32>.new(#alloc)
+%list_val: List<S32> = List<S32>.construct(#alloc)
 #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
 
 #list.push(%val)
@@ -124,10 +124,10 @@ record List<T>
 #list.reserve(%capacity)              // grow to at least %capacity
 #list.clear()                         // length = 0, keeps capacity
 #list.sort()                          // stable, needs Compare<T>
-#list.free()
+#list.destruct()
 ```
 
-**Iterator:** `ListIter<T>.new(#list)` → `Iterator<T, ListIter<T>>`.
+**Iterator:** `ListIter<T>.construct(#list)` → `Iterator<T, ListIter<T>>`.
 
 ---
 
@@ -136,7 +136,7 @@ record List<T>
 A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
 ```tessera
-%dq_val: CircularList<S32> = CircularList<S32>.new(#alloc)
+%dq_val: CircularList<S32> = CircularList<S32>.construct(#alloc)
 #circular_list: Ptr<CircularList<S32>> = alloca<CircularList<S32>>([%dq_val])
 
 #circular_list.push_back(%val)                // also: push
@@ -149,10 +149,10 @@ A double-ended queue: a dynamic array with a centered start index, so both ends 
 %len:   U64  = #circular_list.length()
 %empty: Bool = #circular_list.is_empty()
 #circular_list.clear()
-#circular_list.free()
+#circular_list.destruct()
 ```
 
-**Iterator:** `CircularListIter<T>.new(#circular_list)` → front to back.
+**Iterator:** `CircularListIter<T>.construct(#circular_list)` → front to back.
 
 ---
 
@@ -177,7 +177,7 @@ keys in the order their current entries were created:
 `eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
 ```tessera
-%map_val: Dict<S32, S64> = Dict<S32, S64>.new(#alloc)
+%map_val: Dict<S32, S64> = Dict<S32, S64>.construct(#alloc)
 #map: Ptr<Dict<S32, S64>> = alloca<Dict<S32, S64>>([%map_val])
 
 #map.put(%key, %val)                  // insert or update in place
@@ -187,10 +187,10 @@ keys in the order their current entries were created:
 
 %len: U64 = #map.length()
 %same: Bool = #map.eq(#other)         // same key→value pairs, order ignored
-#map.free()
+#map.destruct()
 ```
 
-**Iterator:** `DictIter<K, V>.new(#map)` → `KVPair<K, V>` in insertion order.
+**Iterator:** `DictIter<K, V>.construct(#map)` → `KVPair<K, V>` in insertion order.
 
 ---
 
@@ -201,7 +201,7 @@ An **insertion-ordered** open-addressing hash set with the same two-layer design
 removing and re-adding moves it to the end.
 
 ```tessera
-%set_val: Set<S32> = Set<S32>.new(#alloc)
+%set_val: Set<S32> = Set<S32>.construct(#alloc)
 #set: Ptr<Set<S32>> = alloca<Set<S32>>([%set_val])
 
 %added:   Bool = #set.add(%key)       // false if already present
@@ -209,10 +209,10 @@ removing and re-adding moves it to the end.
 %removed: Bool = #set.remove(%key)    // false if absent
 %len:     U64  = #set.length()
 %same:    Bool = #set.eq(#other)      // same elements, order ignored
-#set.free()
+#set.destruct()
 ```
 
-**Iterator:** `SetIter<T>.new(#set)` → insertion order.
+**Iterator:** `SetIter<T>.construct(#set)` → insertion order.
 
 ---
 
@@ -221,7 +221,7 @@ removing and re-adding moves it to the end.
 A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
 ```tessera
-%map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.new(#alloc)
+%map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.construct(#alloc)
 #map: Ptr<SortedDict<S32, S64>> = alloca<SortedDict<S32, S64>>([%map_val])
 
 #map.put(%key, %val)                  // insert or update
@@ -234,10 +234,10 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 %w: S64 = #map.get_order(%rank)
 
 %len: U64 = #map.length()
-#map.free()
+#map.destruct()
 ```
 
-**Iterator:** `SortedDictIter<K, V>.new(#map)` → `KVPair<K, V>` in ascending key order. Each `next()` costs
+**Iterator:** `SortedDictIter<K, V>.construct(#map)` → `KVPair<K, V>` in ascending key order. Each `next()` costs
 O(log n), which keeps the iterator allocation-free.
 
 ---
@@ -247,7 +247,7 @@ O(log n), which keeps the iterator allocation-free.
 A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
-%set_val: SortedSet<S32> = SortedSet<S32>.new(#alloc)
+%set_val: SortedSet<S32> = SortedSet<S32>.construct(#alloc)
 #set: Ptr<SortedSet<S32>> = alloca<SortedSet<S32>>([%set_val])
 
 %added:   Bool = #set.add(%key)       // false if already present
@@ -255,10 +255,10 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 %removed: Bool = #set.remove(%key)
 %k:       S32  = #set.get_order(%rank) // rank-th smallest; traps if out of range
 %len:     U64  = #set.length()
-#set.free()
+#set.destruct()
 ```
 
-**Iterator:** `SortedSetIter<T>.new(#set)` → ascending order.
+**Iterator:** `SortedSetIter<T>.construct(#set)` → ascending order.
 
 ---
 
@@ -268,7 +268,7 @@ A sequence stored in a B-tree keyed by position (subtree counts, no keys). Inser
 O(log n).
 
 ```tessera
-%list_val: SortedList<S32> = SortedList<S32>.new(#alloc)
+%list_val: SortedList<S32> = SortedList<S32>.construct(#alloc)
 #list: Ptr<SortedList<S32>> = alloca<SortedList<S32>>([%list_val])
 
 #list.push(%val)                      // append
@@ -277,10 +277,10 @@ O(log n).
 #list.set(%i, %val)
 %old: S32 = #list.remove(%i)          // returns the removed element
 %len: U64 = #list.length()
-#list.free()
+#list.destruct()
 ```
 
-**Iterator:** `SortedListIter<T>.new(#list)` → index order.
+**Iterator:** `SortedListIter<T>.construct(#list)` → index order.
 
 ---
 
@@ -289,7 +289,7 @@ O(log n).
 A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
 ```tessera
-%pq_val: PriorityQueue<Task> = PriorityQueue<Task>.new(#alloc)
+%pq_val: PriorityQueue<Task> = PriorityQueue<Task>.construct(#alloc)
 #pq: Ptr<PriorityQueue<Task>> = alloca<PriorityQueue<Task>>([%pq_val])
 
 #pq.push(%task)
@@ -299,7 +299,7 @@ A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` shoul
 %empty: Bool = #pq.is_empty()
 #pq.reserve(%capacity)
 #pq.clear()
-#pq.free()
+#pq.destruct()
 ```
 
 ---
@@ -319,7 +319,7 @@ require T: typename
 ```tessera
 routine sum_list(#list: Ptr<List<S64>>) -> S64
     block entry():
-        %it_val: ListIter<S64> = ListIter<S64>.new(#list)
+        %it_val: ListIter<S64> = ListIter<S64>.construct(#list)
         #it: Ptr<ListIter<S64>> = alloca<ListIter<S64>>([%it_val])
         jump loop(#it, 0)
 

@@ -426,7 +426,7 @@ filled in. It desugars to the concrete type and costs nothing.
 ```tessera
 routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
 
-routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+routine List<T>.construct(#alloc: Ptr<Allocator>) -> Self
 require T: typename
     block entry():
         %list: Self = Self { data: null, length: 0, capacity: 0, alloc: #alloc }

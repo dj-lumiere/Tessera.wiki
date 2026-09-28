@@ -186,7 +186,7 @@ write_line(#out)
 | `write_line(#out)` | `"\n"` |
 
 `FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
-that `has_failed()` reports. `SliceWriter.new(#buffer, %capacity)` writes into a caller's buffer instead (no heap;
+that `has_failed()` reports. `SliceWriter.construct(#buffer, %capacity)` writes into a caller's buffer instead (no heap;
 `as_string()` views the result, and text that doesn't fit sets `has_overflowed()`).
 
 Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.tess`, with generated tables in
@@ -204,11 +204,11 @@ and user types that conform to `Format` get padding too. Width counts code point
 
 ```tessera
 %n: S64 = -42
-format_with(#out, %n, FormatSpec.new(6))                            // "   -42"
+format_with(#out, %n, FormatSpec.construct(6))                            // "   -42"
 format_with(#out, %n, FormatSpec.zero_padded(6))                    // "-00042"
-format_with(#out, %n, FormatSpec.new(6).with_align(Align.Left))     // "-42   "
+format_with(#out, %n, FormatSpec.construct(6).with_align(Align.Left))     // "-42   "
 %s: String = "hé"
-format_with(#out, %s, FormatSpec.new(6).with_align(Align.Center).with_fill("*"))   // "**hé**"
+format_with(#out, %s, FormatSpec.construct(6).with_align(Align.Center).with_fill("*"))   // "**hé**"
 ```
 
 `Align.AfterSign` right-aligns but puts the padding after a leading `-` or `+`; `FormatSpec.zero_padded` uses it
@@ -232,7 +232,7 @@ flushes and goes straight through.
 
 ```tessera
 #out: Ptr<BufWriter<FdWriter>> = alloca<BufWriter<FdWriter>>
-#out.init(#fd)
+#out.construct(#fd)
 %x.format(#out)
 #out.flush()
 ```

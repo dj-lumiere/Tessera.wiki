@@ -150,7 +150,7 @@ own the argument records and `join` before releasing them.
 
 ```tessera
 /// proposed API
-routine Mutex.new() -> Self
+routine Mutex.construct() -> Self
 routine Mutex.lock(#self: Ptr<Self>) -> Void
 routine Mutex.unlock(#self: Ptr<Self>) -> Void
 routine Mutex.try_lock(#self: Ptr<Self>) -> Bool

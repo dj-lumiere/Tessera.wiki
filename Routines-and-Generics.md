@@ -59,12 +59,12 @@ routine String.eq(%self: Self, %other: Self) -> Bool
 on an instance. Call them through the type's namespace:
 
 ```tessera
-routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+routine List<T>.construct(#alloc: Ptr<Allocator>) -> Self
 require T: typename
     block entry():
         // ...
 
-%list: List<S32> = List<S32>.new(#alloc)
+%list: List<S32> = List<S32>.construct(#alloc)
 %none: Option<S64> = Option<S64>.none()
 ```
 
@@ -96,10 +96,10 @@ Inside a type-associated routine, `Self` is the owning type with all its paramet
 
 ```tessera
 /// without Self
-routine List<T>.new(#alloc: Ptr<Allocator>) -> List<T>
+routine List<T>.construct(#alloc: Ptr<Allocator>) -> List<T>
 
 /// with Self
-routine List<T>.new(#alloc: Ptr<Allocator>) -> Self
+routine List<T>.construct(#alloc: Ptr<Allocator>) -> Self
 ```
 
 `Self` is valid in the return type, in parameter types (`#self: Ptr<Self>`), and in bindings and record literals in
@@ -136,7 +136,7 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 `#self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```tessera
-%list_val: List<S32> = List<S32>.new(#alloc)
+%list_val: List<S32> = List<S32>.construct(#alloc)
 #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
 %len: U64 = #list.length()
 ```

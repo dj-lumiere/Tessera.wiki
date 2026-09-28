@@ -98,6 +98,11 @@ Aligning the `:` / `=` columns of a run of related bindings is common in the std
 
 ## Declarations
 
+- A type that acquires memory or another resource has a constructor named `construct` (a typewise routine returning
+  `Self`, or a `#self` routine that initializes in place for a large type) and a destructor named `destruct`
+  (`#self`, releases everything and leaves the value empty). Other factories are named for what they make
+  (`FdWriter.stdout()`, `String.from_ptr`). Tessera never calls `destruct` for you.
+
 - Put `conform` / `require` at column 0, directly under the header.
 - Use `Self` inside type-associated routines rather than repeating `List<T>`.
 - Section stdlib-style files with a `// -- title ---` rule, and start each file with a header comment that explains

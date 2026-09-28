@@ -178,7 +178,7 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 %r: S64 = identity<S64>(%x)               // generic routine
 %len: U64 = #list.length()                // method on a pointer receiver (#self)
 %same: Bool = %s.eq(%t)                   // method on a value receiver (%self)
-%list: List<S32> = List<S32>.new(#alloc)  // typewise (no receiver)
+%list: List<S32> = List<S32>.construct(#alloc)  // typewise (no receiver)
 ```
 
 ---
@@ -224,12 +224,12 @@ Collections store their allocator; you pass it once, to `new`.
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
-%list_val: List<S64> = List<S64>.new(#alloc)
+%list_val: List<S64> = List<S64>.construct(#alloc)
 #list: Ptr<List<S64>> = alloca<List<S64>>([%list_val])
 #list.push(10)
 #list.push(20)
 %first: S64 = #list.get(0)
-#list.free()
+#list.destruct()
 ```
 
 See [Collections](Collections).
@@ -257,7 +257,7 @@ require A: typename, B: typename
     first: A
     second: B
 
-routine Pair<A, B>.new(%a: A, %b: B) -> Self
+routine Pair<A, B>.construct(%a: A, %b: B) -> Self
 require A: typename, B: typename
     block entry():
         %p: Self = Self { first: %a, second: %b }
