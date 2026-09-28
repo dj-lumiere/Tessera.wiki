@@ -86,6 +86,53 @@ A typewise call whose type is written on the same line drops the repeat: `%none:
 
 ---
 
+## Guards
+
+A check that leaves on one side goes on with `continue` on the other, instead of opening a block that only receives
+the values the rest needs:
+
+```tessera
+        #copy   : Ptr<Byte> = alloc<Byte>(#alloc, %length.add(1))
+        %failed : Bool      = #copy.is_null()
+        branch %failed ? panic(TrapCode.AllocFailed) : continue
+        copy<Byte>(#copy, %self.data, %length)
+```
+
+Start a new block when the rest has a purpose of its own that a name should say, or when more than one edge leads
+to it.
+
+## Folding a Body into the Arm
+
+A block that only computes the next values and jumps can fold into the arm that reaches it. Arm arguments are
+evaluated only when that arm is taken, so the fold runs nothing the block didn't:
+
+```tessera
+// before
+    block loop(%i: U64, %acc: U64):
+        %done : Bool = %i.ge(%n)
+        branch %done ? return(%acc) : body(%i, %acc)
+
+    block body(%i: U64, %acc: U64):
+        %next_acc : U64 = %acc.add(%i)
+        jump loop(%i.add(1), %next_acc)
+
+// after
+    block loop(%i: U64, %acc: U64):
+        %done : Bool = %i.ge(%n)
+        branch %done ? return(%acc) : loop(%i.add(1), %acc.add(%i))
+```
+
+Don't move the computation above the `branch` instead: it would run on the last iteration too, where `%acc.add(%i)`
+may overflow or a load may read past the end.
+
+Fold when all of these hold, and keep the block otherwise:
+
+- one edge leads into the block;
+- each computed value is used once, as a whole argument, in the order it was computed;
+- each computation is one operation (or a chain) on values the block received, within the nesting and line-length
+  limits;
+- the value's name doesn't carry meaning the reader needs.
+
 ## Formatting
 
 `tessera fmt <files or directories>` lays source out this way, and `tessera fmt --check` lists the files it would

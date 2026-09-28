@@ -102,8 +102,8 @@ the language design.
 
 **Trade-offs:**
 
-- Application logic takes more lines than C, about 1.05 to 1.3 times for loop-heavy code and more for branchy code,
-  because every step is written out (see [Roadmap](Roadmap#size-estimates)).
+- Application logic takes about as many lines as C for loop-heavy code (0.85 to 1.1 times) and more for branchy
+  code, because every step is written out (see [Roadmap](Roadmap#size-estimates)).
 - There are no built-in closures, async, or virtual dispatch. Patterns cover them (a manual vtable like `Allocator`,
   a record holding a callback's state), and a framework can package those patterns.
 - High-level application code is often easier to write in a language that lowers to Tessera.
@@ -113,7 +113,7 @@ the language design.
 ## Design Principles
 
 1. **Explicitness first:** all control flow, memory, and conversions are visible.
-2. **Small specification:** 21 keywords, few enough to learn in full.
+2. **Small specification:** 22 keywords, few enough to learn in full.
 3. **Cost visibility:** all routine calls, allocations, and dispatches are explicit.
 4. **Single-threaded v0.1:** multithreading comes in v0.5+.
 5. **Minimal compiler core:** even integers, floats, `Bool`, and `Ptr`, and their operations, are defined in the stdlib (`@llvm` types, `@template` intrinsics).

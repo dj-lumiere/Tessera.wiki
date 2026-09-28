@@ -28,7 +28,7 @@ Machine Code
 
 Recognizes:
 
-- 21 keywords
+- 22 keywords
 - No operators (all operations are method calls)
 - 3 sigils (`%`, `#`, `@`)
 - Punctuation (`->`, `?`, `_`, `.`, `::`, ...)

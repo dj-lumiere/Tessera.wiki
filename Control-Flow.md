@@ -201,6 +201,29 @@ when %kind:
 
 ---
 
+## continue
+
+`continue` is an arm of `branch` or `when` that goes on with the next line of the same block. The other arms leave
+(return, panic, jump elsewhere), and the lines after the guard still see every value above it, so a check doesn't need a
+new block and a list of block arguments:
+
+```tessera
+    block narrow(%lo: U64, %hi: U64):
+        %empty : Bool = %lo.ge(%hi)
+        branch %empty ? return(.none()) : continue
+        %mid   : U64 = %lo.add(%hi.sub(%lo).div(2))
+        %value : S64 = #data[%mid].load()
+        ...
+```
+
+- A `when` arm can continue too (`_ -> continue`); a `when`'s arms are the lines with `->`, so the first line without
+  one follows it.
+- A block still ends with a terminator, so a guard with `continue` needs lines after it.
+- `continue` doesn't mean "next iteration" as in C: a loop is a block that jumps to itself, and the next iteration is
+  `jump loop(...)`.
+
+---
+
 ## return
 
 Exits the routine.
@@ -312,11 +335,7 @@ routine sum(%n: U64) -> U64
 
     block loop(%i: U64, %acc: U64):
         %done : Bool = %i.ge(%n)
-        branch %done ? return(%acc) : body(%i, %acc)
-
-    block body(%i: U64, %acc: U64):
-        %new_acc : U64 = %acc.add(%i)
-        jump loop(%i.add(1), %new_acc)
+        branch %done ? return(%acc) : loop(%i.add(1), %acc.add(%i))
 ```
 
 ### Array Traversal

@@ -26,7 +26,7 @@ operation → block → routine → module → solution
 
 | Feature             | Description                                    |
 |---------------------|------------------------------------------------|
-| **21 keywords**     | Few enough to learn the whole spec             |
+| **22 keywords**     | Few enough to learn the whole spec             |
 | **SSA-based**       | Block parameters replace phi nodes             |
 | **Explicit memory** | `load()`, `store()`, `claim`                   |
 | **No operators**    | Every operation is a named method: `%a.add(%b)` |
@@ -45,11 +45,7 @@ routine sum(%n: U64) -> U64
 
     block loop(%i: U64, %acc: U64):
         %done : Bool = %i.ge(%n)
-        branch %done ? return(%acc) : body(%i, %acc)
-
-    block body(%i: U64, %acc: U64):
-        %next_acc : U64 = %acc.add(%i)
-        jump loop(%i.add(1), %next_acc)
+        branch %done ? return(%acc) : loop(%i.add(1), %acc.add(%i))
 ```
 
 ---
