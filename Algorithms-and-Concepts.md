@@ -208,6 +208,17 @@ require T: typename
     routine Self.less(%a: Self, %b: Self) -> Bool
 ```
 
+### `Destruct<T>`
+
+A type that holds resources and releases them in `destruct`. Every collection conforms, which is what lets a
+collection of collections use `destruct_all`.
+
+```tessera
+concept Destruct<T>
+require T: typename
+    routine Self.destruct(#self: Ptr<Self>) -> Void
+```
+
 ### `Iterator<T, Iter>`
 
 Traversal. Every collection iterator conforms to this.

@@ -6,8 +6,8 @@ These apply to every collection in `stdlib/collection/`:
 
 - **The allocator is given once.** `construct(#alloc)` stores it in the record, and every later growth and `destruct()` uses
   it. Other operations take no allocator argument.
-- **Operate through a pointer.** Members take `#self: Ptr<Self>`. `new` returns a value, so put it on the stack (or
-  the heap) first:
+- **Operate through a pointer.** Members take `#self: Ptr<Self>`. `construct` returns a value, so put it on the stack
+  (or the heap) first:
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)
@@ -18,8 +18,12 @@ These apply to every collection in `stdlib/collection/`:
   missing key call `trap()`. Check first with `length()` / `contains()`, or use `Option`-returning APIs where they
   exist.
 - **Allocation failure traps.**
-- **`destruct()` releases storage and resets the record to empty.** It doesn't free the elements' own resources. For
-  example, a `List<Ptr<List<Edge>>>` must free each inner list first.
+- **`destruct()` releases storage and resets the record to empty.** It doesn't touch the elements' own resources.
+- **`destruct_all()` destructs every element first, then the collection**, for elements the collection owns: a
+  `List<List<S64>>` releases its inner lists this way. It requires `Destruct<T>`, so it's a compile error for elements
+  that own nothing. `Dict` and `SortedDict` have `destruct_all()` (keys and values) and `destruct_all_values()`.
+  Pointer elements (`List<Ptr<List<Edge>>>`) may be borrowed, so the program releases them itself, as the playground's
+  Dijkstra does.
 - **Iterators are separate records** created with `XIter.construct(#collection)`. They borrow the collection, which must
   outlive them and must not be mutated during iteration.
 - **Every collection has a defined iteration order.** None of them is "unordered": sequences iterate by index,
