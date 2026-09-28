@@ -45,7 +45,7 @@ A C variadic routine (printf style).
 
 ```tessera
 @[external("c"), symbol("printf"), variadic]
-routine c_printf(#fmt: Ptr<I8>) -> I32
+routine c_printf(#fmt: Ptr<Byte>) -> S32
 ```
 
 ### `@zeroext` / `@signext`
@@ -53,29 +53,48 @@ routine c_printf(#fmt: Ptr<I8>) -> I32
 The argument extension mode for narrow integers at a C boundary.
 
 ```tessera
-routine foo(@zeroext %x: I8) -> Void
-routine bar(@signext %y: I16) -> Void
+routine foo(@zeroext %x: S8) -> Void
+routine bar(@signext %y: S16) -> Void
 ```
 
 ### `@aligned`
 
-Alignment, on a record or on a single field. The argument is any compile-time `I64` expression.
+Alignment, on a record or on a single field. The argument is any compile-time `S64` expression.
 
 ```tessera
 @aligned(16)
 record SimdVec
     data: Array<F32, 4>
 
-const MY_ALIGN: I64 = 32
+const MY_ALIGN: U64 = 32
 @aligned(MY_ALIGN)
 record AlignedBuffer
-    data: Array<I8, 64>
+    data: Array<Byte, 64>
 
 ; field-level — used for manual unions
 record UnionTwo<A, B>
 require A: typename, B: typename
     @aligned(max(alignof<A>(), alignof<B>()))
-    storage: Array<I8, max(sizeof<A>(), sizeof<B>())>
+    storage: Array<Byte, max(sizeof<A>(), sizeof<B>())>
+```
+
+A record with one field lowers to that field's type (see [Type-System](Type-System#representation)), so `@aligned` on
+it, or on its field, needs `@aggregate` as well.
+
+### `@aggregate`
+
+Keeps a one-field record a one-member LLVM struct instead of lowering it to its field's type. Needed to match a C
+struct with one member passed by value, and to put `@aligned` on a one-field record. It changes nothing on records with
+zero or several fields.
+
+```tessera
+@aggregate
+record CDuration        ; struct { double seconds; } in C
+    seconds: F64
+
+@[aggregate, aligned(32)]
+record Aligned32
+    x: S8
 ```
 
 ### `@llvm`
@@ -85,7 +104,7 @@ types (integers, floats, `Bool`, `Ptr`, `Array`). `{T}` / `{N}` are replaced wit
 
 ```tessera
 @llvm("i64")
-record I64
+record S64
 
 @llvm("ptr")
 record Ptr<T>
@@ -93,7 +112,7 @@ require T: typename
 
 @llvm("[{N} x {T}]")
 record Array<T, N>
-require T: typename, N: I64, Equal<T>
+require T: typename, N: U64, Equal<T>
 ```
 
 `@llvm` is for the stdlib's core type definitions; user code has no reason to use it.
@@ -112,7 +131,7 @@ and `switch`.
 routine trap() -> Void
 
 @noreturn
-routine fatal(%code: I32) -> Void
+routine fatal(%code: S32) -> Void
 ```
 
 ```tessera
@@ -128,7 +147,7 @@ The routine doesn't unwind (LLVM `nounwind`).
 
 ```tessera
 @nounwind
-routine safe_add(%a: I32, %b: I32) -> I32
+routine safe_add(%a: S32, %b: S32) -> S32
 ```
 
 ### `@pure`
@@ -137,7 +156,7 @@ No side effects; the same arguments always produce the same result. This is an o
 
 ```tessera
 @pure
-routine hash_value(%x: I32) -> I64
+routine hash_value(%x: S32) -> S64
 ```
 
 ### `@readonly`
@@ -146,7 +165,7 @@ The routine reads memory but doesn't write it.
 
 ```tessera
 @readonly
-routine string_length(#str: Ptr<I8>) -> I64
+routine string_length(#str: Ptr<Byte>) -> S64
 ```
 
 ### `@inline`
@@ -155,9 +174,9 @@ An inlining hint.
 
 ```tessera
 @inline
-routine min3(%a: I32, %b: I32, %c: I32) -> I32
+routine min3(%a: S32, %b: S32, %c: S32) -> S32
     block entry():
-        %r: I32 = %a.min(%b).min(%c)
+        %r: S32 = %a.min(%b).min(%c)
         return(%r)
 ```
 
@@ -202,9 +221,9 @@ Adds a plain symbol alias so C can call the routine.
 
 ```tessera
 @[export("my_api_function")]
-routine my_api_function(%x: I32) -> I32
+routine my_api_function(%x: S32) -> S32
     block entry():
-        %r: I32 = %x.mul(2)
+        %r: S32 = %x.mul(2)
         return(%r)
 ```
 
@@ -262,13 +281,13 @@ per-architecture:
 
 ```tessera
 @[target(arch: "x86_64"), feature("avx2")]
-routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
+routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
     ; AVX2 path — uses @external("llvm") vector intrinsics
     block entry():
         ; ...
 
 @[target(arch: "x86_64"), feature(!"avx2")]
-routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
+routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
     ; scalar fallback
     block entry():
         ; ...
@@ -285,10 +304,10 @@ routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
 
   ```tessera
   @target(arch: "x86_64")
-  const CACHE_LINE: I64 = 64
+  const CACHE_LINE: U64 = 64
 
   @target(arch: "aarch64", os: "macos")
-  const CACHE_LINE: I64 = 128
+  const CACHE_LINE: U64 = 128
   ```
 
 - This is **build-time** selection only: the binary assumes the features it was built for. Choosing an
@@ -298,18 +317,18 @@ routine sum_i32(#data: Ptr<I32>, %len: I64) -> I64
 From `stdlib/memory.tess`:
 
 ```tessera
-; CSize is I64 on 64-bit (no-op bitcast) and I32 on 32-bit (truncation).
+; CSize is U64 on 64-bit (no-op bitcast) and U32 on 32-bit (truncation).
 
 @target(size: 64)
-routine i64_to_csize(%n: I64) -> CSize
+routine u64_to_csize(%n: U64) -> CSize
     block entry():
-        %r: CSize = bitcast<I64, CSize>(%n)
+        %r: CSize = bitcast<U64, CSize>(%n)
         return(%r)
 
 @target(size: 32)
-routine i64_to_csize(%n: I64) -> CSize
+routine u64_to_csize(%n: U64) -> CSize
     block entry():
-        %r: CSize = trunc<I64, CSize>(%n)
+        %r: CSize = trunc<U64, CSize>(%n)
         return(%r)
 ```
 
@@ -323,7 +342,7 @@ builds need them.
 
 ```tessera
 @[external("c"), symbol("printf"), variadic, nounwind]
-routine c_printf(#fmt: Ptr<I8>) -> I32
+routine c_printf(#fmt: Ptr<Byte>) -> S32
 
 @[external("llvm"), template("call void @llvm.trap()"), noreturn]
 routine trap() -> Void
@@ -335,7 +354,7 @@ routine trap() -> Void
 
 | Category | Attributes                                                              |
 |----------|-------------------------------------------------------------------------|
-| ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned`, `@llvm`   |
+| ABI      | `@callconv`, `@variadic`, `@zeroext`, `@signext`, `@aligned`, `@aggregate`, `@llvm` |
 | Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`               |
 | External | `@external`, `@symbol`, `@template`, `@export`                          |
 | Target   | `@target`, `@feature`                                                   |

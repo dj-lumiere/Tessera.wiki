@@ -8,33 +8,51 @@ Integers, floats, `Bool`, and `Ptr` live in `stdlib/types/` like any other type.
 to an LLVM type with [`@llvm`](Attributes#llvm), and its methods are ordinary type-associated routines. There's no
 separate category of built-in types.
 
-### Integers (signed only)
+### Integers
 
-| Type  | LLVM  | Size    |
-|-------|-------|---------|
-| `I8`  | `i8`  | 1 byte  |
-| `I16` | `i16` | 2 bytes |
-| `I32` | `i32` | 4 bytes |
-| `I64` | `i64` | 8 bytes |
-| `I128` | `i128` | 16 bytes |
-| `I256` | `i256` | 32 bytes |
+| Signed | Unsigned | Raw bits | LLVM | Size |
+|--------|----------|----------|------|------|
+| `S8`   | `U8`     | `Byte`    | `i8`   | 1 byte   |
+| `S16`  | `U16`    | `Bits16`  | `i16`  | 2 bytes  |
+| `S32`  | `U32`    | `Bits32`  | `i32`  | 4 bytes  |
+| `S64`  | `U64`    | `Bits64`  | `i64`  | 8 bytes  |
+| `S128` | `U128`   | `Bits128` | `i128` | 16 bytes |
+| `S256` | `U256`   | `Bits256` | `i256` | 32 bytes |
 
-> **No type-level signedness:** unsigned types such as `u8` and `u32` don't exist.
-> An integer is a bit pattern; the operation decides signedness (the LLVM IR model).
-> `%a.slt(%b)` is a signed comparison; `%a.ult(%b)` applies unsigned semantics to the same bits.
-> See [FAQ](FAQ#why-are-there-no-unsigned-types-u8-u32-etc).
->
-> **Planned change:** these types are to be split into raw bits (`Byte`, `Bits16`–`Bits256`), signed `S8`–`S256`,
-> and unsigned `U8`–`U256`, with a `Char` type for Unicode scalars. See [Roadmap #37](Roadmap#open-questions).
+Signedness lives on the type. `S` types are two's complement, `U` types are unsigned, and the methods have plain
+names: `add`, `div`, `rem`, `lt`, `ge`, `shr` (arithmetic on `S`, logical on `U`), and so on. Operands have the same
+type; there's no implicit widening or mixing of `S` and `U`.
 
-Bytes and text: `I8` is a byte (`b'A'`), and `I32` is a Unicode scalar value (`'A'`). There's no separate
-character type.
+**Overflow panics.** `add`, `sub`, `mul`, `div`, `rem`, `neg`, `abs`, `pow`, and a lossy conversion `to_X` panic with
+`TrapCode.Overflow` when the true result doesn't fit, and division by zero panics with `TrapCode.DivByZero`. Each
+operation that can overflow also has three explicit forms:
 
-Each integer type has associated constants `MIN`, `MAX`, `BITS`, and `UMAX` (all bits set: the largest value read
-as unsigned). `I128` division and some conversions lower to compiler-rt calls on 64-bit targets. `I256` division is
-software (Knuth's algorithm D over 64-bit limbs in `stdlib/types/I256.tess`, not LLVM's slow bit loop) and traps with
-`TrapCode.DivByZero` on a zero divisor, where the other integer types leave division by zero undefined (see
-[Roadmap #8](Roadmap#open-questions)).
+| Form | Result | Example |
+|------|--------|---------|
+| `_checked` | `Option<T>`: `none` on overflow | `%a.add_checked(%b)` |
+| `_wrap` | modular (two's complement) | `%h.mul_wrap(PRIME)` |
+| `_clamp` | saturates at `MIN` / `MAX` | `%n.to_u8_clamp()` |
+
+Hashes, PRNGs, and fixed-width bit algorithms use `_wrap`. Other results: `compare` returns `S32` (-1, 0, 1), `hash`
+returns `U64`, `abs_diff` returns the unsigned type of the same width, and `mul_wide` (up to 128 bits) returns the
+double-width product. Widening conversions (`%x.to_s64()` from `S32`, `%u.to_u128()`) can't fail.
+
+Each integer type has the associated constants `MIN`, `MAX`, and `BITS`. `S128` / `U128` division and some conversions
+lower to compiler-rt calls on 64-bit targets. `S256` / `U256` division is software (in `stdlib/types/`), not LLVM's
+slow bit loop.
+
+**Raw bits.** `Byte` and `Bits16` .. `Bits256` are bit patterns with no arithmetic. `%x.bits()` turns a number into
+its bits and `U64.from_bits(%b)` / `S64.from_bits(%b)` turn bits back into a number (`U8.from_byte` / `S8.from_byte`
+for 8 bits). Floats do the same: `%f.bits()` is a `Bits64` for an `F64`. `Byte` is the one exception with methods,
+because it's the unit of memory and text: comparisons, `hash`, `bitand` / `bitor` / `bitxor` / `bitnot`, `shl` / `shr`
+(logical), and `to_u8`. A `switch` can match a `Byte`. The wider `Bits` types have no methods.
+
+**Text.** Memory and strings are `Ptr<Byte>`; a byte literal `b'A'` is a `Byte`. `Char` is a Unicode scalar value
+(`'A'`, 0 .. 0x10FFFF without the surrogates), stored as an `i32`. It compares and hashes but has no arithmetic:
+`%c.to_u32()` gives its number, and `%n.to_char()` checks a `U32` (`to_char_checked` returns an `Option`).
+
+Lengths, indices, counts, and sizes are `U64`, including `sizeof` and `alignof`. On a 32-bit target they're still
+`U64` for now; see [Roadmap](Roadmap#open-questions).
 
 ### Floats
 
@@ -47,10 +65,11 @@ software (Knuth's algorithm D over 64-bit limbs in `stdlib/types/I256.tess`, not
 | `F128` | (`i128` bits) | 16 bytes |
 
 `F16` is IEEE half precision; `BF16` is bfloat16 (an `F32` with the low 16 mantissa bits dropped). `F128` is IEEE
-binary128 implemented in software: an ordinary record holding its bits in an `I128`, with arithmetic written as integer
+binary128 implemented in software: a one-field record holding its bits in a `U128` (so it lowers to an `i128`; see
+[Representation](#representation)), with arithmetic written as integer
 code, so it needs no `fp128` support or compiler-rt routines and gives the same bits on every target. It has `add`,
 `sub`, `mul`, `div`, `sqrt` (all correctly rounded), comparisons, and conversions to and from the other float types and
-`I128`, rounding functions, formatting and parsing, and the same math functions as `F64` (`exp`, `ln`, `sin`, `atan2`,
+the integers, rounding functions, formatting and parsing, and the same math functions as `F64` (`exp`, `ln`, `sin`, `atan2`,
 `powf`, `hypot`, …), plus `mul_add` (fused multiply-add), `erf`, `erfc`, `gamma`, and `ln_gamma`; see
 [Roadmap](Roadmap#open-questions) #29.
 
@@ -76,10 +95,10 @@ the alias name.
 
 | Alias    | Resolves to    | Resolution rule                                |
 |----------|----------------|------------------------------------------------|
-| `CInt`   | `I32`          | 32-bit on all supported targets.               |
-| `CLong`  | `I32` or `I64` | Windows = `I32` (LLP64); otherwise pointer width (ILP32 / LP64). |
-| `CSize`  | `I32` or `I64` | the target's pointer width: 32 → `I32`, 64 → `I64`. |
-| `CWChar` | `I16` or `I32` | Windows = `I16`, Unix = `I32`.                 |
+| `CInt`   | `S32`          | 32-bit on all supported targets.               |
+| `CLong`  | `S32` or `S64` | Windows = `S32` (LLP64); otherwise pointer width (ILP32 / LP64). |
+| `CSize`  | `U32` or `U64` | the target's pointer width: 32 → `U32`, 64 → `U64`. |
+| `CWChar` | `U16` or `S32` | Windows = `U16`, Unix = `S32`.                 |
 
 > **Why no `IAddr` / `intptr_t`?**
 > A "pointer-sized integer" has no deterministic width even on a single target:
@@ -89,7 +108,7 @@ the alias name.
 >
 > A type defined as "the minimum size to hold a pointer" is ambiguous by construction, and every operation defined
 > over it inherits that ambiguity. Cross the pointer/integer boundary explicitly with `ptrtoint` / `inttoptr` to a
-> concrete `I32` or `I64`.
+> concrete `U32` or `U64`.
 
 ### Operation Restrictions
 
@@ -115,11 +134,11 @@ The stdlib keeps the conversion in one place, per target (`stdlib/memory.tess`):
 
 ```tessera
 @[external("c"), symbol("strlen")]
-routine c_strlen(#s: Ptr<I8>) -> CSize
+routine c_strlen(#s: Ptr<Byte>) -> CSize
 
 %raw: CSize = c_strlen(#my_str)
-%len: I64 = csize_to_i64(%raw)        ; bitcast on 64-bit, zext on 32-bit
-; ... work in I64 from here ...
+%len: U64 = csize_to_u64(%raw)        ; identity on 64-bit, zext on 32-bit
+; ... work in U64 from here ...
 ```
 
 ---
@@ -130,11 +149,11 @@ The type determines the sigil.
 
 | Sigil | Applies to                     | Example                      |
 |-------|--------------------------------|------------------------------|
-| `%`   | non-pointer SSA value          | `%x: I32 = 42`               |
-| `#`   | pointer (`Ptr<T>` or `Ptr`)    | `#p: Ptr<I32> = alloca<I32>` |
+| `%`   | non-pointer SSA value          | `%x: S32 = 42`               |
+| `#`   | pointer (`Ptr<T>` or `Ptr`)    | `#p: Ptr<S32> = alloca<S32>` |
 
 A `Ptr` value **must** use `#`, and every other value **must** use `%`. A mismatch is a compile error. This applies
-to parameters too: a C `char*` parameter is `#fmt: Ptr<I8>`, not `%fmt: Ptr<I8>`.
+to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<Byte>`.
 
 ---
 
@@ -149,10 +168,10 @@ null         ; typed null literal
 Both map to LLVM's opaque `ptr`. The type parameter exists only for the type checker.
 
 ```tessera
-#p:   Ptr<I32> = alloca<I32>
-#raw: Ptr      = bitcast<Ptr<I32>, Ptr>(#p)
-#q:   Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
-#r:   Ptr<I64> = #p.cast<I64>()               ; Ptr<T>.cast<U>() — same thing, method form
+#p:   Ptr<S32> = alloca<S32>
+#raw: Ptr      = bitcast<Ptr<S32>, Ptr>(#p)
+#q:   Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
+#r:   Ptr<S64> = #p.cast<S64>()               ; Ptr<T>.cast<U>() — same thing, method form
 ```
 
 Pointer helpers (`stdlib/types/ptr.tess`): `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`,
@@ -164,8 +183,8 @@ Pointer helpers (`stdlib/types/ptr.tess`): `ptr_eq`, `ptr_ne`, `is_null`, `is_no
 parameter is `#self: Ptr<Self>`:
 
 ```tessera
-#list: Ptr<List<I32>> = ...
-%len: I64 = #list.length()   ; List<I32>.length(#list)
+#list: Ptr<List<S32>> = ...
+%len: U64 = #list.length()   ; List<S32>.length(#list)
 ```
 
 **Concept conformance doesn't carry over.** `Ptr<T>` doesn't automatically conform to `Equal`, `Hash`, or any other
@@ -191,25 +210,25 @@ couldn't be expressed.
 ## Array
 
 ```tessera
-Array<T, N>   ; fixed-size inline array (LLVM [N x T]); N is a compile-time I64
+Array<T, N>   ; fixed-size inline array (LLVM [N x T]); N is a compile-time S64
 ```
 
 ```tessera
 ; declaration and initialization
-#arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
+#arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([1, 2, 3, 4, 5])
 
 ; multi-dimensional
-#matrix: Ptr<Array<Array<I32, 3>, 3>> = alloca<Array<Array<I32, 3>, 3>>
+#matrix: Ptr<Array<Array<S32, 3>, 3>> = alloca<Array<Array<S32, 3>, 3>>
 
 ; size via const
-const SIZE: I64 = 8
-#buf: Ptr<Array<I8, SIZE>> = alloca<Array<I8, SIZE>>
+const SIZE: U64 = 8
+#buf: Ptr<Array<Byte, SIZE>> = alloca<Array<Byte, SIZE>>
 
 ; as a record field — indexed in place
 record Node
-    keys: Array<I64, 7>
+    keys: Array<S64, 7>
 
-%k: I64 := #node.keys[%i]
+%k: U64 := #node.keys[%i]
 ```
 
 Element access through `Ptr<Array<T, N>>` goes through the `Array<T, N>` helpers or an element pointer. See
@@ -232,9 +251,32 @@ record Vector3D
     z: F32
 
 record Node
-    value: I32
+    value: S32
     next: Ptr<Node>
 ```
+
+A record can hold itself only through a pointer: `record Loop / next: Loop` is an error ("Loop contains itself").
+
+### Representation
+
+A record with **exactly one field is transparent**: it lowers to its field's type, so it has the field's size,
+alignment, and calling convention, and reading or building it costs nothing. It is still a distinct type; there is no
+implicit conversion between it and its field. This is what makes newtypes free:
+
+```tessera
+record Meters           ; an LLVM double, passed in a float register like F64
+    value: F64
+
+record F128             ; an LLVM i128
+    bits: Bits128
+```
+
+The rule applies per instance and nests: `record Box<T> / value: T` is a `double` for `Box<F64>`, and a one-field
+record around `Meters` is a `double` too.
+
+`@aggregate` opts out and keeps a one-member struct. Use it for a C struct with one member passed by value (Win64
+passes `struct { double x; }` in an integer register, not like a `double`), and for `@aligned` on a one-field record,
+which needs the struct to carry the alignment. Records with zero fields or several fields are always structs.
 
 ### Generic Record
 
@@ -244,8 +286,8 @@ Generic parameters and constraints are declared in a `require` clause at column 
 record List<T>
 require T: typename
     data: Ptr<T>
-    length: I64
-    capacity: I64
+    length: U64
+    capacity: U64
     alloc: Ptr<Allocator>
 
 record Pair<A, B>
@@ -260,7 +302,7 @@ See [require](#require-generic-parameter-declaration) below.
 
 ```tessera
 %p: Vector3D = Vector3D { x: 1.0, y: 2.0, z: 3.0 }
-%pair: Pair<I32, Bool> = Pair<I32, Bool> { first: 42, second: true }
+%pair: Pair<S32, Bool> = Pair<S32, Bool> { first: 42, second: true }
 ```
 
 ### Field Access
@@ -288,17 +330,18 @@ See [Memory Model](Memory-Model#the-rule) for the `=` / `:=` rule.
 A C-style choice is a distinct type; free conversion to or from an integer is rejected.
 
 ```tessera
-choice TokenKind: I32
+choice TokenKind: U32
     EOF:    0
     NUMBER: 1
     PLUS:   2
     MINUS:  3
 ```
 
-The default underlying type is `I32`. You can specify it explicitly:
+The underlying type is always written, and it's an `S` or `U` integer type; there's no default. A variant without a
+value takes the previous value + 1, starting from 0:
 
 ```tessera
-choice Color: I8
+choice Color: U8
     Red
     Green
     Blue
@@ -324,7 +367,7 @@ switch %kind:
 ## Callable (routine pointer type)
 
 ```tessera
-Callable<@callconv("c"), (I32, I64), Bool>
+Callable<@callconv("c"), (S32, S64), Bool>
 ```
 
 - First argument: calling convention attribute
@@ -395,7 +438,7 @@ require T: typename
 
 ```tessera
 require T: typename                 ; T is a type parameter
-require N: I64                      ; N is an I64 value parameter (compile-time constant)
+require N: U64                      ; N is an S64 value parameter (compile-time constant)
 require T: typename, Compare<T>     ; plus a concept constraint
 require K: typename, V: typename, HashEqual<K>, Equal<V>
 ```
@@ -403,7 +446,7 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
 **Rules:**
 
 - `typename`: the parameter accepts any type.
-- A concrete type such as `I64`: the parameter is a compile-time value of that type.
+- A concrete type such as `S64`: the parameter is a compile-time value of that type.
 - A concept name: the argument must conform to that concept.
 - Everything goes in one comma-separated clause at column 0, right after the `record` / `routine` / `concept` header
   and before the members or the first `block`.
@@ -412,7 +455,7 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
 
 ```tessera
 ; free routine
-routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
+routine alloc<T>(#alloc: Ptr<Allocator>, %count: U64) -> Ptr<T>
 require T: typename
     block entry():
         ; ...
@@ -430,20 +473,20 @@ require T: typename, Equal<T>
         ; ...
 ```
 
-Routines of non-generic types (`String`, `I64`, …) have no `require` clause.
+Routines of non-generic types (`String`, `S64`, …) have no `require` clause.
 
 ---
 
 ## `const` (Compile-Time Constants)
 
 ```tessera
-const NODE_KEYS: I64 = 7
-const NODE_CHILDREN: I64 = NODE_KEYS.add(1)
-const BUF_SIZE: I64 = 1024
-const ALIGN: I64 = max(alignof<I64>(), alignof<F64>())
+const NODE_KEYS: U64 = 7
+const NODE_CHILDREN: U64 = NODE_KEYS.add(1)
+const BUF_SIZE: U64 = 1024
+const ALIGN: S64 = max(alignof<S64>(), alignof<F64>())
 
 ; associated constant — lives in a type's namespace
-const I64.MAX: I64 = 9223372036854775807
+const S64.MAX: S64 = 9223372036854775807
 ```
 
 **Rules:**
@@ -460,15 +503,15 @@ const I64.MAX: I64 = 9223372036854775807
 A const of `Array` type is read-only static data: a constant global in the binary, not a value copied to each use.
 
 ```tessera
-const K: Array<I32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
+const K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
-%k_t:   I32                   := K[%t]      ; K[i] is a place: load it with :=
-#table: Ptr<Array<I32, 4>>    = K           ; the name alone is the address
-%k2:    I32                   = K.get(2)    ; Array methods work through that address
+%k_t:   S32                   := K[%t]      ; K[i] is a place: load it with :=
+#table: Ptr<Array<S32, 4>>    = K           ; the name alone is the address
+%k2:    S32                   = K.get(2)    ; Array methods work through that address
 ```
 
-- Elements are integer, float, or `Bool` literals (or integer consts), or nested array literals. An integer past the
-  signed range is a bit pattern, as for other literals.
+- Elements are integer, float, or `Bool` literals (or integer consts), or nested array literals. Each must be in
+  range for the element type, as for other literals.
 - Stores through the name (`K[0] = 1`) are compile errors. A `Ptr` taken from `K` has no read-only marker, so a
   routine that writes through it faults at run time (see [Roadmap](Roadmap#open-questions) #31).
 
@@ -478,13 +521,13 @@ const K: Array<I32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
 ```tessera
 record String
-    data:   Ptr<I8>
-    length: I64
+    data:   Ptr<Byte>
+    length: U64
 ```
 
 - `String` is a non-owning, immutable view over a UTF-8 byte sequence.
 - String literals desugar directly to a `String` constant, with no heap allocation.
-- For heap-owned byte buffers, use `List<I8>`.
+- For heap-owned byte buffers, use `List<Byte>`.
 
 See [Standard Library → String](Standard-Library#string) for the API.
 
@@ -497,29 +540,36 @@ Type conversions are always explicit. There are two layers:
 1. **Prelude intrinsics**: free generic routines that map 1:1 to LLVM casts, with both types spelled out.
 
    ```tessera
-   %wide:   I64 = sext<I32, I64>(%narrow)
-   %wideu:  I64 = zext<I32, I64>(%narrow)
-   %narrow: I32 = trunc<I64, I32>(%wide)
-   %f:      F32 = bitcast<I32, F32>(%bits)
-   #typed:  Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
-   %d:      F64 = sitofp<I64, F64>(%n)
+   %wide:   S64 = sext<S32, S64>(%narrow)
+   %wideu:  U64 = zext<U32, U64>(%narrow)
+   %narrow: U32 = trunc<U64, U32>(%wide)
+   %f:      F32 = bitcast<Bits32, F32>(%bits)
+   #typed:  Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
+   %d:      F64 = sitofp<S64, F64>(%n)
    ```
 
 2. **Type methods**: named conversions defined per type.
 
    ```tessera
-   ; integer widening / narrowing
-   %wide:   I64 = %narrow.to_i64()    ; sign extension   (I8/I16/I32 → I64)
-   %wideu:  I64 = %narrow.to_u64()    ; zero extension   (I8/I16/I32 → I64)
-   %narrow: I32 = %wide.to_i32()      ; truncation       (I64 → I32)
+   ; integer widening / narrowing: exact, or it panics
+   %wide:   S64 = %narrow.to_s64()      ; S32 → S64 always fits
+   %wideu:  U64 = %narrow.to_u64()      ; S32 → U64 panics on a negative value
+   %narrow: S32 = %wide.to_s32()        ; panics outside S32's range
+   %low:    S32 = %wide.to_s32_wrap()   ; keeps the low 32 bits
+   %sat:    S32 = %wide.to_s32_clamp()  ; saturates
+   %maybe:  Option<S32> = %wide.to_s32_checked()
+
+   ; raw bits
+   %bits:   Bits64 = %x.bits()
+   %back:   F64    = F64.from_bits(%bits)
+   %number: U64    = U64.from_bits(%bits)
 
    ; any type — generic method form of the intrinsics
-   %narrow: I32 = %wide.trunc<I32>()
-   %f:      F32 = %bits.bitcast<F32>()
+   %narrow: S32 = %wide.trunc<S32>()
 
    ; float ↔ integer (float → integer truncates toward zero)
-   %n: I32 = %f.to_i32()
-   %f: F64 = %n.to_f64()              ; I32 / I64 only
+   %n: S32 = %f.to_s32()                ; panics on NaN or out of range; also _checked, _clamp
+   %f: F64 = %n.to_f64()
 
    ; float size
    %d: F64 = %f.to_f64()
@@ -533,9 +583,9 @@ The full method list per type is in [Operations → Conversions](Operations#type
 ## Type Information
 
 ```tessera
-%size:  I64 = sizeof<I32>()        ; = 4
-%size2: I64 = sizeof<List<I32>>()
-%align: I64 = alignof<F64>()       ; = 8
+%size:  U64 = sizeof<S32>()        ; = 4
+%size2: U64 = sizeof<List<S32>>()
+%align: U64 = alignof<F64>()       ; = 8
 ```
 
 `sizeof` and `alignof` are compile-time intrinsics provided by the compiler and folded to constants. They are also

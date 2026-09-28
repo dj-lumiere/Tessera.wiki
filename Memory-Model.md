@@ -18,24 +18,24 @@ Memory in Tessera is completely explicit: no hidden allocation, no automatic dea
   pointer, field, or element) it's a store.
 
 ```tessera
-%v: I32 = 42           ; binding
+%v: S32 = 42           ; binding
 #p = %v                ; store — no annotation
-%w: I32 := #p          ; load
+%w: S32 := #p          ; load
 ```
 
 A place expression (`#p.field`, `#p[i]`, `#p.field[i]`) on the right of an annotated `=` is its **address**, not
 its value:
 
 ```tessera
-#from: Ptr<I8>      = #base[%start]    ; pointer to element %start (GEP only)
+#from: Ptr<Byte>      = #base[%start]    ; pointer to element %start (GEP only)
 #pay:  Ptr<Payload> = #self.payload    ; pointer to a record field (GEP only)
-%byte: I8          := #base[%start]    ; the byte itself (GEP + load)
+%byte: Byte        := #base[%start]    ; the byte itself (GEP + load)
 ```
 
 On a **value** record, `%s.field` extracts the field. That touches no memory, so it uses `=`:
 
 ```tessera
-%len:  I64     = %self.length
+%len:  U64     = %self.length
 #data: Ptr<T>  = %self.data           ; pointer-typed field of a value record
 ```
 
@@ -56,7 +56,7 @@ The initializer is always a bracketed list; a scalar or record slot takes a one-
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
-#matrix: Ptr<Array<Array<I32, 3>, 2>> = alloca<Array<Array<I32, 3>, 2>>([[1, 2, 3], [4, 5, 6]])
+#matrix: Ptr<Array<Array<S32, 3>, 2>> = alloca<Array<Array<S32, 3>, 2>>([[1, 2, 3], [4, 5, 6]])
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
@@ -64,8 +64,8 @@ The initializer is always a bracketed list; a scalar or record slot takes a one-
 - A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
-  %list_val: List<I32> = List<I32>.new(#alloc)
-  #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+  %list_val: List<S32> = List<S32>.new(#alloc)
+  #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
   #list.push(1)
   ```
 
@@ -89,16 +89,16 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 `#p[i]` addresses the `i`-th `T` from `#p: Ptr<T>`.
 
 ```tessera
-%elem: I32 := #data[%i]     ; load
+%elem: S32 := #data[%i]     ; load
 #data[%i] = %val            ; store
-%first: I32 := #data[0]     ; constant index
-#elem_ptr: Ptr<I32> = #data[%i]   ; element address
+%first: S32 := #data[0]     ; constant index
+#elem_ptr: Ptr<S32> = #data[%i]   ; element address
 ```
 
 ### Nested Access
 
 ```tessera
-%value: I32 := #node.inner.value      ; record inside record
+%value: S32 := #node.inner.value      ; record inside record
 %key:   K   := #node.keys[%i]         ; Array<K, N> field, indexed in place
 %x:     F32 := #points[%i].x          ; record inside a pointer-indexed buffer
 #points[%i].x = 1.0
@@ -109,9 +109,9 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert to an element pointer:
 
 ```tessera
-%e: I32 = #arr.get(2)                      ; Array<I32, 5>.get — traps if out of bounds
-#elems: Ptr<I32> = #arr.cast<I32>()        ; Ptr<Array<I32, 5>> → Ptr<I32>
-%e2: I32 := #elems[2]
+%e: S32 = #arr.get(2)                      ; Array<S32, 5>.get — traps if out of bounds
+#elems: Ptr<S32> = #arr.cast<S32>()        ; Ptr<Array<S32, 5>> → Ptr<S32>
+%e2: S32 := #elems[2]
 ```
 
 ---
@@ -129,7 +129,7 @@ record Allocator
     state: Ptr
 ```
 
-The callbacks are FFI types (`Ptr`, `CSize`); user-facing sizes stay `I64`, and the conversion happens once inside
+The callbacks are FFI types (`Ptr`, `CSize`); user-facing sizes stay `S64`, and the conversion happens once inside
 the helpers.
 
 ### Default Heap Allocator
@@ -160,8 +160,8 @@ visibility.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
   ```tessera
-  %list_val: List<I32> = List<I32>.new(#alloc)   ; the allocator is recorded here
-  #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+  %list_val: List<S32> = List<S32>.new(#alloc)   ; the allocator is recorded here
+  #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
   #list.push(42)                                  ; may grow via the stored allocator
   #list.free()                                    ; releases via the stored allocator
   ```
@@ -172,15 +172,15 @@ visibility.
 
 ```tessera
 ; element-wise: address of element i (preferred)
-#next: Ptr<I32> = #p[%i]
+#next: Ptr<S32> = #p[%i]
 
 ; byte-wise: Ptr<T>.offset(%bytes)
-#q: Ptr<I32> = #p.offset(8)
+#q: Ptr<S32> = #p.offset(8)
 
 ; reinterpret
-#bytes: Ptr<I8> = #p.cast<I8>()
-#raw:   Ptr     = bitcast<Ptr<I32>, Ptr>(#p)
-#typed: Ptr<I32> = bitcast<Ptr, Ptr<I32>>(#raw)
+#bytes: Ptr<Byte> = #p.cast<Byte>()
+#raw:   Ptr     = bitcast<Ptr<S32>, Ptr>(#p)
+#typed: Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
 ```
 
 ---
@@ -188,7 +188,7 @@ visibility.
 ## Read-Only Static Data
 
 A [const array](Type-System#const-arrays) lives in the binary's read-only data. `K[i]` is a place like `#p[i]`, so
-reading it is a load (`%x: I32 := K[%i]`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
+reading it is a load (`%x: S32 := K[%i]`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
 it is a compile error.
 
 ---
@@ -215,11 +215,11 @@ pointer along:
 
 ```tessera
 block entry():
-    #counter: Ptr<I64> = alloca<I64>([0])
+    #counter: Ptr<S64> = alloca<S64>([0])
     jump update(#counter)
 
-block update(#counter: Ptr<I64>):
-    %cur: I64 := #counter
+block update(#counter: Ptr<S64>):
+    %cur: S64 := #counter
     #counter = %cur.add(1)
     jump ...
 ```
@@ -233,7 +233,7 @@ Loop "variables" that don't need an address are passed as block parameters direc
 
 Tessera doesn't guarantee memory safety at the compiler level. The user is responsible for:
 
-- **Bounds**: check directly with `%i.ult(%len)`, or use the stdlib accessors (`List.get`, `Array.get`, …), which
+- **Bounds**: check directly with `%i.lt(%len)`, or use the stdlib accessors (`List.get`, `Array.get`, …), which
   `trap()` when out of bounds.
 - **Null**: check directly with `#p.is_null()`.
 - **Lifetimes**: call `free` after `alloc`, and `.free()` on collections. A `String` or iterator must not outlive

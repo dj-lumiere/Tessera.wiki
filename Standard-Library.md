@@ -49,10 +49,12 @@ stdlib/
 │   ├── SortedListIter.tess
 │   └── PriorityQueue.tess    ; PriorityQueue<T>
 └── types/
-    ├── I8.tess  I16.tess  I32.tess  I64.tess  I128.tess  I256.tess
+    ├── S8.tess  S16.tess  S32.tess  S64.tess  S128.tess  S256.tess
+    ├── U8.tess  U16.tess  U32.tess  U64.tess  U128.tess  U256.tess
+    ├── Bits.tess             ; Byte, Bits16 … Bits256
+    ├── Char.tess             ; Char, a Unicode scalar value
     ├── F16.tess  BF16.tess  F32.tess  F64.tess  F128.tess (software binary128)
     ├── Bool.tess  Void.tess  Unit.tess  Ptr.tess
-    ├── Overflowing.tess      ; Overflowing<T>, the result of overflowing_* methods
     ├── Option.tess           ; Option<T>, KVPair<K, V>
     ├── Result.tess           ; Result<T, E>
     ├── String.tess           ; String
@@ -71,17 +73,18 @@ generic over their operand type:
 |-----------------------|--------------------------------------------------------|
 | Integer arithmetic    | `add`, `sub`, `mul`                                    |
 | Signed / unsigned compare | `slt`, `sgt`, `sle`, `sge` / `ult`, `ugt`, `ule`, `uge` |
-| Division              | `sdiv`, `srem`, `udiv`, `urem`                         |
+| Division              | `sdiv`, `srem`, `udiv`, `urem`, `frem`                 |
+| Overflow and saturation | `sadd_overflows` … `umul_overflows`, `sadd_sat` … `usub_sat`, `smin` / `smax` / `umin` / `umax` |
 | Bitwise               | `band`, `bor`, `bxor`, `bnot`                          |
 | Equality              | `ieq`, `ine`                                           |
 | Shifts                | `shl`, `ashr`, `lshr`                                  |
 | Float arithmetic      | `fadd`, `fsub`, `fmul`, `fdiv`                         |
 | Float compare (ordered) | `feq`, `fne`, `flt`, `fgt`, `fle`, `fge`             |
-| Conversions           | `sext`, `zext`, `trunc`, `bitcast`, `fptosi`, `sitofp`, `fpext`, `fptrunc`, `ptrtoint`, `inttoptr` |
+| Conversions           | `sext`, `zext`, `trunc`, `bitcast`, `fptosi`, `fptoui`, `sitofp`, `uitofp`, `fpext`, `fptrunc`, `ptrtoint`, `inttoptr` |
 | Bit intrinsics        | `popcount`, `clz`, `ctz`, `bswap`                      |
 | Control               | `trap()` (`@noreturn`)                                 |
 
-User code normally calls the per-type methods that wrap these (`%a.add(%b)` rather than `add<I64>(%a, %b)`).
+User code normally calls the per-type methods that wrap these (`%a.add(%b)` rather than `add<S64>(%a, %b)`).
 See [Operations → Two Layers](Operations#two-layers).
 
 `sizeof<T>()`, `alignof<T>()`, `max(...)`, and `min(...)` in constant expressions are compiler intrinsics. They
@@ -93,9 +96,12 @@ aren't declared in the prelude.
 
 | Type                  | Methods (summary)                                           |
 |-----------------------|-------------------------------------------------------------|
-| `I8` `I16` `I32` `I64` `I128` `I256` | arithmetic, `sdiv`/`udiv`/…, bitwise, shifts, `rotl`/`rotr`, signed and unsigned comparisons, `abs`/`min`/`max`/`clamp`, bit counting, `checked_*` / `saturating_*` / `wrapping_*` / `overflowing_*`, `pow`, `ilog`/`isqrt`, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX`, `BITS`, `UMAX` |
-| `F16` `BF16` `F32` `F64` | `add`/`sub`/`mul`/`fdiv`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`/`clamp`, rounding, `sqrt` and the libm functions, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `EPSILON`, `PI`, … |
-| `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_i8`/`to_i32`/`to_i64` |
+| `S8` … `S256`, `U8` … `U256` | arithmetic that panics on overflow, with `_checked` / `_wrap` / `_clamp` forms; `div`/`rem`/`div_euclid`, bitwise, shifts, `rotl`/`rotr`, comparisons, `min`/`max`/`clamp`, `abs`/`neg` (S), `abs_diff`, `mul_wide`, bit counting, `pow`, `ilog`/`isqrt`, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX`, `BITS` |
+| `Byte`                | comparisons, `hash`, `bitand`/`bitor`/`bitxor`/`bitnot`, `shl`/`shr`, `to_u8` (no arithmetic) |
+| `Bits16` … `Bits256`  | none: raw bits, read with `U64.from_bits` and friends |
+| `Char`                | comparisons, `hash`, `is_ascii`, `to_u32` |
+| `F16` `BF16` `F32` `F64` `F128` | `add`/`sub`/`mul`/`div`/`rem`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`/`clamp`, rounding, `sqrt` and the libm functions, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `EPSILON`, `PI`, … |
+| `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_s8` … `to_s128`, `to_u8` … `to_u128` |
 | `Ptr<T>`              | `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset`, `cast<U>` |
 | `Void`                | —                                                           |
 | `Unit`                | `Unit.value()`, `eq`, `hash` — the one-value type, for `Result<Unit, E>` |
@@ -116,15 +122,15 @@ record Allocator
 
 routine make_heap_allocator() -> Allocator          ; libc malloc / realloc / free
 
-routine alloc<T>(#alloc: Ptr<Allocator>, %count: I64) -> Ptr<T>
-routine realloc<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>, %new_count: I64) -> Ptr<T>
+routine alloc<T>(#alloc: Ptr<Allocator>, %count: U64) -> Ptr<T>
+routine realloc<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>, %new_count: U64) -> Ptr<T>
 routine free<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>) -> Void
-routine zero<T>(#ptr: Ptr<T>, %count: I64) -> Void
-routine copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: I64) -> Void
+routine zero<T>(#ptr: Ptr<T>, %count: U64) -> Void
+routine copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: U64) -> Void
 
 ; FFI bridging, one definition per @target(size: …)
-routine i64_to_csize(%n: I64) -> CSize
-routine csize_to_i64(%n: CSize) -> I64
+routine u64_to_csize(%n: U64) -> CSize
+routine csize_to_u64(%n: CSize) -> U64
 ```
 
 `alloc` and `realloc` return `null` on failure; the collections check for it and `trap()`. See
@@ -137,11 +143,11 @@ routine csize_to_i64(%n: CSize) -> I64
 Thin wrappers over POSIX `write(2)` on stdout:
 
 ```tessera
-routine print(#str: Ptr<I8>, %len: I64) -> Void
-routine println(#str: Ptr<I8>, %len: I64) -> Void
+routine print(#str: Ptr<Byte>, %len: U64) -> Void
+routine println(#str: Ptr<Byte>, %len: U64) -> Void
 routine print_slice(%slice: String) -> Void
 routine println_slice(%slice: String) -> Void
-routine print_int(%n: I64) -> Void            ; no allocation (20-byte stack buffer)
+routine print_int(%n: S64) -> Void            ; no allocation (20-byte stack buffer)
 ```
 
 ```tessera
@@ -154,7 +160,7 @@ print_int(-42)
 
 ## Formatting (`format.tess`)
 
-Values are written into a `Writer`, any type with `write_bytes(#self, #data: Ptr<I8>, %length: I64)`. There's no
+Values are written into a `Writer`, any type with `write_bytes(#self, #data: Ptr<Byte>, %length: U64)`. There's no
 format string: each value is one visible call, nothing allocates unless the Writer does, and a type that can't be
 formatted is a compile error instead of printf's undefined behavior.
 
@@ -168,9 +174,9 @@ write_line(#out)
 
 | Routine | Writes |
 |---------|--------|
-| `%n.format(#out)` | `I8` … `I256` as signed decimal |
-| `%n.uformat(#out)` | the same bits as unsigned decimal |
-| `%n.format_hex(#out)` | the bits in lowercase hex, no prefix |
+| `%n.format(#out)` | `S8` … `S256` and `U8` … `U256` in decimal |
+| `%n.format_hex(#out)` | the value in lowercase hex, no prefix (a negative `S` value prints its two's-complement bits) |
+| `%c.format(#out)` | a `Char` as UTF-8 |
 | `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`, `F128`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
 | `%f.format_fixed(#out, %digits)` | the same floats with exactly `%digits` digits after the point, like C's `%.*f`, rounded from the exact value, ties to even (`0.125` at 2 is `0.12`) |
 | `%b.format(#out)` | `true` / `false` |
@@ -195,7 +201,7 @@ and user types that conform to `Format` get padding too. Width counts code point
 [Roadmap](Roadmap#open-questions) #33).
 
 ```tessera
-%n: I64 = -42
+%n: S64 = -42
 format_with(#out, %n, FormatSpec.new(6))                            ; "   -42"
 format_with(#out, %n, FormatSpec.zero_padded(6))                    ; "-00042"
 format_with(#out, %n, FormatSpec.new(6).with_align(Align.Left))     ; "-42   "
@@ -209,11 +215,10 @@ with `"0"`. The value's other forms are views, small records that conform to `Fo
 | View | Formats as |
 |------|------------|
 | `Hex<T> { value: %n }` | `%n.format_hex(#out)` |
-| `Unsigned<T> { value: %n }` | `%n.uformat(#out)` |
 | `Fixed<T> { value: %f, digits: 2 }` | `%f.format_fixed(#out, 2)` |
 
 ```tessera
-%h: Hex<I32> = Hex<I32> { value: 48879 }
+%h: Hex<S32> = Hex<S32> { value: 48879 }
 format_with(#out, %h, FormatSpec.zero_padded(8))                    ; "0000beef"
 ```
 
@@ -265,24 +270,25 @@ A reference xxHash64, bit-for-bit compatible with upstream. The core types' `has
 `Dict` / `Set` hashing go through it.
 
 ```tessera
-routine xxh64(#data: Ptr<I8>, %len: I64, %seed: I64) -> I64      ; one-shot byte hash
-routine xxh64_hash_i64(%v: I64, %seed: I64) -> I64               ; fast path for one 8-byte value
-routine xxh64_combine2(%h1: I64, %h2: I64, %seed: I64) -> I64    ; combine two hashes
+routine xxh64(#data: Ptr<Byte>, %len: U64, %seed: U64) -> U64      ; one-shot byte hash
+routine xxh64_hash_u64(%v: U64, %seed: U64) -> U64               ; fast path for one 8-byte value
+routine xxh64_combine2(%h1: U64, %h2: U64, %seed: U64) -> U64    ; combine two hashes
 ```
 
 ---
 
 ## UTF-8 (`utf8.tess`)
 
-Codepoints are `I32`; bytes are `I8`.
+Text is `Char` (a Unicode scalar value); bytes are `Byte` in `Ptr<Byte>` buffers.
 
 ```tessera
 record Utf8Decoded
-    codepoint: I32       ; -1 on malformed input
-    next_pos:  I64
+    char:     Char       ; U+FFFD on malformed input
+    next_pos: U64        ; %pos on malformed input
+    ok:       Bool
 
-routine utf8_decode(#bytes: Ptr<I8>, %pos: I64, %len: I64) -> Utf8Decoded
-routine utf8_encode(%cp: I32, #out: Ptr<I8>) -> I64   ; bytes written (1–4), 0 if invalid; #out needs 4 bytes
+routine utf8_decode(#bytes: Ptr<Byte>, %pos: U64, %len: U64) -> Utf8Decoded
+routine utf8_encode(%char: Char, #out: Ptr<Byte>) -> U64   ; bytes written (1–4); #out needs 4 bytes
 ```
 
 ---
@@ -292,40 +298,40 @@ routine utf8_encode(%cp: I32, #out: Ptr<I8>) -> I64   ; bytes written (1–4), 0
 ```tessera
 record String
 conform Equal<String>, Compare<String>, Hash<String>
-    data:   Ptr<I8>     ; null-terminated for C interop
-    length: I64         ; byte count, excluding the terminator
+    data:   Ptr<Byte>     ; null-terminated for C interop
+    length: U64         ; byte count, excluding the terminator
 ```
 
 - `String` is a non-owning, immutable view over UTF-8 bytes, analogous to Rust's `&str`.
 - String literals desugar directly to a `String` constant, with no allocation.
-- For heap-owned mutable buffers, use `List<I8>`, and build a view with `String.from_ptr`.
+- For heap-owned mutable buffers, use `List<Byte>`, and build a view with `String.from_ptr`.
 - The caller must make sure the bytes outlive the `String`.
 
 ```tessera
 ; construction
 routine String.empty() -> Self
-routine String.from_ptr(#data: Ptr<I8>, %length: I64) -> Self
+routine String.from_ptr(#data: Ptr<Byte>, %length: U64) -> Self
 
 ; queries (by pointer)
 routine String.is_empty(#self: Ptr<Self>) -> Bool
-routine String.byte_at(#self: Ptr<Self>, %index: I64) -> I8              ; traps if out of bounds
-routine String.slice(#self: Ptr<Self>, %start: I64, %end: I64) -> Self   ; [start, end), traps if invalid
+routine String.byte_at(#self: Ptr<Self>, %index: U64) -> U8              ; traps if out of bounds
+routine String.slice(#self: Ptr<Self>, %start: U64, %end: U64) -> Self   ; [start, end), traps if invalid
 routine String.starts_with(#self: Ptr<Self>, %prefix: String) -> Bool
 routine String.ends_with(#self: Ptr<Self>, %suffix: String) -> Bool
-routine String.find(#self: Ptr<Self>, %needle: String) -> Option<I64>    ; byte index of first match
+routine String.find(#self: Ptr<Self>, %needle: String) -> Option<U64>    ; byte index of first match
 routine String.contains(#self: Ptr<Self>, %needle: String) -> Bool
 
 ; Equal / Compare / Hash (by value)
 routine String.eq(%self: Self, %other: Self) -> Bool
-routine String.compare(%self: Self, %other: Self) -> I32                 ; bytewise, unsigned
-routine String.hash(%self: Self) -> I64                                  ; xxh64 of the bytes
+routine String.compare(%self: Self, %other: Self) -> S32                 ; bytewise, unsigned
+routine String.hash(%self: Self) -> U64                                  ; xxh64 of the bytes
 
-; allocating — caller frees the data with free<I8>
+; allocating — caller frees the data with free<Byte>
 routine String.concat(%a: Self, %b: Self, #alloc: Ptr<Allocator>) -> Self
 
 ; iterators
-routine String.bytes(#self: Ptr<Self>) -> StringBytesIter    ; Iterator<I8, StringBytesIter>
-routine String.chars(#self: Ptr<Self>) -> StringCharsIter    ; Iterator<I32, StringCharsIter>; malformed → some(-1)
+routine String.bytes(#self: Ptr<Self>) -> StringBytesIter    ; Iterator<U8, StringBytesIter>
+routine String.chars(#self: Ptr<Self>) -> StringCharsIter    ; Iterator<Char, StringCharsIter>; malformed → U+FFFD
 ```
 
 ---
@@ -372,13 +378,13 @@ routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      ; traps on Ok
 ```tessera
 routine parse_request(%s: String) -> Result<Request, ParseError>
     block entry():
-        %r:    Result<I64, ParseError>     = parse_int(%s)
+        %r:    Result<S64, ParseError>     = parse_int(%s)
         %ok:   Bool                        = %r.tag
         %e:    ParseError                  = %r.error
         %fail: Result<Request, ParseError> = Result<Request, ParseError>.err(%e)
         branch %ok ? got_len(%r.value) : return(%fail)
 
-    block got_len(%len: I64):
+    block got_len(%len: U64):
         ; ...
 ```
 

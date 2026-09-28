@@ -18,7 +18,7 @@ require T: typename
 ```
 
 Inside a concept, **`Self` is the conforming type**, the type that writes `conform Name<...>`. For
-`record I64 conform Equal<I64>`, `Self` is `I64`. For `record ListIter<T> conform Iterator<T, ListIter<T>>`, `Self`
+`record S64 conform Equal<S64>`, `Self` is `S64`. For `record ListIter<T> conform Iterator<T, ListIter<T>>`, `Self`
 is `ListIter<T>`.
 
 A concept that constrains several types at once has no single conformer. Its required routines name their owner
@@ -28,7 +28,7 @@ explicitly (from the playground's lazy segment tree):
 concept LazySegmentOps<T, L>
 require T: typename, L: typename
     routine T.combine(%self: Self, %right: Self) -> Self
-    routine T.apply(%self: Self, %lazy: L, %length: I64) -> Self
+    routine T.apply(%self: Self, %lazy: L, %length: U64) -> Self
     routine L.compose(%self: Self, %older: Self) -> Self
     routine T.identity() -> Self
     routine L.identity() -> Self
@@ -43,13 +43,13 @@ require T: typename, L: typename
 **Unconditional**: the type always satisfies the concept.
 
 ```tessera
-record I64
-conform Equal<I64>, Compare<I64>, Hash<I64>
+record S64
+conform Equal<S64>, Compare<S64>, Hash<S64>
 
 record String
 conform Equal<String>, Compare<String>, Hash<String>
-    data:   Ptr<I8>
-    length: I64
+    data:   Ptr<Byte>
+    length: U64
 ```
 
 **Conditional**: the type satisfies the concept only when its parameters do. Each `conform` line carries its own
@@ -93,23 +93,23 @@ List the concept in a generic routine's `require` clause. Inside the body, the c
 `T` values, either as methods or through the explicit namespace:
 
 ```tessera
-routine binary_search<T>(#arr: Ptr<T>, %len: I64, %target: T) -> I64
+routine binary_search<T>(#arr: Ptr<T>, %len: U64, %target: T) -> S64
 require T: typename, Compare<T>
     block entry():
         jump loop(0, %len)
 
-    block loop(%lo: I64, %hi: I64):
-        %done: Bool = %lo.sge(%hi)
+    block loop(%lo: U64, %hi: U64):
+        %done: Bool = %lo.ge(%hi)
         branch %done ? return(-1) : check(%lo, %hi)
 
-    block check(%lo: I64, %hi: I64):
-        %half: I64 = %hi.sub(%lo).sdiv(2)
-        %mid: I64 = %lo.add(%half)
+    block check(%lo: U64, %hi: U64):
+        %half: U64 = %hi.sub(%lo).div(2)
+        %mid: U64 = %lo.add(%half)
         %v: T := #arr[%mid]
-        %cmp: I32 = %v.compare(%target)          ; or: T.compare(%v, %target)
+        %cmp: S32 = %v.compare(%target)          ; or: T.compare(%v, %target)
         select:
             %cmp.eq(0) -> return(%mid)
-            %cmp.slt(0) -> loop(%mid.add(1), %hi)
+            %cmp.lt(0) -> loop(%mid.add(1), %hi)
             _ -> loop(%lo, %mid)
 ```
 
@@ -132,7 +132,7 @@ require T: typename
 ```tessera
 concept Hash<T>
 require T: typename
-    routine Self.hash(%value: Self) -> I64
+    routine Self.hash(%value: Self) -> U64
 ```
 
 ### `HashEqual<T>`
@@ -153,7 +153,7 @@ A three-way comparison, used by `SortedDict`, `SortedSet`, and `List.sort`.
 concept Compare<T>
 require T: typename
     ; < 0 when a < b, 0 when equal, > 0 when a > b
-    routine Self.compare(%a: Self, %b: Self) -> I32
+    routine Self.compare(%a: Self, %b: Self) -> S32
 ```
 
 ### `Priority<T>`
@@ -185,14 +185,14 @@ require T: typename
 ```tessera
 record Task
 conform Priority<Task>
-    deadline: I64
-    id: I64
+    deadline: S64
+    id: S64
 
 routine Task.less(%a: Self, %b: Self) -> Bool
     block entry():
-        %da: I64 = %a.deadline
-        %db: I64 = %b.deadline
-        %r: Bool = %da.slt(%db)
+        %da: S64 = %a.deadline
+        %db: S64 = %b.deadline
+        %r: Bool = %da.lt(%db)
         return(%r)
 
 ; Task can now be used in PriorityQueue<Task>
@@ -201,18 +201,18 @@ routine Task.less(%a: Self, %b: Self) -> Bool
 How the stdlib implements `Compare` for integers (`stdlib/types/i64.tess`):
 
 ```tessera
-routine I64.compare(%self: Self, %other: Self) -> I32
+routine S64.compare(%self: Self, %other: Self) -> S32
     block entry():
-        %lt: Bool = %self.slt(%other)
+        %lt: Bool = %self.lt(%other)
         branch %lt ? return(-1) : maybe_gt(%self, %other)
 
     block maybe_gt(%self: Self, %other: Self):
-        %gt: Bool = %self.sgt(%other)
+        %gt: Bool = %self.gt(%other)
         branch %gt ? return(1) : return(0)
 
-routine I64.hash(%self: Self) -> I64
+routine S64.hash(%self: Self) -> U64
     block entry():
-        %h: I64 = xxh64_hash_i64(%self, 0)
+        %h: U64 = xxh64_hash_i64(%self, 0)
         return(%h)
 ```
 

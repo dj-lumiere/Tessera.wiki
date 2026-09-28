@@ -15,9 +15,9 @@ require T1: typename, T2: typename
 ```
 
 ```tessera
-routine add(%a: I32, %b: I32) -> I32
+routine add(%a: S32, %b: S32) -> S32
     block entry():
-        %result: I32 = %a.add(%b)
+        %result: S32 = %a.add(%b)
         return(%result)
 
 routine identity<T>(%x: T) -> T
@@ -64,8 +64,8 @@ require T: typename
     block entry():
         ; ...
 
-%list: List<I32> = List<I32>.new(#alloc)
-%none: Option<I64> = Option<I64>.none()
+%list: List<S32> = List<S32>.new(#alloc)
+%none: Option<S64> = Option<S64>.none()
 ```
 
 In generic code, the type parameter itself is the namespace:
@@ -78,7 +78,7 @@ A member routine can also be called in the explicit namespace form, passing the 
 The stdlib uses this when the receiver type is a generic parameter:
 
 ```tessera
-%hk: I64 = K.hash(%k)          ; same as %k.hash()
+%hk: U64 = K.hash(%k)          ; same as %k.hash()
 ```
 
 **Rules:**
@@ -109,13 +109,13 @@ the body.
 ### Free Routine
 
 ```tessera
-%result: I32 = add(%a, %b)
+%result: S32 = add(%a, %b)
 
 ; explicit generic
-%r: I64 = identity<I64>(%x)
+%r: S64 = identity<S64>(%x)
 
 ; inferred generic
-%r: I64 = identity(%x)
+%r: S64 = identity(%x)
 ```
 
 ### Method Call Resolution
@@ -133,17 +133,17 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 `#self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```tessera
-%list_val: List<I32> = List<I32>.new(#alloc)
-#list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
-%len: I64 = #list.length()
+%list_val: List<S32> = List<S32>.new(#alloc)
+#list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
+%len: U64 = #list.length()
 ```
 
 Method calls read left to right (subject, verb, arguments), which follows natural reading order more closely than
 the free-routine form:
 
 ```tessera
-%lt: Bool = %self.slt(%other)        ; reads: self is-less-than other
-%lt: Bool = slt<I32>(%self, %other)  ; reads: less-than of self and other
+%lt: Bool = %self.lt(%other)        ; reads: self is-less-than other
+%lt: Bool = slt<S32>(%self, %other)  ; reads: less-than of self and other
 ```
 
 ### Chaining and Nesting
@@ -152,8 +152,8 @@ Pure `%` calls may be chained, and calls may be nested as arguments:
 
 ```tessera
 %is_right: Bool = %node.bitand(1).ne(0)
-%narrow:   I32  = %wide.trunc<I32>()
-c_write(1, #newline, i64_to_csize(1))
+%narrow:   S32  = %wide.trunc<S32>()
+c_write(1, #newline, u64_to_csize(1))
 ```
 
 Loads never appear inside an expression. For readability guidance, see
@@ -168,7 +168,7 @@ Loads never appear inside an expression. For readability guidance, see
 | Declaration form      | Meaning                                             |
 |-----------------------|-----------------------------------------------------|
 | `require T: typename` | T is an arbitrary type parameter                    |
-| `require N: I64`      | N is an I64 value parameter (compile-time constant) |
+| `require N: U64`      | N is an S64 value parameter (compile-time constant) |
 | `require Compare<T>`  | T must conform to `Compare` (combined in one clause: `require T: typename, Compare<T>`) |
 
 ```tessera
@@ -182,16 +182,16 @@ require T: typename
         return()
 
 record Array<T, N>
-require T: typename, N: I64
+require T: typename, N: U64
 
-routine sort_insertion<T>(#data: Ptr<T>, %lo: I64, %hi: I64) -> Void
+routine sort_insertion<T>(#data: Ptr<T>, %lo: U64, %hi: U64) -> Void
 require T: typename, Compare<T>
 ```
 
 ### Monomorphization
 
 ```tessera
-swap<I32>(#x, #y)    ; instantiates @"_D.swap<I32>"
+swap<S32>(#x, #y)    ; instantiates @"_D.swap<S32>"
 swap<F64>(#p, #q)    ; instantiates @"_D.swap<F64>"
 ```
 
@@ -209,12 +209,12 @@ Concepts are compile-time contracts: named sets of required routines that a type
 ```tessera
 concept Compare<T>
 require T: typename
-    routine Self.compare(%a: Self, %b: Self) -> I32
+    routine Self.compare(%a: Self, %b: Self) -> S32
 
-record I64
-conform Equal<I64>, Compare<I64>, Hash<I64>
+record S64
+conform Equal<S64>, Compare<S64>, Hash<S64>
 
-routine sort_insertion<T>(#data: Ptr<T>, %lo: I64, %hi: I64) -> Void
+routine sort_insertion<T>(#data: Ptr<T>, %lo: U64, %hi: U64) -> Void
 require T: typename, Compare<T>
 ```
 
@@ -237,7 +237,7 @@ routine c_malloc(%size: CSize) -> Ptr
 routine c_free(#ptr: Ptr) -> Void
 
 @[external("c"), symbol("write")]
-routine c_write(%fd: CInt, #buf: Ptr<I8>, %count: CSize) -> CSize
+routine c_write(%fd: CInt, #buf: Ptr<Byte>, %count: CSize) -> CSize
 ```
 
 Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C types whose width depends on the target.
@@ -246,11 +246,11 @@ Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C type
 
 ```tessera
 @[external("c"), symbol("printf"), variadic]
-routine c_printf(#fmt: Ptr<I8>) -> I32
+routine c_printf(#fmt: Ptr<Byte>) -> S32
 ```
 
 Arguments after the declared ones get C's default promotions. Always bind a variadic C routine with `@variadic`,
-never with a fixed-arity signature such as `routine c_printf_f(#fmt: Ptr<I8>, %x: F64) -> I32`. A variadic call
+never with a fixed-arity signature such as `routine c_printf_f(#fmt: Ptr<Byte>, %x: F64) -> S32`. A variadic call
 passes arguments differently: on Windows x64 a double also goes in an integer register, and on x86-64 SysV the
 caller sets `%al` to the number of vector registers used. A fixed-arity binding skips both, so printf reads the
 wrong register (a playground printed `0.000000` for `3.14` this way).
@@ -298,9 +298,9 @@ Template variables:
 Tessera uses LLVM IR's quoted identifiers, so source names become symbols without complex mangling.
 
 ```
-source name:        List<I32>.push
-LLVM IR symbol:     @"_D.List<I32>.push"
-object file symbol: _D.List<I32>.push
+source name:        List<S32>.push
+LLVM IR symbol:     @"_D.List<S32>.push"
+object file symbol: _D.List<S32>.push
 ```
 
 - The `_D.` prefix identifies Tessera symbols.
@@ -311,9 +311,9 @@ object file symbol: _D.List<I32>.push
 
 ```tessera
 @[export("my_func")]
-routine my_func(%x: I32) -> I32
+routine my_func(%x: S32) -> S32
     block entry():
-        %r: I32 = %x.mul(2)
+        %r: S32 = %x.mul(2)
         return(%r)
 ```
 

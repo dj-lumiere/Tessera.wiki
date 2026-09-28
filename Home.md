@@ -39,16 +39,16 @@ operation → block → routine → module → solution
 ## Quick Example
 
 ```tessera
-routine sum(%n: I64) -> I64
+routine sum(%n: U64) -> U64
     block entry():
         jump loop(0, 0)
 
-    block loop(%i: I64, %acc: I64):
-        %done: Bool = %i.sge(%n)
+    block loop(%i: U64, %acc: U64):
+        %done: Bool = %i.ge(%n)
         branch %done ? return(%acc) : body(%i, %acc)
 
-    block body(%i: I64, %acc: I64):
-        %next_acc: I64 = %acc.add(%i)
+    block body(%i: U64, %acc: U64):
+        %next_acc: U64 = %acc.add(%i)
         jump loop(%i.add(1), %next_acc)
 ```
 

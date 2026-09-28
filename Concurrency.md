@@ -60,7 +60,7 @@ Atomic instructions map 1:1 to LLVM through `@template`, like the rest of the pr
 the IR text, so it's a **compile-time choice value parameter**:
 
 ```tessera
-choice Ordering: I32
+choice Ordering: U32
     Relaxed: 0      ; LLVM monotonic
     Acquire: 1
     Release: 2
@@ -82,7 +82,7 @@ require O: Ordering
 
 This needs two language additions:
 
-1. **Choice-typed value parameters.** `require O: Ordering`, extending the existing `require N: I64`.
+1. **Choice-typed value parameters.** `require O: Ordering`, extending the existing `require N: U64`.
 2. **Choice-to-IR spelling in templates.** `{O}` must expand to `monotonic`, `acquire`, …, `seq_cst`. One option is an
    `@llvm("...")` attribute on each variant.
 
@@ -103,7 +103,7 @@ routine Atomic<T>.compare_exchange<S, F>(#self: Ptr<Self>, %expected: T, %desire
 ```
 
 ```tessera
-%old: I64 = #hits.fetch_add<Ordering.Relaxed>(1)
+%old: S64 = #hits.fetch_add<Ordering.Relaxed>(1)
 ```
 
 `compare_exchange` returns `Ok(previous)` on success and `Err(actual)` on failure, using the stdlib
@@ -131,7 +131,7 @@ routine Thread.join(#self: Ptr<Self>) -> Result<Ptr, ThreadError>
 record WorkerArgs
     queue: Ptr<WorkQueue>
     alloc: Ptr<Allocator>        ; this worker's own allocator
-    hits:  Ptr<Atomic<I64>>
+    hits:  Ptr<Atomic<S64>>
 
 @callconv("c")
 routine worker_main(#raw: Ptr) -> Ptr
@@ -194,7 +194,7 @@ This is the approach to try first. It needs no language change.
 onto what Tessera already has: **states are blocks, and the frame is a record.**
 
 ```tessera
-choice ConnState: I32
+choice ConnState: U32
     ReadHeader: 0
     ReadBody:   1
     WriteReply: 2
@@ -202,8 +202,8 @@ choice ConnState: I32
 record Conn
     state:    ConnState
     fd:       CInt
-    body_len: I64            ; a value that survives a suspension → explicit frame field
-    buf:      List<I8>
+    body_len: S64            ; a value that survives a suspension → explicit frame field
+    buf:      List<Byte>
 
 ; called by the event loop each time the fd is ready
 routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
@@ -249,7 +249,7 @@ fiber inside the call.
 - **`errno`** is thread-local. The stdlib needs an accessor (`__errno_location` on Linux, `_errno` on Windows) behind
   `@target`.
 - **Handles:** `pthread_t` and `HANDLE` vary in width and type between platforms. Keep them as opaque storage inside
-  `Thread`, not as `I64`.
+  `Thread`, not as `S64`.
 - **Allocators:** `make_heap_allocator()` (libc malloc) is thread-safe. A custom allocator is thread-safe only if
   its callbacks are. Prefer one allocator per thread.
 

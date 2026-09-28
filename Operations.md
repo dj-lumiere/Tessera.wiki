@@ -1,7 +1,7 @@
 # Operations
 
-Tessera has no infix or prefix operators. Every operation is a named call, so signedness and semantics are explicit at
-every use site.
+Tessera has no infix or prefix operators. Every operation is a named call, so what each step does is explicit at every
+use site.
 
 ---
 
@@ -10,13 +10,13 @@ every use site.
 | Absent syntax | Use instead                          |
 |---------------|--------------------------------------|
 | `+` `-` `*`   | `%a.add(%b)`, `%a.sub(%b)`, `%a.mul(%b)` |
-| `/`, `%`      | `%a.sdiv(%b)`, `%a.srem(%b)`, `%a.udiv(%b)`, `%a.urem(%b)`; floats: `%a.fdiv(%b)` |
+| `/`, `%`      | `%a.div(%b)`, `%a.rem(%b)` (signed or unsigned by the operand type) |
 | `&` `\|` `^` `~` | `%a.bitand(%b)`, `%a.bitor(%b)`, `%a.bitxor(%b)`, `%a.bitnot()` |
 | `==`, `!=`    | `%a.eq(%b)`, `%a.ne(%b)`             |
-| `<`, `>`, …   | integers: `%a.slt(%b)`, `%a.ult(%b)`, …; floats: `%a.lt(%b)`, … |
-| `<<`, `>>`    | `%a.shl(%b)`, `%a.ashr(%b)`, `%a.lshr(%b)` |
+| `<`, `>`, …   | `%a.lt(%b)`, `%a.gt(%b)`, `%a.le(%b)`, `%a.ge(%b)` |
+| `<<`, `>>`    | `%a.shl(%b)`, `%a.shr(%b)` (arithmetic on `S`, logical on `U`) |
 | `&&`, `\|\|`  | `%a.bitand(%b)` on `Bool` (both sides evaluated), or explicit `branch` |
-| `-x`          | `0.sub(%x)`                          |
+| `-x`          | `%x.neg()`                           |
 
 ---
 
@@ -27,7 +27,7 @@ Operations come in two layers:
 | Layer              | Where                    | Form                        | Used by                     |
 |--------------------|--------------------------|-----------------------------|-----------------------------|
 | **Type methods**   | `stdlib/types/*.tess`    | `%a.add(%b)`                | user code                   |
-| **Prelude intrinsics** | `stdlib/prelude.tess` | `add<I64>(%a, %b)`          | the type methods themselves |
+| **Prelude intrinsics** | `stdlib/prelude.tess` | `add<S64>(%a, %b)`          | the type methods themselves |
 
 The prelude intrinsics are free generic routines that map 1:1 to LLVM instructions through `@template`:
 
@@ -40,116 +40,122 @@ require T: typename
 Each type then exposes them as member routines:
 
 ```tessera
-routine I64.slt(%self: Self, %other: Self) -> Bool
+routine S64.lt(%self: Self, %other: Self) -> Bool
     block entry():
         %r: Bool = slt<Self>(%self, %other)
         return(%r)
 ```
 
-User code calls the method form. The intrinsic names don't always match the method names:
+User code calls the method form. The intrinsics carry LLVM's signedness in their names; the methods take it from
+the type:
 
 | Intrinsic (prelude)                   | Method (types)                        |
 |---------------------------------------|---------------------------------------|
 | `band`, `bor`, `bxor`, `bnot`         | `bitand`, `bitor`, `bitxor`, `bitnot` |
 | `ieq`, `ine`                          | `eq`, `ne` (integers, `Bool`)         |
+| `slt` / `ult`, `sdiv` / `udiv`, `srem` / `urem`, `ashr` / `lshr` | `lt`, `div`, `rem`, `shr` on `S` / `U` types |
 | `fadd`, `fsub`, `fmul`                | `add`, `sub`, `mul` (floats)          |
 | `feq`, `fne`                          | `eq`, `ne` (floats)                   |
 | `flt`, `fle`, `fgt`, `fge`            | `lt`, `le`, `gt`, `ge` (floats)       |
-| `fdiv`                                | `fdiv` (floats)                       |
+| `fdiv`, `frem`                        | `div`, `rem` (floats)                 |
 | `popcount`, `clz`, `ctz`, `bswap`     | `count_ones`, `leading_zeros`, `trailing_zeros`, `swap_bytes` |
-| `sext`, `zext`, `trunc`, `sitofp`, `fptosi`, `fpext`, `fptrunc` | `to_iN`, `to_uN`, `to_fN` (below) |
+| `sext`, `zext`, `trunc`, `sitofp`, `uitofp`, `fpext`, `fptrunc` | `to_sN`, `to_uN`, `to_fN` (below) |
 
 Intrinsics without a method wrapper (`ptrtoint`, `inttoptr`) and conversions between types with no named method
 are called in their free form with both
-types spelled out, for example `ptrtoint<Ptr<T>, I64>(#p)`.
+types spelled out, for example `ptrtoint<Ptr<T>, U64>(#p)`.
 
 ---
 
 ## Integer Methods
 
-> **Planned change:** with the signed / unsigned type split in [Roadmap #37](Roadmap#open-questions), the `s` / `u`
-> prefixed names below (`sdiv`, `slt`, `ashr`, `uto_f64`, …) become single names whose meaning follows the operand
-> type (`div`, `lt`, `shr`), overflow and lossy conversions panic, and `_checked` / `_wrap` / `_clamp` forms cover the
-> other behaviors.
-
-Available on `I8`, `I16`, `I32`, `I64`, `I128`, and `I256` (`I256` has the core set: arithmetic, shifts, bitwise,
-comparisons, division, bit counting, and checked / saturating / overflowing `add` and `sub`, but not yet the
-mul-overflow, pow, log, and euclid families). `I128.umul_wide` / `smul_wide` give the full 256-bit product, and
-`I256.udivrem` / `sdivrem` return quotient and remainder together. Both operands have the same type.
+Available on `S8` … `S256` and `U8` … `U256`. Both operands have the same type, and the type decides signedness:
+`div`, `rem`, `lt`, `shr`, `min`, and `compare` are signed on `S` types and unsigned on `U` types. Operations that can
+overflow panic with `TrapCode.Overflow`; see [Semantics](#semantics) for the `_checked`, `_wrap`, and `_clamp` forms.
 
 ### Arithmetic
 
 ```tessera
-%c: I32 = %a.add(%b)
-%c: I32 = %a.sub(%b)
-%c: I32 = %a.mul(%b)
-%c: I32 = %a.abs()
-%c: I32 = %a.min(%b)       ; signed
-%c: I32 = %a.max(%b)       ; signed
+%c: S32 = %a.add(%b)       ; panics on overflow
+%c: S32 = %a.sub(%b)
+%c: S32 = %a.mul(%b)
+%c: S32 = %a.neg()         ; S only
+%c: S32 = %a.abs()         ; S only; S32.MIN.abs() panics
+%c: S32 = %a.pow(%e)
+%c: S32 = %a.min(%b)
+%c: S32 = %a.max(%b)
+%d: U32 = %a.abs_diff(%b)  ; |a - b| as the unsigned type, never overflows
+%w: S64 = %a.mul_wide(%b)  ; the full double-width product (up to 128-bit operands)
 ```
 
-### Division and Remainder (signedness explicit)
+### Division and Remainder
 
 ```tessera
-%q: I32 = %a.sdiv(%b)      ; signed quotient
-%r: I32 = %a.srem(%b)      ; signed remainder
-%q: I32 = %a.udiv(%b)      ; unsigned quotient
-%r: I32 = %a.urem(%b)      ; unsigned remainder
+%q: S32 = %a.div(%b)       ; truncates toward zero; panics on a zero divisor or MIN.div(-1)
+%r: S32 = %a.rem(%b)       ; sign follows %a
+%q: S32 = %a.div_euclid(%b)
+%r: S32 = %a.rem_euclid(%b)
+%q: U32 = %u.div_ceil(%v)  ; U only
 ```
 
 ### Bitwise and Shifts
 
 ```tessera
-%c: I32 = %a.bitand(%b)
-%c: I32 = %a.bitor(%b)
-%c: I32 = %a.bitxor(%b)
-%c: I32 = %a.bitnot()
+%c: S32 = %a.bitand(%b)
+%c: S32 = %a.bitor(%b)
+%c: S32 = %a.bitxor(%b)
+%c: S32 = %a.bitnot()
 
-%r: I32 = %v.shl(%n)       ; left shift
-%r: I32 = %v.ashr(%n)      ; arithmetic right shift (sign-fills)
-%r: I32 = %v.lshr(%n)      ; logical right shift (zero-fills)
-%r: I32 = %v.rotl(%n)      ; rotate left
-%r: I32 = %v.rotr(%n)      ; rotate right
+%r: S32 = %v.shl(%n)       ; left shift
+%r: S32 = %v.shr(%n)       ; right shift: arithmetic (sign-fills) on S, logical (zero-fills) on U
+%r: S32 = %v.rotl(%n)      ; rotate left
+%r: S32 = %v.rotr(%n)      ; rotate right
 ```
+
+The shift amount has the same type as the value. An amount outside `0 ..< BITS` is poison
+([Roadmap #8](Roadmap#open-questions)); `shl_checked` / `shr_checked` return `none` for it, and `shl_wrap` /
+`shr_wrap` take the amount modulo the width.
 
 ### Comparison
 
 ```tessera
 %r: Bool = %a.eq(%b)
 %r: Bool = %a.ne(%b)
-
-%r: Bool = %a.slt(%b)      ; signed <      %r: Bool = %a.ult(%b)   ; unsigned <
-%r: Bool = %a.sle(%b)      ; signed <=     %r: Bool = %a.ule(%b)   ; unsigned <=
-%r: Bool = %a.sgt(%b)      ; signed >      %r: Bool = %a.ugt(%b)   ; unsigned >
-%r: Bool = %a.sge(%b)      ; signed >=     %r: Bool = %a.uge(%b)   ; unsigned >=
-
-%c: I32  = %a.compare(%b)  ; -1 / 0 / 1 (signed) — Compare<T>
-%h: I64  = %a.hash()       ; xxh64 — Hash<T>
+%r: Bool = %a.lt(%b)       ; also le, gt, ge
+%c: S32  = %a.compare(%b)  ; -1 / 0 / 1 — Compare<T>
+%h: U64  = %a.hash()       ; xxh64 — Hash<T>
 ```
 
 ### Bit Counting
 
 ```tessera
-%n: I32 = %x.count_ones()       ; popcount
-%n: I32 = %x.leading_zeros()    ; clz, defined for 0 (= bit width)
-%n: I32 = %x.trailing_zeros()   ; ctz, defined for 0 (= bit width)
-%y: I32 = %x.swap_bytes()       ; bswap — I16 / I32 / I64
+%n: S32 = %x.count_ones()       ; popcount
+%n: S32 = %x.leading_zeros()    ; clz, defined for 0 (= bit width)
+%n: S32 = %x.trailing_zeros()   ; ctz, defined for 0 (= bit width)
+%y: S32 = %x.swap_bytes()       ; bswap
 ```
 
 The raw intrinsics `clz<T>(%x, %is_zero_undef)` and `ctz<T>(…)` take a `Bool`. The methods pass `false`, which
 keeps the result defined for 0. Pass `true` only as an optimizer hint when `%x` is known to be non-zero.
 
+### Byte
+
+`Byte` holds raw bits and has no arithmetic, but it has the methods text processing needs: `eq`, `ne`, `lt`, `le`,
+`gt`, `ge`, `compare` (unsigned order), `hash`, `bitand`, `bitor`, `bitxor`, `bitnot`, `shl`, `shr` (logical), and
+`to_u8`. For arithmetic, convert: `%b.to_u8()` or `U8.from_byte(%b)`. The wider `Bits16` … `Bits256` have no methods.
+
 ---
 
 ## Float Methods
 
-Available on `F16`, `BF16`, `F32`, `F64`.
+Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
 
 ```tessera
 %c: F64 = %a.add(%b)
 %c: F64 = %a.sub(%b)
 %c: F64 = %a.mul(%b)
-%c: F64 = %a.fdiv(%b)
+%c: F64 = %a.div(%b)
+%c: F64 = %a.rem(%b)
 %c: F64 = %a.abs()
 %c: F64 = %a.min(%b)
 %c: F64 = %a.max(%b)
@@ -162,8 +168,8 @@ Available on `F16`, `BF16`, `F32`, `F64`.
 %r: Bool = %a.gt(%b)
 %r: Bool = %a.ge(%b)
 
-%c: I32 = %a.compare(%b)
-%h: I64 = %a.hash()           ; hash of the bit pattern
+%c: S32 = %a.compare(%b)
+%h: U64 = %a.hash()           ; hash of the bit pattern
 ```
 
 ---
@@ -177,7 +183,7 @@ Available on `F16`, `BF16`, `F32`, `F64`.
 %c: Bool = %a.bitnot()        ; logical not
 %r: Bool = %a.eq(%b)
 %r: Bool = %a.ne(%b)
-%n: I64  = %a.to_i64()        ; 0 / 1 — also to_i8, to_i32, zext<To>
+%n: U64  = %a.to_u64()        ; 0 / 1 — also to_s8 … to_s128, to_u8 … to_u128
 ```
 
 ---
@@ -186,32 +192,39 @@ Available on `F16`, `BF16`, `F32`, `F64`.
 
 | From | Methods |
 |------|---------|
-| `I8` … `I128` | `to_i8` … `to_i128` (truncate to a narrower type, sign-extend to a wider one); `to_uN` to a wider width (zero-extend); `to_f32`, `to_f64` (signed), `uto_f32`, `uto_f64` (unsigned); `to_be`, `from_be`, `to_le`, `from_le` |
-| `F16` `BF16` `F32` `F64` | `to_f16`, `to_bf16`, `to_f32`, `to_f64`; `to_i8` … `to_i128`, `to_u8` … `to_u128` (toward zero, saturating: NaN gives 0, out-of-range values clamp); `to_bits` / `from_bits` (same-width integer); `to_degrees`, `to_radians` |
-| `Bool` | `to_i8`, `to_i32`, `to_i64` |
+| `S8` … `U256` | `to_s8` … `to_u256`: exact, panics when the value doesn't fit; `_checked`, `_wrap` (truncate / reinterpret), and `_clamp` forms for the lossy ones; `to_f32`, `to_f64`; `bits()` / `from_bits` (same-width `Bits`); `to_be`, `from_be`, `to_le`, `from_le` |
+| `Byte` | `to_u8`; `U8.from_byte`, `S8.from_byte` |
+| `U32` | `to_char` (panics on a surrogate or a value past 0x10FFFF), `to_char_checked` |
+| `Char` | `to_u32` |
+| `F16` `BF16` `F32` `F64` `F128` | `to_f16`, `to_bf16`, `to_f32`, `to_f64`, `to_f128`; `to_s8` … `to_u128` toward zero (panics on NaN or out of range), `_checked`, `_clamp` (NaN gives 0, out-of-range values saturate); `bits()` / `from_bits` (same-width `Bits`); `to_degrees`, `to_radians` |
+| `Bool` | `to_s8` … `to_s128`, `to_u8` … `to_u128` |
 | any | `bitcast<U>()`, `trunc<U>()` (`stdlib/conversions.tess`) |
 | `Ptr<T>` | `cast<U>()` → `Ptr<U>` |
 
-`to_uN` is the unsigned (zero-extending) widening. Since there are no unsigned types, it returns the signed type of
-that width: `%b.to_u64()` is an `I64` holding `0..255` for an `I8`.
-
 ```tessera
-%wide:   I64 = %x.to_i64()
-%bytes:  I64 = %byte.to_u64()
-%narrow: I8  = %wide.trunc<I8>()
-%n:      I32 = %f.to_i32()
-%addr:   I64 = ptrtoint<Ptr<T>, I64>(#p)
+%wide:   S64 = %x.to_s64()             ; from S32: can't fail
+%small:  U8  = %n.to_u8()              ; panics unless 0 <= n <= 255
+%low:    U8  = %n.to_u8_wrap()         ; the low 8 bits
+%byte:   U8  = U8.from_byte(%b)
+%bits:   U64 = U64.from_bits(%f.bits())
+%n:      S32 = %f.to_s32_clamp()
+%addr:   U64 = ptrtoint<Ptr<T>, U64>(#p)
 ```
 
 ---
 
 ## Semantics
 
-- **Wrapping arithmetic.** `add`, `sub`, `mul`, and `shl` lower to plain LLVM instructions without `nsw` / `nuw`,
-  so overflow wraps in two's complement. The stdlib relies on this; `xxh64` depends on wrapping multiplication.
-- **Division.** `sdiv` / `udiv` / `srem` / `urem` lower to the LLVM instructions of the same name. A zero divisor
-  and `MIN.sdiv(-1)` are undefined behavior in LLVM, so check them yourself.
-- **Shifts.** A shift amount ≥ the bit width yields an LLVM poison value. Keep the amount in `0..width-1`.
+- **Overflow panics.** `add`, `sub`, `mul`, `div`, `rem`, `neg`, `abs`, `pow`, and lossy conversions panic with
+  `TrapCode.Overflow` when the mathematical result doesn't fit the type, and division by zero panics with
+  `TrapCode.DivByZero`. Every such operation has explicit alternatives: `_checked` returns `Option<T>`, `_wrap` is
+  modular (two's complement), and `_clamp` saturates. Hashes and PRNGs use `_wrap`; `xxh64` is written with
+  `mul_wrap` and `add_wrap`.
+- **Eager evaluation.** A call runs where it's written, even if a later `branch` wouldn't use it, and both sides of a
+  select are evaluated. Compute an operation that is only valid on one path (`%length.sub(1)` when the length may be
+  0) in that path's block, or as a `branch` arm argument, which is evaluated only when the arm is taken.
+- **Shifts.** A shift amount ≥ the bit width yields an LLVM poison value. Keep the amount in `0..width-1`, or use
+  `_checked` / `_wrap`.
 - **Floats.** IEEE 754. Comparisons are ordered: any comparison involving NaN is `false`, except `ne`, which is also
   ordered and therefore `false` for NaN too.
 
@@ -237,31 +250,27 @@ and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inl
 ### Absolute Value
 
 ```tessera
-%abs: I32 = %x.abs()
-
-; spelled out
-%neg:   Bool = %x.slt(0)
-%neg_x: I32  = 0.sub(%x)
-%abs2:  I32  = %neg ? %neg_x : %x
+%abs: S32 = %x.abs()          ; panics for S32.MIN
+%mag: U32 = %x.abs_diff(0)     ; the magnitude as U32, defined for every input
 ```
 
 ### Bounds Check
 
 ```tessera
-%ok: Bool = %i.ult(%len)   ; 0 <= i < len in one unsigned compare
+%ok: Bool = %i.lt(%len)    ; indices and lengths are U64, so this is the whole check
 branch %ok ? access(%i) : trap()
 ```
 
 ### Bit Flags
 
 ```tessera
-const FLAG_A: I32 = 1
-const FLAG_B: I32 = 2
-const FLAG_C: I32 = 4
+const FLAG_A: U32 = 1
+const FLAG_B: U32 = 2
+const FLAG_C: U32 = 4
 
-%ac:      I32  = FLAG_A.bitor(FLAG_C)
+%ac:      U32  = FLAG_A.bitor(FLAG_C)
 %has_a:   Bool = %flags.bitand(FLAG_A).ne(0)
-%cleared: I32  = %flags.bitand(FLAG_B.bitnot())
+%cleared: U32  = %flags.bitand(FLAG_B.bitnot())
 ```
 
 ### Float Epsilon Compare

@@ -14,7 +14,7 @@ operation → block → routine → module → solution
 ```
 
 - An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`:=`), a store (`=`), an `alloca`, or
-  a call. There are no operators, so each operation names what it does, signedness included.
+  a call. There are no operators, so each operation names what it does.
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
   ends in exactly one terminator (`jump`, `branch`, `select`, `switch`, `return`).
 - A **routine** is a set of blocks with one entry. Control moves between its blocks only through terminators.
@@ -80,7 +80,7 @@ The core of Tessera is **IR discipline** — the set of properties that make IRs
 | ❌ Defer                | Hides automatic cleanup cost |
 | ❌ Exception            | Hides control flow           |
 | ❌ Virtual dispatch     | Hides cost                   |
-| ❌ Operators / overloading | Hide which operation (and signedness) runs |
+| ❌ Operators / overloading | Hide which operation runs |
 | ❌ Closure              | Hides capture mechanism      |
 | ❌ Async                | Hides state machine          |
 | ❌ Macro                | Hides code generation        |
@@ -157,7 +157,7 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 | Generics       | **Included**               | Omitting would be outdated in 2026                    |
 | Loop           | **Block parameters only**  | for/while weakens identity                            |
 | Method sugar   | **Included**               | `#obj` is already visible, sugar is short and natural |
-| Unsigned types | **Planned** ([#37](Roadmap#open-questions)) | Raw bits, signed, and unsigned types, unified op names |
+| Integer types  | **Signed, unsigned, raw bits** | `S8`–`S256`, `U8`–`U256`, `Byte` / `BitsN`; overflow panics |
 | Mangling       | **LLVM quoted identifier** | Simple, user-friendly                                 |
 
 ---

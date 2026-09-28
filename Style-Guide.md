@@ -36,7 +36,7 @@ The same goes for unconditional jumps: write `return(%result)`, not `jump done(%
 Contract checks read best as a one-line guard followed by the real work:
 
 ```tessera
-%in_bounds: Bool = %index.sge(0).bitand(%index.slt(%length))
+%in_bounds: Bool = %index.ge(0).bitand(%index.lt(%length))
 branch %in_bounds ? load(%index) : trap()
 ```
 
@@ -59,7 +59,7 @@ Pure `%` operations may be chained or inlined when the intermediate **has no nam
 ```tessera
 ; chained — the intermediate is anonymous
 %is_right: Bool = %node.bitand(1).ne(0)
-%right_child: I64 = %node.shl(1).bitor(1)
+%right_child: S64 = %node.shl(1).bitor(1)
 
 ; inlined argument — a mechanical rename
 jump loop(%i.add(1), %acc)
@@ -72,8 +72,8 @@ jump shift_children(%i.sub(1), #left, #right, %mid)
 Name the intermediate when the name adds meaning:
 
 ```tessera
-%sum:    I64 = %a.add(%b)
-%result: I64 = %sum.mul(%c)
+%sum:    S64 = %a.add(%b)
+%result: S64 = %sum.mul(%c)
 ```
 
 Limits:
@@ -89,9 +89,9 @@ Limits:
 Aligning the `:` / `=` columns of a run of related bindings is common in the stdlib and encouraged:
 
 ```tessera
-%a_dist: I64  = %a.dist
-%b_dist: I64  = %b.dist
-%result: Bool = %a_dist.slt(%b_dist)
+%a_dist: S64  = %a.dist
+%b_dist: S64  = %b.dist
+%result: Bool = %a_dist.lt(%b_dist)
 ```
 
 ---

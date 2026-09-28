@@ -91,9 +91,9 @@ Key transformations:
 Tessera uses LLVM IR's quoted identifiers to preserve source names as symbols without complex mangling.
 
 ```
-source name:            List<I32>.push
-LLVM IR symbol:         @"_D.List<I32>.push"
-object file symbol:     _D.List<I32>.push
+source name:            List<S32>.push
+LLVM IR symbol:         @"_D.List<S32>.push"
+object file symbol:     _D.List<S32>.push
 ```
 
 **Rules:**
@@ -107,9 +107,9 @@ object file symbol:     _D.List<I32>.push
 | Source                     | LLVM IR                          |
 |----------------------------|----------------------------------|
 | `my_func`                  | `@"_D.my_func"`                  |
-| `my_func<I32>`             | `@"_D.my_func<I32>"`             |
-| `List<I32>.push`           | `@"_D.List<I32>.push"`           |
-| `Array<I32, 8>.get`        | `@"_D.Array<I32, 8>.get"`        |
+| `my_func<S32>`             | `@"_D.my_func<S32>"`             |
+| `List<S32>.push`           | `@"_D.List<S32>.push"`           |
+| `Array<S32, 8>.get`        | `@"_D.Array<S32, 8>.get"`        |
 
 **C functions:** plain symbols (`@malloc`, `@printf`) — no mangling.
 
@@ -222,17 +222,17 @@ check for the current target.
 
 | Alias    | Rule                                                        |
 |----------|-------------------------------------------------------------|
-| `CInt`   | `I32`                                                       |
-| `CLong`  | `os: windows` → `I32` (LLP64); otherwise the width of `size` (ILP32 → `I32`, LP64 → `I64`) |
+| `CInt`   | `S32`                                                       |
+| `CLong`  | `os: windows` → `S32` (LLP64); otherwise the width of `size` (ILP32 → `S32`, LP64 → `S64`) |
 | `CSize`  | the width of `size`                                         |
-| `CWChar` | `os: windows` → `I16`; otherwise `I32`                      |
+| `CWChar` | `os: windows` → `S16`; otherwise `S32`                      |
 
 | Alias    | `x86_64-linux-gnu` | `x86_64-windows-msvc` | `x86-linux-gnu` | `x86_64-linux-gnux32` (x32) |
 |----------|--------------------------|-----------------------------|-----------------------|--------------------------------|
-| `CInt`   | `I32`                    | `I32`                       | `I32`                 | `I32`                          |
-| `CLong`  | `I64`                    | `I32`                       | `I32`                 | `I32`                          |
-| `CSize`  | `I64`                    | `I64`                       | `I32`                 | `I32`                          |
-| `CWChar` | `I32`                    | `I16`                       | `I32`                 | `I32`                          |
+| `CInt`   | `S32`                    | `S32`                       | `S32`                 | `S32`                          |
+| `CLong`  | `S64`                    | `S32`                       | `S32`                 | `S32`                          |
+| `CSize`  | `S64`                    | `S64`                       | `S32`                 | `S32`                          |
+| `CWChar` | `S32`                    | `S16`                       | `S32`                 | `S32`                          |
 
 After resolution, the typed AST contains only fixed-width integers. `CSize` doesn't appear in the IR or in any
 later analysis.
@@ -274,10 +274,10 @@ Target resolution runs **before** type checking so that subsequent passes see on
 ## Generic Monomorphization
 
 ```
-List<I32>.push call encountered
-    → no List<I32> instance yet → generate one
-    → substitute T = I32 in the body
-    → symbol @"_D.List<I32>.push"
+List<S32>.push call encountered
+    → no List<S32> instance yet → generate one
+    → substitute T = S32 in the body
+    → symbol @"_D.List<S32>.push"
 
 List<F64>.push call encountered
     → generate a separate instance
@@ -293,9 +293,9 @@ List<F64>.push call encountered
 ## LLVM IR Output Example
 
 ```tessera
-routine add(%a: I32, %b: I32) -> I32
+routine add(%a: S32, %b: S32) -> S32
     block entry():
-        %result: I32 = %a.add(%b)
+        %result: S32 = %a.add(%b)
         return(%result)
 ```
 
@@ -312,12 +312,12 @@ entry:
 ---
 
 ```tessera
-routine binary_search(#arr: Ptr<I32>, %length: I64, %target: I32) -> I64
+routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> S64
     block entry():
         jump loop(0, %length)
 
-    block loop(%lo: I64, %hi: I64):
-        %done: Bool = %lo.sge(%hi)
+    block loop(%lo: U64, %hi: U64):
+        %done: Bool = %lo.ge(%hi)
         branch %done ? return(-1) : check(%lo, %hi)
 ```
 

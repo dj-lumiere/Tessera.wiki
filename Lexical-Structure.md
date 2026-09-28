@@ -10,7 +10,7 @@ The surface syntax of a Tessera source file (`.tess`).
 
 ```tessera
 ; full-line comment
-%x: I64 = 42   ; trailing comment
+%x: S64 = 42   ; trailing comment
 ```
 
 There are no block comments.
@@ -38,8 +38,8 @@ Contextual names that are not keywords:
 
 | Sigil | Marks                                            | Example                      |
 |-------|--------------------------------------------------|------------------------------|
-| `%`   | non-pointer SSA value (params, bindings)         | `%count: I64`                |
-| `#`   | pointer-typed SSA value (`Ptr<T>` / `Ptr`)      | `#list: Ptr<List<I32>>`      |
+| `%`   | non-pointer SSA value (params, bindings)         | `%count: U64`                |
+| `#`   | pointer-typed SSA value (`Ptr<T>` / `Ptr`)      | `#list: Ptr<List<S32>>`      |
 | `@`   | attribute                                        | `@noreturn`                  |
 
 The sigil is determined by the type: a `Ptr` value **must** use `#`, every other value **must** use `%`.
@@ -87,9 +87,9 @@ record Point                      ; declaration header
 require T: typename               ; require / conform clauses: column 0, right after the header
     x: F32                        ; members: one level in
 
-routine f(%n: I64) -> I64         ; routine header
+routine f(%n: U64) -> U64         ; routine header
     block entry():                ; blocks: one level in
-        %m: I64 = %n.add(1)       ; statements: two levels in
+        %m: U64 = %n.add(1)       ; statements: two levels in
         return(%m)
 ```
 
@@ -106,8 +106,8 @@ A statement can span lines in two ways:
    ```tessera
    routine dijkstra(
        #graph:  Ptr<Graph>,
-       %source: I64,
-       #dist:   Ptr<I64>,
+       %source: S64,
+       #dist:   Ptr<S64>,
        #alloc:  Ptr<Allocator>
    ) -> Void
 

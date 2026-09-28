@@ -20,9 +20,9 @@ block name(%param: Type, ...):
 - The first block of a routine is `entry`, and it has no parameters.
 
 ```tessera
-routine example(%n: I32) -> I32
+routine example(%n: S32) -> S32
     block entry():
-        %doubled: I32 = %n.mul(2)
+        %doubled: S32 = %n.mul(2)
         return(%doubled)
 ```
 
@@ -40,17 +40,18 @@ Nothing else is in scope. A value defined in one block reaches another block onl
 every cross-block dependency visible in the `jump` / `branch` that carries it:
 
 ```tessera
-routine scale_all(#data: Ptr<I64>, %len: I64, %factor: I64) -> Void
+; scales the first half of the data
+routine scale_half(#data: Ptr<S64>, %len: U64, %factor: S64) -> Void
     block entry():
-        %limit: I64 = %len.sub(1)
+        %limit: U64 = %len.div(2)
         jump loop(0, %limit)                  ; %limit must be passed on
 
-    block loop(%i: I64, %limit: I64):
-        %done: Bool = %i.sgt(%limit)          ; %len, %factor, #data: routine params — visible here
+    block loop(%i: U64, %limit: U64):
+        %done: Bool = %i.ge(%limit)          ; %len, %factor, #data: routine params — visible here
         branch %done ? return() : body(%i, %limit)
 
-    block body(%i: I64, %limit: I64):
-        %x: I64 := #data[%i]
+    block body(%i: U64, %limit: U64):
+        %x: S64 := #data[%i]
         #data[%i] = %x.mul(%factor)
         jump loop(%i.add(1), %limit)
 ```
@@ -224,7 +225,7 @@ switch %tag:
 An intentional crash. `trap` is a `@noreturn` routine in the prelude (lowered to `llvm.trap`), not a keyword.
 
 ```tessera
-%bounds_ok: Bool = %i.ult(%len)
+%bounds_ok: Bool = %i.lt(%len)
 branch %bounds_ok ? access(%i) : trap()
 
 select:
@@ -249,9 +250,9 @@ tessera: runtime error: index out of bounds: row 7 of 5        ; panic_msg
 branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
 ```
 
-`TrapCode` is an `I8` choice. Codes 0–63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
+`TrapCode` is a `U8` choice. Codes 0–63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
 `UnwrapErr`, `UnwrapOk`, `AllocFailed`, `InvalidArgument`, `Unreachable`, `AssertFailed`, `Overflow`, `DivByZero`);
-programs can use 64 and up through `bitcast<I8, TrapCode>(…)`. There's no unwinding: a panic always ends the
+programs can use 64 and up through `bitcast<U8, TrapCode>(…)`. There's no unwinding: a panic always ends the
 program. Failures a caller should handle return `Result` or `Option` instead.
 
 The stdlib panics on contract violations: out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection,
@@ -269,14 +270,14 @@ Selects a value rather than branching between blocks, so it generates branchless
 ```
 
 ```tessera
-%is_neg: Bool = %x.slt(0)
-%neg_x:  I32  = 0.sub(%x)
-%abs:    I32  = %is_neg ? %neg_x : %x
+%is_neg: Bool = %x.lt(0)
+%neg_x:  S32  = 0.sub(%x)
+%abs:    S32  = %is_neg ? %neg_x : %x
 
-%gt:  Bool = %a.sgt(%b)
-%max: I32  = %gt ? %a : %b
+%gt:  Bool = %a.gt(%b)
+%max: S32  = %gt ? %a : %b
 
-%sign: I32 = %is_neg ? -1 : 1
+%sign: S32 = %is_neg ? -1 : 1
 ```
 
 - The operands are already-computed values or literals. Compute both sides first; value select doesn't
@@ -294,32 +295,32 @@ Tessera has no `for` or `while` keywords. Loops are built from block parameters.
 
 ```tessera
 ; sum 0 to n
-routine sum(%n: I64) -> I64
+routine sum(%n: U64) -> U64
     block entry():
         jump loop(0, 0)
 
-    block loop(%i: I64, %acc: I64):
-        %done: Bool = %i.sge(%n)
+    block loop(%i: U64, %acc: U64):
+        %done: Bool = %i.ge(%n)
         branch %done ? return(%acc) : body(%i, %acc)
 
-    block body(%i: I64, %acc: I64):
-        %new_acc: I64 = %acc.add(%i)
+    block body(%i: U64, %acc: U64):
+        %new_acc: U64 = %acc.add(%i)
         jump loop(%i.add(1), %new_acc)
 ```
 
 ### Array Traversal
 
 ```tessera
-routine process_all(#arr: Ptr<I32>, %len: I64) -> Void
+routine process_all(#arr: Ptr<S32>, %len: U64) -> Void
     block entry():
         jump loop(0)
 
-    block loop(%i: I64):
-        %done: Bool = %i.sge(%len)
+    block loop(%i: U64):
+        %done: Bool = %i.ge(%len)
         branch %done ? return() : process(%i)
 
-    block process(%i: I64):
-        %elem: I32 := #arr[%i]
+    block process(%i: U64):
+        %elem: S32 := #arr[%i]
         ; ... process
         jump loop(%i.add(1))
 ```
@@ -330,22 +331,22 @@ Combine an `alloca` slot with a block-parameter loop. The slot's pointer is thre
 cross-block value:
 
 ```tessera
-routine sum_slot(%n: I64) -> I64
+routine sum_slot(%n: U64) -> U64
     block entry():
-        #total: Ptr<I64> = alloca<I64>([0])
+        #total: Ptr<U64> = alloca<U64>([0])
         jump loop(0, #total)
 
-    block loop(%i: I64, #total: Ptr<I64>):
-        %done: Bool = %i.sge(%n)
+    block loop(%i: U64, #total: Ptr<U64>):
+        %done: Bool = %i.ge(%n)
         branch %done ? finish(#total) : update(%i, #total)
 
-    block update(%i: I64, #total: Ptr<I64>):
-        %cur: I64 := #total
+    block update(%i: U64, #total: Ptr<U64>):
+        %cur: U64 := #total
         #total = %cur.add(%i)
         jump loop(%i.add(1), #total)
 
-    block finish(#total: Ptr<I64>):
-        %result: I64 := #total
+    block finish(#total: Ptr<U64>):
+        %result: U64 := #total
         return(%result)
 ```
 
@@ -357,19 +358,19 @@ the state has to be addressed, for example when a callee writes through it.
 ## Nested Loops
 
 ```tessera
-routine visit_grid(%rows: I64, %cols: I64) -> Void
+routine visit_grid(%rows: U64, %cols: U64) -> Void
     block entry():
         jump outer_loop(0)
 
-    block outer_loop(%i: I64):
-        %i_done: Bool = %i.sge(%rows)
+    block outer_loop(%i: U64):
+        %i_done: Bool = %i.ge(%rows)
         branch %i_done ? return() : inner_loop(%i, 0)
 
-    block inner_loop(%i: I64, %j: I64):
-        %j_done: Bool = %j.sge(%cols)
+    block inner_loop(%i: U64, %j: U64):
+        %j_done: Bool = %j.ge(%cols)
         branch %j_done ? outer_loop(%i.add(1)) : inner_body(%i, %j)
 
-    block inner_body(%i: I64, %j: I64):
+    block inner_body(%i: U64, %j: U64):
         ; ... process (%i, %j)
         jump inner_loop(%i, %j.add(1))
 ```

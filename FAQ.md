@@ -2,22 +2,23 @@
 
 ---
 
-## Why are there no unsigned types (`u8`, `u32`, etc.)?
+## Why are signed, unsigned, and raw bits separate types?
 
-> **Planned change:** this answer describes the current stdlib. On 2026-09-28 the design moved to separate raw-bits
-> (`Byte`, `Bits16`–`Bits256`), signed (`S8`–`S256`), and unsigned (`U8`–`U256`) types with unified operation names
-> (`div`, `lt`), because every binding already states its type. See [Roadmap #37](Roadmap#open-questions). This entry
-> will be rewritten when the stdlib changes.
+Earlier versions followed the LLVM IR model: integers were bit patterns (`I8` … `I256`), and signedness lived on the
+operation (`slt` / `ult`, `sdiv` / `udiv`). That made every call site spell out its signedness, but it also meant the
+type said nothing about what a value *is*: an index, a hash, and a signed offset were all `S64`, and choosing the wrong
+`s` / `u` form was a silent bug.
 
-Tessera follows the LLVM IR model: integers are **bit patterns**, and signedness is a property of the operation, not
-of the type.
+Since every binding already states its type, the type is the natural place for that information. Tessera now has
+three families:
 
-```tessera
-; same bits, different operation semantics
-%a: I32 = 0xFFFFFFFF
-%signed:   Bool = %a.slt(0)    ; true  — signed:   -1 < 0
-%unsigned: Bool = %a.ult(0)    ; false — unsigned: 4294967295 < 0
-```
+| Family | Types | Meaning |
+|--------|-------|---------|
+| Signed | `S8` … `S256` | two's-complement numbers |
+| Unsigned | `U8` … `U256` | non-negative numbers |
+| Raw bits | `Byte`, `Bits16` … `Bits256` | bit patterns with no arithmetic |
+
+The operation names are unified (`div`, `lt`, `shr`), and their meaning follows the operand type.
 
 **The C unsigned problem.** In C, `unsigned` carries two conflicting meanings:
 
@@ -28,23 +29,19 @@ These are different things folded into one type. `size_t` is unsigned not becaus
 because C needed a "can't be negative" signal. That conflation causes countless bugs: comparing an `int` with a
 `size_t` silently converts the signed value to unsigned, turning `-1` into `SIZE_MAX`.
 
-**Tessera's answer.** There is no type-level signedness. Every integer is just bits, and signedness is declared where
-the operation happens:
+**Tessera's answer** separates the two meanings:
 
-| Operation        | Meaning                           |
-|------------------|-----------------------------------|
-| `%a.slt(%b)`     | signed less-than                  |
-| `%a.ult(%b)`     | unsigned less-than (same bits)    |
-| `%a.sdiv(%b)`    | signed division                   |
-| `%a.udiv(%b)`    | unsigned division (same bits)     |
-| `%b.to_u64()`    | zero-extending widening           |
-
-This makes the intent visible at every use site, with no implicit conversion between types. A value that happens
-to be non-negative is still an `I64`; you use `ult` / `udiv` when you need unsigned semantics.
+- A `U` type means "non-negative", not "modular". Overflow panics in both `S` and `U` types, so `%len.sub(1)` on an
+  empty list stops the program instead of producing a huge index.
+- Modular arithmetic is asked for by name: `add_wrap`, `mul_wrap`. Saturation is `_clamp`, and `_checked` returns an
+  `Option`.
+- There's no implicit conversion between `S` and `U`. Comparing an `S64` with a `U64` is a type error; convert one
+  side explicitly (`%n.to_u64()` panics on a negative value, `to_u64_checked` returns `none`).
+- Raw bits (`Byte`, `BitsN`, what `F64.bits()` returns) aren't numbers at all. `U64.from_bits` / `S64.from_bits`
+  say how to read them.
 
 **CSize and friends.** C ABI aliases like `CSize` exist for FFI boundaries, where they represent the C type at the
-ABI level. The stdlib converts them to `I64` right at the boundary (`csize_to_i64` / `i64_to_csize`). From then on,
-all operations use explicit signedness.
+ABI level. The stdlib converts them to `U64` right at the boundary (`csize_to_u64` / `u64_to_csize`).
 
 ---
 
@@ -57,8 +54,8 @@ the loop state is always visible.
 ; equivalent to for (i = 0; i < n; i++)
 jump loop(0)
 
-block loop(%i: I64):
-    %done: Bool = %i.sge(%n)
+block loop(%i: U64):
+    %done: Bool = %i.ge(%n)
     branch %done ? exit() : body(%i)
 ```
 
@@ -75,11 +72,11 @@ was tried and dropped: readability comes from decomposing code into well-named b
 ```tessera
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
-#data: Ptr<I32> = alloc<I32>(#alloc, 100)
+#data: Ptr<S32> = alloc<S32>(#alloc, 100)
 
 ; ... use
 
-free<I32>(#alloc, #data)   ; explicit release
+free<S32>(#alloc, #data)   ; explicit release
 ```
 
 Because release is explicit, the code flow always shows when deallocation happens.
@@ -98,7 +95,7 @@ LLVM IR's phi syntax is awkward:
 Block parameters read like function arguments:
 
 ```tessera
-block loop(%i: I64, %sum: I64):
+block loop(%i: U64, %sum: S64):
     ; %i and %sum are this block's inputs
 ```
 
@@ -109,10 +106,10 @@ the [visibility rule](Control-Flow#visibility) simple: a block sees only what it
 
 ## Why no operators or operator overloading?
 
-Operators hide what operation happens, and on what types. `%a.add(%b)` is unambiguously wrapping integer addition,
-and `%a.sdiv(%b)` says it's signed. A hypothetical `%a / %b` would make the reader look up the type in scope to
-know whether it's `sdiv`, `udiv`, or `fdiv`. Named methods make signedness, semantics, and cost visible at every use
-site.
+Operators hide what operation happens, and on what types. `%a.add(%b)` is unambiguously integer addition that
+panics on overflow, and `%a.add_wrap(%b)` asks for modular arithmetic by name. A hypothetical `%a + %b` would hide which of those
+runs. Named methods make semantics and cost visible at every use site, and every binding states the type that decides
+signedness.
 
 ---
 
@@ -122,7 +119,7 @@ The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a
 
 ```tessera
 record Handler
-    handle_fn: Callable<@callconv("c"), (Ptr, I32), Void>
+    handle_fn: Callable<@callconv("c"), (Ptr, S32), Void>
     state: Ptr
 ```
 
@@ -142,7 +139,7 @@ arbitrary byte-sequence symbols. Using LLVM IR's `@"..."` quoted identifiers mea
 
 ```
 C++:  _ZN4ListIiE4pushEi    (unreadable without c++filt)
-Tessera: _D.List<I32>.push     (immediately recognizable)
+Tessera: _D.List<S32>.push     (immediately recognizable)
 ```
 
 ---
@@ -170,21 +167,21 @@ Exceptions hide control flow. In Tessera, the split is:
 - **Expected failures** (bad input, I/O errors, allocation failure) are returned as `Result<T, E>`.
 
 ```tessera
-choice ParseError: I32
+choice ParseError: U32
     NotADigit: 1
 
-routine parse_digit(%c: I8) -> Result<I64, ParseError>
+routine parse_digit(%c: Byte) -> Result<U64, ParseError>
     block entry():
-        %is_digit: Bool = %c.sge(b'0').bitand(%c.sle(b'9'))
+        %is_digit: Bool = %c.ge(b'0').bitand(%c.le(b'9'))
         branch %is_digit ? ok() : fail()
 
     block fail():
-        %r: Result<I64, ParseError> = Result<I64, ParseError>.err(ParseError.NotADigit)
+        %r: Result<U64, ParseError> = Result<U64, ParseError>.err(ParseError.NotADigit)
         return(%r)
 
     block ok():
-        %v: I64 = %c.sub(b'0').to_i64()
-        %r: Result<I64, ParseError> = Result<I64, ParseError>.ok(%v)
+        %v: U64 = %c.to_u8().sub(b'0'.to_u8()).to_u64()
+        %r: Result<U64, ParseError> = Result<U64, ParseError>.ok(%v)
         return(%r)
 ```
 

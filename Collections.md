@@ -10,8 +10,8 @@ These apply to every collection in `stdlib/collection/`:
   the heap) first:
 
   ```tessera
-  %list_val: List<I32> = List<I32>.new(#alloc)
-  #list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+  %list_val: List<S32> = List<S32>.new(#alloc)
+  #list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
   ```
 
 - **Contract violations trap.** Out-of-bounds `get` / `set`, `pop` / `peek` on an empty collection, and `get` of a
@@ -44,18 +44,18 @@ require T: typename
 
 ```tessera
 ; construction
-%some: Option<I32> = Option<I32>.some(42)
-%none: Option<I32> = Option<I32>.none()
+%some: Option<S32> = Option<S32>.some(42)
+%none: Option<S32> = Option<S32>.none()
 
 ; predicates and extraction take a pointer
-#opt: Ptr<Option<I32>> = alloca<Option<I32>>([%some])
+#opt: Ptr<Option<S32>> = alloca<Option<S32>>([%some])
 %is_some: Bool = #opt.is_some()
 %is_none: Bool = #opt.is_none()
-%val: I32 = #opt.unwrap()          ; traps on None
+%val: S32 = #opt.unwrap()          ; traps on None
 
 ; or read the fields of the value directly
 %tag: Bool = %some.tag
-%v:   I32  = %some.value
+%v:   S32  = %some.value
 ```
 
 ---
@@ -77,15 +77,15 @@ It conforms to `Equal` and `Hash` when `K` and `V` do.
 
 ## Array\<T, N>
 
-A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `I64`.
+A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `S64`.
 
 ```tessera
-#arr: Ptr<Array<I32, 8>> = alloca<Array<I32, 8>>([1, 2, 3, 4, 5, 6, 7, 8])
+#arr: Ptr<Array<S32, 8>> = alloca<Array<S32, 8>>([1, 2, 3, 4, 5, 6, 7, 8])
 
-%len:  I64 = Array<I32, 8>.length()        ; = 8 (typewise)
-%elem: I32 = #arr.get(%i)                  ; traps if out of bounds
+%len:  U64 = Array<S32, 8>.length()        ; = 8 (typewise)
+%elem: S32 = #arr.get(%i)                  ; traps if out of bounds
 #arr.set(%i, %val)                         ; traps if out of bounds
-#first: Ptr<I32> = #arr.as_ptr()           ; pointer to element 0
+#first: Ptr<S32> = #arr.as_ptr()           ; pointer to element 0
 %same: Bool = #arr.eq(#other)              ; element-wise, needs Equal<T>
 
 ; in-place range helpers — half-open [start, end), no bounds checks
@@ -105,21 +105,21 @@ A dynamic array. Capacity starts at 4 and doubles.
 ```tessera
 record List<T>
     data: Ptr<T>
-    length: I64
-    capacity: I64
+    length: U64
+    capacity: U64
     alloc: Ptr<Allocator>
 ```
 
 ```tessera
-%list_val: List<I32> = List<I32>.new(#alloc)
-#list: Ptr<List<I32>> = alloca<List<I32>>([%list_val])
+%list_val: List<S32> = List<S32>.new(#alloc)
+#list: Ptr<List<S32>> = alloca<List<S32>>([%list_val])
 
 #list.push(%val)
-%last: I32 = #list.pop()              ; traps if empty
-%elem: I32 = #list.get(%i)            ; traps if out of bounds
+%last: S32 = #list.pop()              ; traps if empty
+%elem: S32 = #list.get(%i)            ; traps if out of bounds
 #list.set(%i, %val)                   ; traps if out of bounds
 
-%len:   I64  = #list.length()
+%len:   U64  = #list.length()
 %empty: Bool = #list.is_empty()
 #list.reserve(%capacity)              ; grow to at least %capacity
 #list.clear()                         ; length = 0, keeps capacity
@@ -136,17 +136,17 @@ record List<T>
 A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
 ```tessera
-%dq_val: CircularList<I32> = CircularList<I32>.new(#alloc)
-#circular_list: Ptr<CircularList<I32>> = alloca<CircularList<I32>>([%dq_val])
+%dq_val: CircularList<S32> = CircularList<S32>.new(#alloc)
+#circular_list: Ptr<CircularList<S32>> = alloca<CircularList<S32>>([%dq_val])
 
 #circular_list.push_back(%val)                ; also: push
 #circular_list.push_front(%val)
-%back:  I32 = #circular_list.pop_back()       ; also: pop — traps if empty
-%front: I32 = #circular_list.pop_front()      ; traps if empty
-%elem:  I32 = #circular_list.get(%i)          ; logical index from the front
+%back:  S32 = #circular_list.pop_back()       ; also: pop — traps if empty
+%front: S32 = #circular_list.pop_front()      ; traps if empty
+%elem:  S32 = #circular_list.get(%i)          ; logical index from the front
 #circular_list.set(%i, %val)
 
-%len:   I64  = #circular_list.length()
+%len:   U64  = #circular_list.length()
 %empty: Bool = #circular_list.is_empty()
 #circular_list.clear()
 #circular_list.free()
@@ -177,15 +177,15 @@ keys in the order their current entries were created:
 `eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
 ```tessera
-%map_val: Dict<I32, I64> = Dict<I32, I64>.new(#alloc)
-#map: Ptr<Dict<I32, I64>> = alloca<Dict<I32, I64>>([%map_val])
+%map_val: Dict<S32, S64> = Dict<S32, S64>.new(#alloc)
+#map: Ptr<Dict<S32, S64>> = alloca<Dict<S32, S64>>([%map_val])
 
 #map.put(%key, %val)                  ; insert or update in place
 %has: Bool = #map.contains(%key)
-%v:   I64  = #map.get(%key)           ; traps if missing — check contains() first
+%v:   S64  = #map.get(%key)           ; traps if missing — check contains() first
 %removed: Bool = #map.remove(%key)    ; false if absent
 
-%len: I64 = #map.length()
+%len: U64 = #map.length()
 %same: Bool = #map.eq(#other)         ; same key→value pairs, order ignored
 #map.free()
 ```
@@ -201,13 +201,13 @@ An **insertion-ordered** open-addressing hash set with the same two-layer design
 removing and re-adding moves it to the end.
 
 ```tessera
-%set_val: Set<I32> = Set<I32>.new(#alloc)
-#set: Ptr<Set<I32>> = alloca<Set<I32>>([%set_val])
+%set_val: Set<S32> = Set<S32>.new(#alloc)
+#set: Ptr<Set<S32>> = alloca<Set<S32>>([%set_val])
 
 %added:   Bool = #set.add(%key)       ; false if already present
 %has:     Bool = #set.contains(%key)
 %removed: Bool = #set.remove(%key)    ; false if absent
-%len:     I64  = #set.length()
+%len:     U64  = #set.length()
 %same:    Bool = #set.eq(#other)      ; same elements, order ignored
 #set.free()
 ```
@@ -221,19 +221,19 @@ removing and re-adding moves it to the end.
 A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
 ```tessera
-%map_val: SortedDict<I32, I64> = SortedDict<I32, I64>.new(#alloc)
-#map: Ptr<SortedDict<I32, I64>> = alloca<SortedDict<I32, I64>>([%map_val])
+%map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.new(#alloc)
+#map: Ptr<SortedDict<S32, S64>> = alloca<SortedDict<S32, S64>>([%map_val])
 
 #map.put(%key, %val)                  ; insert or update
 %has: Bool = #map.contains(%key)
-%v:   I64  = #map.get(%key)           ; traps if missing
+%v:   S64  = #map.get(%key)           ; traps if missing
 %removed: Bool = #map.remove(%key)
 
 ; order statistics — rank 0 is the smallest key; traps if out of range
-%k: I32 = #map.key_order(%rank)
-%w: I64 = #map.get_order(%rank)
+%k: S32 = #map.key_order(%rank)
+%w: S64 = #map.get_order(%rank)
 
-%len: I64 = #map.length()
+%len: U64 = #map.length()
 #map.free()
 ```
 
@@ -247,14 +247,14 @@ O(log n), which keeps the iterator allocation-free.
 A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
-%set_val: SortedSet<I32> = SortedSet<I32>.new(#alloc)
-#set: Ptr<SortedSet<I32>> = alloca<SortedSet<I32>>([%set_val])
+%set_val: SortedSet<S32> = SortedSet<S32>.new(#alloc)
+#set: Ptr<SortedSet<S32>> = alloca<SortedSet<S32>>([%set_val])
 
 %added:   Bool = #set.add(%key)       ; false if already present
 %has:     Bool = #set.contains(%key)
 %removed: Bool = #set.remove(%key)
-%k:       I32  = #set.get_order(%rank) ; rank-th smallest; traps if out of range
-%len:     I64  = #set.length()
+%k:       S32  = #set.get_order(%rank) ; rank-th smallest; traps if out of range
+%len:     U64  = #set.length()
 #set.free()
 ```
 
@@ -268,15 +268,15 @@ A sequence stored in a B-tree keyed by position (subtree counts, no keys). Inser
 O(log n).
 
 ```tessera
-%list_val: SortedList<I32> = SortedList<I32>.new(#alloc)
-#list: Ptr<SortedList<I32>> = alloca<SortedList<I32>>([%list_val])
+%list_val: SortedList<S32> = SortedList<S32>.new(#alloc)
+#list: Ptr<SortedList<S32>> = alloca<SortedList<S32>>([%list_val])
 
 #list.push(%val)                      ; append
 #list.insert(%i, %val)                ; insert before position %i
-%v: I32 = #list.get(%i)
+%v: S32 = #list.get(%i)
 #list.set(%i, %val)
-%old: I32 = #list.remove(%i)          ; returns the removed element
-%len: I64 = #list.length()
+%old: S32 = #list.remove(%i)          ; returns the removed element
+%len: U64 = #list.length()
 #list.free()
 ```
 
@@ -295,7 +295,7 @@ A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` shoul
 #pq.push(%task)
 %top:  Task = #pq.peek()              ; traps if empty
 %next: Task = #pq.pop()               ; traps if empty
-%len:   I64  = #pq.length()
+%len:   U64  = #pq.length()
 %empty: Bool = #pq.is_empty()
 #pq.reserve(%capacity)
 #pq.clear()
@@ -317,19 +317,19 @@ require T: typename
 `next` mutates the iterator, so the iterator lives in a stack slot too:
 
 ```tessera
-routine sum_list(#list: Ptr<List<I64>>) -> I64
+routine sum_list(#list: Ptr<List<S64>>) -> S64
     block entry():
-        %it_val: ListIter<I64> = ListIter<I64>.new(#list)
-        #it: Ptr<ListIter<I64>> = alloca<ListIter<I64>>([%it_val])
+        %it_val: ListIter<S64> = ListIter<S64>.new(#list)
+        #it: Ptr<ListIter<S64>> = alloca<ListIter<S64>>([%it_val])
         jump loop(#it, 0)
 
-    block loop(#it: Ptr<ListIter<I64>>, %acc: I64):
-        %opt: Option<I64> = #it.next()
+    block loop(#it: Ptr<ListIter<S64>>, %acc: S64):
+        %opt: Option<S64> = #it.next()
         %has: Bool = %opt.tag
         branch %has ? body(#it, %acc, %opt) : return(%acc)
 
-    block body(#it: Ptr<ListIter<I64>>, %acc: I64, %opt: Option<I64>):
-        %v: I64 = %opt.value
+    block body(#it: Ptr<ListIter<S64>>, %acc: S64, %opt: Option<S64>):
+        %v: S64 = %opt.value
         jump loop(#it, %acc.add(%v))
 ```
 

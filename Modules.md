@@ -34,9 +34,9 @@ Std::Format::format_with(#out, %n, %spec)
 ### Nothing is imported automatically
 
 There's no prelude of names. A program names what it uses by its path, or shortens it with an alias. That includes
-the built-in types the compiler provides (`I64`, `Bool`, `Ptr<T>`): they need an alias too. They live in
+the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they need an alias too. They live in
 `Std::Arch` (the other candidate was a top-level `Arch`), so a program starts with aliases like
-`alias Std::Arch::I64 as I64`.
+`alias Std::Arch::S64 as S64`.
 
 ### Aliases
 
@@ -121,8 +121,8 @@ makes two things part of the ABI:
 
 - **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, and
   symbols follow the Itanium C++ mangling exactly: `Std::Format::write_str` becomes `_ZN3Std6Format9write_strE`
-  followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `I128`, and
-  `BF16`, is mangled as a named type by its path (`Std::Arch::I128` is `N3Std4Arch4I128E`), not as a C++ built-in.
+  followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `S128`, and
+  `BF16`, is mangled as a named type by its path (`Std::Arch::S128` is `N3Std4Arch4I128E`), not as a C++ built-in.
   Sigils don't appear in symbols.
 - **Record layout.** The default follows std430. std140 and other layouts are chosen per record with an attribute.
 

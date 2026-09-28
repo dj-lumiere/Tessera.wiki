@@ -14,14 +14,11 @@
 
 - Integer literals are untyped. They take their type from context: the annotated binding, the parameter they're
   passed to, or the other operand of an operation.
-- A literal may be anything from `-2^(bits-1)` to `2^bits - 1` for its type: a magnitude above the signed range is
-  that type's bit pattern, so `0xFFFFFFFFFFFFFFFF` is -1 as an `I64` and xxHash's `0x9E3779B185EBCA87` is
-  `-7046029288634856825`. Outside that range is a compile error (a 128-bit all-ones pattern doesn't fit an `I64`).
-  The lexer accepts magnitudes up to 256 bits, for `I256`.
-
-> **Planned change:** under [Roadmap #37](Roadmap#open-questions), `b'A'` becomes a `Byte` and `'A'` a `Char`, and
-> a number literal must lie in its type's value range (no bit-pattern reading above the signed range). `Byte` /
-> `BitsN` literals are hex only, with exactly one digit per four bits (`0xFF`, `0x7FF8000000000000`).
+- A literal must lie in its type's value range, whatever base it's written in: `0xFFFFFFFFFFFFFFFF` is a fine `U64`
+  but out of range for an `S64`, and `-1` is out of range for any `U` type. Write `S64.MIN` or `U64.MAX` for the
+  extremes, or a bit pattern for raw bits (below). The lexer accepts magnitudes up to 256 bits, for `S256` / `U256`.
+- A `Byte` or `BitsN` literal is a bit pattern: hex only, with exactly one digit per four bits (`0x0A`,
+  `0x7FF8000000000000` as a `Bits64`).
 
 ---
 
@@ -44,7 +41,7 @@ false
 
 ---
 
-## I8 Byte Literal (`b'...'`)
+## Byte Literal (`b'...'`)
 
 ```tessera
 b'A'         ; ASCII byte
@@ -56,21 +53,21 @@ b'\''        ; single quote
 b'\xFF'      ; hex escape
 ```
 
-- The `b` prefix gives an `I8` (one byte).
+- The `b` prefix gives a `Byte`. For its number, use `%b.to_u8()`.
 - Multi-byte characters such as `b'한'` are rejected because they don't fit in one byte.
 
 ---
 
-## I32 Character Literal (`'...'`)
+## Character Literal (`'...'`)
 
 ```tessera
 'A'          ; Unicode scalar value (U+0041)
-'한'          ; U+D55C → 55196 as I32
+'한'          ; U+D55C
 '\n'         ; newline
 '\u{1F600}'  ; emoji codepoint
 ```
 
-- Without the prefix, a character literal is an `I32` Unicode scalar value.
+- Without the prefix, a character literal is a `Char`, a Unicode scalar value. `%c.to_u32()` gives its number.
 
 ---
 
@@ -83,18 +80,18 @@ b'\xFF'      ; hex escape
 ```
 
 - A string literal is a static, null-terminated UTF-8 byte sequence.
-- Where a `String` is expected, it becomes a `String` constant (`data: Ptr<I8>`, `length: I64`). There's no heap
+- Where a `String` is expected, it becomes a `String` constant (`data: Ptr<Byte>`, `length: U64`). There's no heap
   allocation, and the `String` is a non-owning view.
-- Where a `Ptr<I8>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
+- Where a `Ptr<Byte>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
 
   ```tessera
   @[external("c"), symbol("printf"), variadic]
-  routine c_printf(#fmt: Ptr<I8>) -> I32
+  routine c_printf(#fmt: Ptr<Byte>) -> S32
 
   c_printf("hello\n")
   ```
 
-> The `Ptr<I8>` form is what the playground examples rely on. See [Roadmap](Roadmap#open-questions).
+> The `Ptr<Byte>` form is what the playground examples rely on. See [Roadmap](Roadmap#open-questions).
 
 ---
 
@@ -108,8 +105,8 @@ b'\xFF'      ; hex escape
 Array literals appear only as the initializer of `alloca` or of a const array:
 
 ```tessera
-#arr: Ptr<Array<I32, 5>> = alloca<Array<I32, 5>>([1, 2, 3, 4, 5])
-const PRIMES: Array<I64, 5> = [2, 3, 5, 7, 11]
+#arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([1, 2, 3, 4, 5])
+const PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
@@ -122,7 +119,7 @@ const PRIMES: Array<I64, 5> = [2, 3, 5, 7, 11]
 
 ```tessera
 Vector3D { x: 1.0, y: 2.0, z: 3.0 }
-Pair<I32, Bool> { first: 42, second: true }
+Pair<S32, Bool> { first: 42, second: true }
 Self { data: null, length: 0 }          ; inside a type-associated routine
 ```
 
@@ -135,13 +132,13 @@ Record literals may span lines inside the braces. See [Lexical Structure](Lexica
 Choice variants with explicit values use `:`, matching record literal syntax.
 
 ```tessera
-choice TokenKind: I32
+choice TokenKind: U8
     EOF:    0
     NUMBER: 1
     PLUS:   2
     MINUS:  3
 
-choice Color: I8
+choice Color: U8
     Red
     Green
     Blue
@@ -154,7 +151,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 ## Null
 
 ```tessera
-#p: Ptr<I32> = null     ; typed null — Ptr<T> taken from context
+#p: Ptr<S32> = null     ; typed null — Ptr<T> taken from context
 ```
 
 ---
@@ -165,15 +162,15 @@ Integer and boolean literals may appear directly as operation arguments, or as t
 inferred from the other operand. At least one operand must be a typed SSA value.
 
 ```tessera
-; ok — %cmp: I32 resolves 0 to I32
+; ok — %cmp: S32 resolves 0 to S32
 %equal: Bool = %cmp.eq(0)
 
-; ok — %len: I64 resolves 1 to I64
-%next: I64 = %len.add(1)
+; ok — %len: U64 resolves 1 to U64
+%next: U64 = %len.add(1)
 
 ; ok — literal as receiver, type inferred from the argument
-%width: I64 = 1.shl(%height)
-%neg:   I32 = 0.sub(%x)
+%width: U64 = 1.shl(%height)
+%rest:  S32 = 100.sub(%x)
 
 ; rejected — both operands are untyped literals
 %bad: Bool = 0.eq(1)
@@ -183,7 +180,7 @@ This avoids naming single-use literal intermediates:
 
 ```tessera
 ; before
-%zero: I64 = 0
+%zero: U64 = 0
 %empty: Bool = %len.eq(%zero)
 
 ; after
