@@ -26,10 +26,10 @@ The operation names are unified (`div`, `lt`, `shr`), and their meaning follows 
 2. *Modular arithmetic*: wrapping on overflow is defined behavior.
 
 These are different things folded into one type. `size_t` is unsigned not because array sizes are modular, but
-because C needed a "can't be negative" signal. That conflation causes countless bugs: comparing an `int` with a
+because C needed a "can't be negative" signal. That conflation causes many bugs: comparing an `int` with a
 `size_t` silently converts the signed value to unsigned, turning `-1` into `SIZE_MAX`.
 
-**Tessera's answer** separates the two meanings:
+Tessera separates the two meanings:
 
 - A `U` type means "non-negative", not "modular". Overflow panics in both `S` and `U` types, so `%len.sub(1)` on an
   empty list stops the program instead of producing a huge index.
@@ -67,7 +67,8 @@ was tried and dropped: readability comes from decomposing code into well-named b
 
 ## Why is there no `defer`?
 
-`defer` hides cleanup, which violates cost visibility. In Tessera you call `free` explicitly.
+`defer` hides cleanup, which violates cost visibility. In Tessera you call `free` explicitly, so the code flow always
+shows when deallocation happens.
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
@@ -79,8 +80,6 @@ was tried and dropped: readability comes from decomposing code into well-named b
 
 #data.free(#alloc)   // explicit release
 ```
-
-Because release is explicit, the code flow always shows when deallocation happens.
 
 ---
 
@@ -108,8 +107,8 @@ the [visibility rule](Control-Flow#visibility) simple: a block sees only what it
 ## Why no operators or operator overloading?
 
 Operators hide what operation happens, and on what types. `%a.add(%b)` is unambiguously integer addition that
-panics on overflow, and `%a.add_wrap(%b)` asks for modular arithmetic by name. A hypothetical `%a + %b` would hide which of those
-runs. Named methods make semantics and cost visible at every use site, and every binding states the type that decides
+panics on overflow, and `%a.add_wrap(%b)` asks for modular arithmetic by name. A hypothetical `%a + %b` would hide
+which of those runs. Named methods make semantics and cost visible at every use site, and every binding states the type that decides
 signedness.
 
 ---
@@ -216,8 +215,8 @@ return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`
 
 ## Are `Dict` and `Set` unordered?
 
-No. Every Tessera collection iterates in a defined order, and for `Dict` / `Set` it's insertion order (as in
-Python's `dict`), guaranteed by the spec rather than left to the implementation. Rust's `Dict` and C++'s
+No. Every Tessera collection iterates in a defined order, and for `Dict` / `Set` the spec guarantees insertion order
+(as in Python's `dict`). Rust's `Dict` and C++'s
 `unordered_map` leave order unspecified; Tessera doesn't, because a program whose output depends on hash layout is hard
 to test and to reproduce.
 
@@ -244,7 +243,7 @@ The [open questions](Roadmap#open-questions) list is also a product of this proc
 
 ## What are the biggest constraints in v0.1?
 
-- **Loop verbosity**: block-parameter loops take 3–5 more lines than `for` / `while`.
+- **Loop verbosity**: block-parameter loops take 3 to 5 more lines than `for` / `while`.
 - **Explicit threading**: values reach other blocks only as block arguments, so parameter lists can grow.
 - **Single-threaded**: multithreading comes in v0.5+.
 - **Manual error handling**: errors are return values; there are no exceptions.

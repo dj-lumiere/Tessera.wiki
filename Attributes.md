@@ -236,7 +236,7 @@ define i32 @"_D.my_api_function"(i32 %x) { ... }
 
 ## Target Selection
 
-What the build targets is known at build time, through two attributes. They select **declarations**: routines,
+What the build targets is known at build time, through two attributes. They select declarations: routines,
 records, presets, and externals. There is no compile-time `if` inside a routine body.
 
 ### `@target`
@@ -266,7 +266,7 @@ A value can be negated with `!`, as in `@target(os: !"windows")`.
 
 ### `@feature`
 
-Includes a declaration only when the build's **CPU feature set** (from `--cpu` / `--feature`) contains every listed
+Includes a declaration only when the build's CPU feature set (from `--cpu` / `--feature`) contains every listed
 feature. Prefix a feature with `!` to require its absence.
 
 ```tessera
@@ -300,7 +300,7 @@ routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
 - Several definitions of the same name may coexist. Exactly one must survive for the build: none is a compile error,
   and more than one is an ambiguity error. There's no "most specific wins" rule, so make the predicates mutually
   exclusive.
-- Presets can be selected too. That's how a build-time **value** is expressed:
+- Presets can be selected too. That's how a build-time value is expressed:
 
   ```tessera
   @target(arch: "x86_64")

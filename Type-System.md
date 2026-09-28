@@ -112,7 +112,7 @@ the alias name.
 
 ### Operation Restrictions
 
-C aliases are **boundary markers**, not value types. They support exactly:
+C aliases only mark the C boundary. They support exactly:
 
 1. Use in `@external` routine declarations, as parameter and return types.
 2. Use as field types in FFI records that mirror C layouts, such as the `Allocator` callbacks.
@@ -152,7 +152,7 @@ The type determines the sigil.
 | `%`   | non-pointer SSA value          | `%x: S32 = 42`               |
 | `#`   | pointer (`Ptr<T>` or `Addr`)   | `#p: Ptr<S32> = claim` |
 
-A `Ptr<T>` or `Addr` value **must** use `#`, and every other value **must** use `%`. A mismatch is a compile error. This applies
+A `Ptr<T>` or `Addr` value must use `#`, and every other value must use `%`. A mismatch is a compile error. This applies
 to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<Byte>`.
 
 ---
@@ -182,17 +182,17 @@ Pointer helpers: `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`, 
 
 ### `Ptr<T>` and T's API
 
-**Method dispatch** through a pointer works. Calling a method on `#p: Ptr<T>` dispatches to T's routine whose first
-parameter is `#self: Ptr<Self>`:
+Methods dispatch through a pointer. Calling a method on `#p: Ptr<T>` dispatches to T's routine whose first parameter
+is `#self: Ptr<Self>`:
 
 ```tessera
 #list: Ptr<List<S32>> = ...
 %len: U64 = #list.length()   // List<S32>.length(#list)
 ```
 
-**Concept conformance doesn't carry over.** `Ptr<T>` doesn't automatically conform to `Equal`, `Hash`, or any other
-concept that T satisfies. Pointer equality is always **address equality**: two pointers are equal when they point to
-the same location, not when their referents are equal.
+Concept conformance doesn't carry over: `Ptr<T>` doesn't automatically conform to `Equal`, `Hash`, or any other
+concept that T satisfies. Pointer equality is always address equality. Two pointers are equal when they point to the
+same location, whether or not their referents are equal.
 
 ```tessera
 // address equality — are these the same allocation?
@@ -204,9 +204,9 @@ the same location, not when their referents are equal.
 %eq: Bool = %va.eq(%vb)
 ```
 
-This distinction matters for aliasing detection, for using pointers as hash map keys by identity, and anywhere you
-need to ask "same object?" rather than "same value?". If `Ptr<T>` equality silently delegated to T, those cases
-couldn't be expressed.
+Aliasing detection needs address equality, and so does a hash map keyed by pointer identity, or any other code that
+asks "same object?" rather than "same value?". If `Ptr<T>` equality silently delegated to T, those cases couldn't be
+expressed.
 
 ---
 
@@ -265,9 +265,9 @@ A record can hold itself only through a pointer: `record Loop / next: Loop` is a
 
 ### Representation
 
-A record with **exactly one field is transparent**: it lowers to its field's type, so it has the field's size,
+A record with exactly one field is transparent: it lowers to its field's type, so it has the field's size,
 alignment, and calling convention, and reading or building it costs nothing. It is still a distinct type; there is no
-implicit conversion between it and its field. This is what makes newtypes free:
+implicit conversion between it and its field. So newtypes are free:
 
 ```tessera
 record Meters           // an LLVM double, passed in a float register like F64
@@ -366,7 +366,7 @@ choice Color: U8
 
 - Access variants through the choice's namespace: `TokenKind.NUMBER`.
 - Converting to or from the underlying integer requires an explicit `bitcast`.
-- Choices work naturally with `switch`.
+- A `switch` can match a choice's variants.
 
 ```tessera
 %kind: TokenKind = TokenKind.NUMBER

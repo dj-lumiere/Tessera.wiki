@@ -41,7 +41,7 @@ Only the first row changes the language. Everything else is ordinary Tessera ove
 
 ## Memory Model
 
-Tessera adopts the **LLVM memory model** (equivalent to C++11):
+Tessera adopts the LLVM memory model (equivalent to C++11):
 
 - Atomic operations carry an explicit ordering: `Relaxed`, `Acquire`, `Release`, `AcqRel`, or `SeqCst`.
 - A **data race** is two accesses to the same location from different threads, at least one a write, at least one
@@ -57,7 +57,7 @@ Tessera adopts the **LLVM memory model** (equivalent to C++11):
 ### Intrinsics
 
 Atomic instructions map 1:1 to LLVM through `@template`, like the rest of the prelude. The ordering has to appear in
-the IR text, so it's a **compile-time choice value parameter**:
+the IR text, so it's a compile-time choice value parameter:
 
 ```tessera
 choice Ordering: U32
@@ -89,7 +89,7 @@ This needs two language additions:
 ### `Atomic<T>`
 
 User code works through a wrapper type, so an atomic location isn't accidentally accessed non-atomically through a
-a plain `load()`:
+plain `load()`:
 
 ```tessera
 record Atomic<T>
@@ -157,7 +157,7 @@ routine Mutex.try_lock(#self: Ptr<Self>) -> Bool
 ```
 
 There are no lock guards: `unlock` is an explicit call, like `free`. To keep it from being missed on an early exit,
-route every path through **one unlock block**:
+route every path through one unlock block:
 
 ```tessera
 routine Queue.push_locked(#self: Ptr<Self>, %job: Job) -> Result<Unit, QueueError>
@@ -191,7 +191,7 @@ needs `async`.
 This is the approach to try first. It needs no language change.
 
 `async` compiles a function into a state machine. Tessera asks you to write that state machine, and it maps directly
-onto what Tessera already has: **states are blocks, and the frame is a record.**
+onto what Tessera already has: states are blocks, and the frame is a record.
 
 ```tessera
 choice ConnState: U32

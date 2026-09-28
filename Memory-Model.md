@@ -10,10 +10,10 @@ Places compute addresses; only `load` and `store` touch memory.
 
 | Syntax | Meaning | LLVM IR |
 |--------|---------|---------|
-| `%x: T = expr`, `#p: Ptr<T> = expr` | **binding** | SSA value definition |
-| `#p.f`, `#p[%i]` | **address** of a field / of the i-th element | `getelementptr` |
-| `#p.load()` | **load** the `T` at `#p` | `load` |
-| `#p.store(%v)` | **store** `%v` at `#p` | `store` |
+| `%x: T = expr`, `#p: Ptr<T> = expr` | binding | SSA value definition |
+| `#p.f`, `#p[%i]` | address of a field / of the i-th element | `getelementptr` |
+| `#p.load()` | load the `T` at `#p` | `load` |
+| `#p.store(%v)` | store `%v` at `#p` | `store` |
 | `#a.load<U32>()`, `#a.store<U32>(%v)` | load / store through an `Addr`, naming the type | `load` / `store` |
 | `#p.volatile_load()`, `#p.volatile_store(%v)` | a volatile access (memory-mapped registers) | `load volatile` / `store volatile` |
 
@@ -56,8 +56,8 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 
 `claim` takes a stack slot and gives its address; it lowers to an LLVM `alloca`. It takes no type argument: the
 slot's type comes from the binding's `Ptr<T>`, so `claim` needs a typed pointer (`#a: Addr = claim` is an error). It
-takes no initializer either; a slot starts uninitialized and is filled with `store`, arrays included. An array value comes from
-`Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a load:
+takes no initializer either; a slot starts uninitialized and is filled with `store`, arrays included. An array value
+comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a load:
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
@@ -70,7 +70,8 @@ takes no initializer either; a slot starts uninitialized and is filled with `sto
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
-- `claim` is **stack-only**, and the slot is released when the routine returns. Heap allocation uses the [Allocator pattern](#heap-allocation-allocator-pattern).
+- `claim` is stack-only, and the slot is released when the routine returns. Heap allocation uses the
+  [Allocator pattern](#heap-allocation-allocator-pattern).
 - A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
@@ -263,15 +264,15 @@ behavior:
 - **Bounds.** The bytes read must lie inside memory the program owns, as for any pointer access. Reading a `U64`
   from a 4-byte object is out of bounds.
 - **Valid values.** The bytes must form a valid value of the type read. Integers, `Byte` / `BitsN`, floats, and
-  `Ptr<T>` / `Addr` accept every pattern; `Bool` (0 or 1), `Char` (a Unicode scalar value), a choice (a declared member), and
-  records containing them don't. To turn raw numbers into those types, use a checked conversion such as
+  `Ptr<T>` / `Addr` accept every pattern; `Bool` (0 or 1), `Char` (a Unicode scalar value), a choice (a declared
+  member), and records containing them don't. To turn raw numbers into those types, use a checked conversion such as
   `U32.to_char()`.
 - **Alignment.** The address must be aligned for the type read. Targets differ when it isn't: x86 reads it anyway,
   Cortex-M0 raises a HardFault, and LLVM may assume alignment either way.
 
 Padding bytes inside a record hold whatever the memory held; reading them through a `Byte` view gives an unspecified
-value, not undefined behavior. Copying a record by value doesn't necessarily copy its padding, and `#p.zeroinit(%n)` sets
-everything, padding included, to 0.
+value, not undefined behavior. Copying a record by value doesn't necessarily copy its padding, and `#p.zeroinit(%n)`
+sets everything, padding included, to 0.
 
 Two pointers may always point to the same memory: the compiler doesn't mark parameters `noalias`. A routine whose
 pointer parameters can't overlap will be able to say so with a `@noalias` parameter attribute (planned; parameter
@@ -281,12 +282,11 @@ attributes aren't implemented yet), and then the promise is the caller's to keep
 
 ## Safety Rules
 
-Tessera doesn't guarantee memory safety at the compiler level. The user is responsible for:
+Tessera doesn't guarantee memory safety at the compiler level. This is intentional and part of cost visibility. The
+user is responsible for:
 
 - **Bounds**: check directly with `%i.lt(%len)`, or use the stdlib accessors (`List.get`, `Array.get`, …), which
   `trap()` when out of bounds.
 - **Null**: check directly with `#p.is_null()`.
 - **Lifetimes**: call `free` after `alloc`, and `.destruct()` on collections. A `String` or iterator must not outlive
   the memory it views.
-
-This is intentional design and part of cost visibility.

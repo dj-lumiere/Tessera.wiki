@@ -105,8 +105,8 @@ aren't declared in the prelude.
 | `F16` `BF16` `F32` `F64` `F128` | `add`/`sub`/`mul`/`div`/`rem`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`/`clamp`, rounding, `sqrt` and the libm functions, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `EPSILON`, `PI`, … |
 | `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_s8` … `to_s128`, `to_u8` … `to_u128` |
 | `Ptr<T>`              | `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset`, `cast<U>` |
-| `Void`                | —                                                           |
-| `Unit`                | `Unit.value()`, `eq`, `hash` — the one-value type, for `Result<Unit, E>` |
+| `Void`                | none                                                        |
+| `Unit`                | `Unit.value()`, `eq`, `hash`; the one-value type, for `Result<Unit, E>` |
 
 Every core type except `Void`, `Ptr<T>`, and `Addr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
 method list is in [Operations](Operations).
@@ -193,7 +193,8 @@ that `has_failed()` reports. `SliceWriter.construct(#buffer, %capacity)` writes 
 
 Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.tess`, with generated tables in
 `ryu_tables.tess`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
-power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
+power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up
+to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
 `format_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
 prints every digit (an `F128` subnormal at full precision is 16,496 digits).
 
@@ -349,7 +350,7 @@ iterators yield. See [Collections](Collections#optiont).
 
 ## Result (`types/result.tess`)
 
-`Result<T, E>` is either a success value or an error. It's for **expected failures**: malformed input, I/O errors,
+`Result<T, E>` is either a success value or an error. It's for expected failures: malformed input, I/O errors,
 allocation failure. Bugs (contract violations) still `trap()`.
 
 ```tessera
@@ -369,12 +370,12 @@ routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T          // traps on Err
 routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E      // traps on Ok
 ```
 
-- **Separate fields, not an overlay.** A `Result` held as a value is read with plain field extraction (`%r.tag`,
+- The value and the error are separate fields, not an overlay. A `Result` held as a value is read with plain field extraction (`%r.tag`,
   `%r.value`), with no stack slot, cast, or load, at every propagation site. The cost is `sizeof<T>() + sizeof<E>()`
   instead of the max, which is negligible for the usual small error choices. The overlay pattern is for C unions (see
   [Examples → Manual Union](Examples-and-Patterns#manual-union-pattern)).
 - The constructors zero the whole record, so the inactive field never holds uninitialized bytes.
-- `Void` can't be `T` because it has no values. Use **`Result<Unit, E>`** for operations that only succeed or fail.
+- `Void` can't be `T` because it has no values. Use `Result<Unit, E>` for operations that only succeed or fail.
   `Unit` (`types/unit.tess`) is the zero-size type with exactly one value.
 
 **Propagation.** There's no `?` operator, which would be a hidden early return. Propagation is spelled out:

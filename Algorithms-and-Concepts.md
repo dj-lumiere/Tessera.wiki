@@ -4,10 +4,10 @@
 
 ## What is a Concept?
 
-A concept is a **compile-time contract**: a named set of routines that a type must provide.
+A concept is a compile-time contract: a named set of routines that a type must provide.
 
 - It isn't a runtime interface: no vtable, no boxing.
-- Conformance is **explicit**: a type declares it with `conform`, and the compiler checks the declaration against
+- Conformance is explicit: a type declares it with `conform`, and the compiler checks the declaration against
   the concept's routines, signature by signature (see [How Conformance Is Checked](#how-conformance-is-checked)).
 - It costs nothing at runtime.
 
@@ -18,7 +18,7 @@ require T: typename
 ```
 
 A required routine written `routine Self.name` belongs to the concept's **first** parameter, and inside a required
-routine **`Self` is its owner**. For `record S64 conform Equal<S64>`, `Self` is `S64`. When the routines belong to
+routine `Self` is its owner. For `record S64 conform Equal<S64>`, `Self` is `S64`. When the routines belong to
 another parameter, they name it: `Iterator<T, Iter>` requires `routine Iter.next(#self: Ptr<Self>) -> Option<T>`, so
 for `ListIter<T> conform Iterator<T, ListIter<T>>` the owner and `Self` are `ListIter<T>`.
 

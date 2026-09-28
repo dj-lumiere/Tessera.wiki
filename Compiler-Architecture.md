@@ -37,13 +37,13 @@ Recognizes:
 - Identifiers
 - Comments (`//`, and `///` doc comments)
 
-**Estimated effort:** 1–2 weeks
+Estimated effort: 1 to 2 weeks.
 
 ### Parser
 
 Recursive descent or Pratt parser.
 
-Key syntax:
+Syntax to cover:
 
 - `routine` definitions (generic, namespace, attribute)
 - `block` and block parameters
@@ -54,7 +54,7 @@ Key syntax:
 - Record/choice/preset definitions
 - `concept`, `conform`, `require` clauses
 
-**Estimated effort:** 2–3 weeks
+Estimated effort: 2 to 3 weeks.
 
 ### Semantic Analysis
 
@@ -66,13 +66,13 @@ Key syntax:
 - **Target resolution** (`@target` / `@feature` predicate filtering, C ABI alias resolution)
 - `preset` expression compile-time evaluation
 
-**Estimated effort:** 1–2 weeks
+Estimated effort: 1 to 2 weeks.
 
 ### Code Generation
 
 Typed AST → LLVM IR text (or LLVMSharp API).
 
-Key transformations:
+Main transformations:
 
 - Block parameters → LLVM IR `phi` nodes (or direct SSA)
 - `claim` → `alloca` instruction
@@ -82,7 +82,7 @@ Key transformations:
 - `@template` routines → template substitution
 - `@llvm("…")` records → the named LLVM type (integers, floats, `Bool`, `Ptr`, `Array`)
 
-**Estimated effort:** 1–2 weeks
+Estimated effort: 1 to 2 weeks.
 
 ---
 
@@ -99,8 +99,8 @@ object file symbol:     _D.List<S32>.push
 **Rules:**
 
 - Prefix `_D.` identifies Tessera symbols
-- Source name preserved as-is — no encoding
-- Leverages LLVM IR `@"..."` quoted identifiers
+- Source name preserved as is, with no encoding
+- Uses LLVM IR `@"..."` quoted identifiers
 
 **Examples:**
 
@@ -111,11 +111,11 @@ object file symbol:     _D.List<S32>.push
 | `List<S32>.push`           | `@"_D.List<S32>.push"`           |
 | `Array<S32, 8>.get`        | `@"_D.Array<S32, 8>.get"`        |
 
-**C functions:** plain symbols (`@malloc`, `@printf`) — no mangling.
+C functions keep plain symbols (`@malloc`, `@printf`), with no mangling.
 
 **Advantages:**
 
-- No demangling tool needed — profiler/debugger output is immediately readable
+- No demangling tool needed: profiler/debugger output is readable as is
 - Simple compiler implementation (trivial mangling function)
 - ELF/Mach-O/COFF all support arbitrary byte-sequence symbols
 
@@ -141,10 +141,10 @@ A target is written as a **triple** with three mandatory components:
 | `os`      | operating system                                     | `linux`, `windows`, `macos`, `freebsd`, `wasi`, `none` (freestanding), … |
 | `abi`     | C library / ABI environment                          | `gnu`, `gnux32`, `gnu_ilp32`, `musl`, `msvc`, `android`, `eabi`, `eabihf`, `none`, … |
 
-Pointer width isn't written in the triple. The compiler **derives** it from `arch` and `abi` (`x86_64` + `gnux32`
+Pointer width isn't written in the triple. The compiler derives it from `arch` and `abi` (`x86_64` + `gnux32`
 → 32-bit) and exposes it in the target context as `size`, so `@target(size: 64)` works as a predicate.
 
-**Tessera supports little-endian targets only.** Big-endian triples (`aarch64_be-…`, `armeb-…`, `powerpc64-…`,
+Tessera supports little-endian targets only. Big-endian triples (`aarch64_be-…`, `armeb-…`, `powerpc64-…`,
 `mips-…`, `s390x-…`) are rejected, and there is no `endian` predicate. Byte order in data (network order, file
 formats) is handled explicitly with `bswap`. If a big-endian target is ever needed, an `endian` predicate can be
 added then.
@@ -250,7 +250,8 @@ Permitted:
 - Use in `@external` routine declarations and FFI record fields.
 - Explicit conversion via the prelude intrinsics `bitcast` / `trunc` / `zext` / `sext` to a fixed-width integer.
 
-This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business logic operates on fixed-width types only.
+This forces the target-dependent width to live at exactly one visible operation per FFI boundary; downstream business
+logic operates on fixed-width types only.
 
 ### Pipeline Position
 
@@ -267,7 +268,8 @@ Semantic Analysis (type check, monomorphize, ...)
 Code Generation
 ```
 
-Target resolution runs **before** type checking so that subsequent passes see only the surviving definitions and only fixed-width types.
+Target resolution runs **before** type checking so that subsequent passes see only the surviving definitions and only
+fixed-width types.
 
 ---
 
@@ -341,7 +343,8 @@ loop.ret:                     ; inline return(-1)
 }
 ```
 
-Block parameters are lowered to `phi` nodes. An inline terminator (`return(-1)` inside a `branch`) becomes a small synthesized block.
+Block parameters are lowered to `phi` nodes. An inline terminator (`return(-1)` inside a `branch`) becomes a small
+synthesized block.
 
 ---
 
@@ -375,8 +378,8 @@ Block parameters are lowered to `phi` nodes. An inline terminator (`return(-1)` 
 
 Implementation approach:
 
-- **Text generation** — string concatenation, simple
-- **LLVMSharp** — type-safe C# LLVM bindings
+- Text generation: string concatenation, simple
+- LLVMSharp: type-safe C# LLVM bindings
 
 ### v0.5+
 
@@ -389,9 +392,9 @@ Implementation approach:
 
 | Component         | Estimate                   |
 |-------------------|----------------------------|
-| Lexer             | 1–2 weeks                  |
-| Parser            | 2–3 weeks                  |
-| Semantic analysis | 1–2 weeks                  |
-| Code generation   | 1–2 weeks                  |
+| Lexer             | 1 to 2 weeks               |
+| Parser            | 2 to 3 weeks               |
+| Semantic analysis | 1 to 2 weeks               |
+| Code generation   | 1 to 2 weeks               |
 | Stdlib            | 1 week                     |
-| **Total**         | **5–8 weeks (1–2 months)** |
+| **Total**         | **5 to 8 weeks (1 to 2 months)** |

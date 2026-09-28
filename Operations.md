@@ -26,8 +26,8 @@ Operations come in two layers:
 
 | Layer              | Where                    | Form                        | Used by                     |
 |--------------------|--------------------------|-----------------------------|-----------------------------|
-| **Type methods**   | `stdlib/types/*.tess`    | `%a.add(%b)`                | user code                   |
-| **Prelude intrinsics** | `stdlib/prelude.tess` | `add<S64>(%a, %b)`          | the type methods themselves |
+| Type methods       | `stdlib/types/*.tess`    | `%a.add(%b)`                | user code                   |
+| Prelude intrinsics | `stdlib/prelude.tess` | `add<S64>(%a, %b)`          | the type methods themselves |
 
 The prelude intrinsics are free generic routines that map 1:1 to LLVM instructions through `@template`:
 
@@ -72,8 +72,8 @@ names and the methods pick by type:
 | `sext`, `zext`, `trunc`, `sitofp`, `uitofp`, `fpext`, `fptrunc` | `to_sN`, `to_uN`, `to_fN` (below) |
 
 Intrinsics without a method wrapper (`ptrtoint`, `inttoptr`) and conversions between types with no named method
-are called in their free form with both
-types spelled out, for example `ptrtoint<Ptr<T>, U64>(#p)`.
+are called in their free form with both types spelled
+out, for example `ptrtoint<Ptr<T>, U64>(#p)`.
 
 ---
 
@@ -238,8 +238,7 @@ Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
   0) in that path's block, or as a `branch` arm argument, which is evaluated only when the arm is taken.
 - **Shifts.** A shift by the bit width or more shifts every bit out (0, or the sign fill for `shr` on `S`); a
   variable amount costs a compare and a select, a constant one nothing. `_checked` / `_wrap` are the alternatives.
-- **Floats.** IEEE 754. Comparisons are ordered: any comparison involving NaN is `false`, except `ne`, which is also
-  ordered and therefore `false` for NaN too.
+- **Floats.** IEEE 754. Comparisons are ordered: any comparison involving NaN is `false`, `ne` included.
 
 ---
 
@@ -255,8 +254,7 @@ jump loop(%i.add(1), %acc)
 ```
 
 A load or store is a method call like any other, so it chains too: `.load()` is written out wherever memory is read,
-and the parts of a line run left to right. For when to chain
-and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inlining).
+and the parts of a line run left to right. For when to chain and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inlining).
 
 ---
 

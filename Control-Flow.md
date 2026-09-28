@@ -1,6 +1,6 @@
 # Control Flow
 
-Control flow in Tessera is completely explicit: no hidden jumps, no implicit loops.
+Control flow in Tessera is explicit: there are no hidden jumps and no implicit loops.
 
 ---
 
@@ -33,9 +33,9 @@ routine example(%n: S32) -> S32
 
 Inside a block, you can refer to:
 
-1. The **routine's parameters**, from any block
-2. The block's **own parameters**
-3. Values **defined earlier in the same block**
+1. The routine's parameters, from any block
+2. The block's own parameters
+3. Values defined earlier in the same block
 
 Nothing else is in scope. A value defined in one block reaches another block only as a block argument. This keeps
 every cross-block dependency visible in the `jump` / `branch` that carries it:
@@ -258,7 +258,7 @@ tessera: runtime error: index out of bounds: row 7 of 5        ; panic_msg
 branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
 ```
 
-`TrapCode` is a `U8` choice. Codes 0–63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
+`TrapCode` is a `U8` choice. Codes 0 through 63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
 `UnwrapErr`, `UnwrapOk`, `AllocFailed`, `InvalidArgument`, `Unreachable`, `AssertFailed`, `Overflow`, `DivByZero`);
 programs can use 64 and up through `bitcast<U8, TrapCode>(…)`. There's no unwinding: a panic always ends the
 program. Failures a caller should handle return `Result` or `Option` instead.
@@ -388,9 +388,9 @@ routine visit_grid(%rows: U64, %cols: U64) -> Void
 
 ## Summary: Block Design Principles
 
-- Each block has **one purpose**: initialization, loop header, loop body, or exit.
-- Block parameters **carry all cross-block state**, replacing phi nodes.
-- Terminators **name the next step explicitly**.
-- Inline terminators **remove boilerplate for simple cases**.
+- Each block has one purpose: initialization, loop header, loop body, or exit.
+- Block parameters carry all cross-block state, replacing phi nodes.
+- Terminators name the next step explicitly.
+- Inline terminators remove boilerplate for simple cases.
 
 For more on naming and decomposition, see [Style Guide](Style-Guide).

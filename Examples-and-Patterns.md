@@ -230,7 +230,7 @@ routine S64.is_identity_lazy(%self: Self) -> Bool
 Tessera has no `union` keyword. A record whose only field is a suitably aligned byte buffer gives the same layout, and
 views are explicit pointer casts. From `playground/union_demo.tess`:
 
-> The overlay is the right tool for **C ABI unions**. For everyday success/error values, use the stdlib
+> The overlay is the right tool for C ABI unions. For everyday success/error values, use the stdlib
 > [`Result<T, E>`](Standard-Library#result-typesresulttess): its separate fields can be read from a value without a
 > stack slot. `IntResult` below exists to show the mechanism.
 

@@ -169,7 +169,7 @@ A double-ended queue: a dynamic array with a centered start index, so both ends 
 
 ## Dict\<K, V>
 
-An **insertion-ordered** open-addressing hash map. `K` needs `HashEqual<K>`.
+An insertion-ordered open-addressing hash map. `K` needs `HashEqual<K>`.
 
 It has two layers:
 
@@ -177,8 +177,8 @@ It has two layers:
   inserted. Iteration walks these.
 - **Slots** is an index table with linear probing. Each cell is `-1` (empty), `-2` (tombstone), or an entry index.
 
-**Insertion order is guaranteed**, not an accident of the implementation. Precisely, iteration visits the live
-keys in the order their current entries were created:
+Insertion order is guaranteed. Precisely, iteration visits the live keys in the order their current entries were
+created:
 
 - Updating an existing key (`put` on a present key) keeps its position.
 - Removing a key and adding it again moves it to the end.
@@ -208,7 +208,7 @@ keys in the order their current entries were created:
 
 ## Set\<T>
 
-An **insertion-ordered** open-addressing hash set with the same two-layer design as `Dict` (keys only). `T` needs
+An insertion-ordered open-addressing hash set with the same two-layer design as `Dict` (keys only). `T` needs
 `HashEqual<T>`. The order guarantee is the same as `Dict`'s: `add` of a present element keeps its position, and
 removing and re-adding moves it to the end.
 
@@ -360,7 +360,7 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 
 | Collection    | Lookup            | Insert           | Delete            | Iteration order |
 |---------------|-------------------|------------------|-------------------|-----------------|
-| Array         | O(1) index        | —                | —                 | index           |
+| Array         | O(1) index        | n/a              | n/a               | index           |
 | List          | O(1) index        | O(1) amortized push | O(1) pop       | index           |
 | CircularList         | O(1) index        | O(1) amortized both ends | O(1) both ends | front → back |
 | Dict       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
@@ -368,4 +368,4 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 | SortedDict      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | SortedSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | SortedList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
-| PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | —               |
+| PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | none            |

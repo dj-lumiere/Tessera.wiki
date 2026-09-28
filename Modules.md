@@ -130,7 +130,7 @@ records how to link and call it (symbol, calling convention), the way `@external
 routine write_str(#out: Ptr<FdWriter>, %text: String) -> Void
 ```
 
-It's the same language, not a separate header format. It controls what other solutions see.
+It's written in the same language, with no separate header format, and it controls what other solutions see.
 
 An emptied module is written by hand, and nothing marks it as special: a module whose implementations are empty is
 just a module with no implementations. Which sources get compiled is the programmer's choice too. To build against a
@@ -187,8 +187,8 @@ between the two.
 > (Roadmap #19), and answers #25 (stdlib layering) and M10 (the stdlib's submodules) under that assumption. Only the
 > interface marker below changes something already decided (M1: emptied modules aren't marked).
 
-The principle: a module is a compile-time namespace and nothing more, and everything about which code exists is
-settled at build time. Firmware cares about exactly the things a module system can hide: code that runs before
+A module is a compile-time namespace and nothing more, and everything about which code exists is
+settled at build time. Firmware cares about the things a module system can hide: code that runs before
 `main`, dependencies on an OS, and code size.
 
 ### No module initialization

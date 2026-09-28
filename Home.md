@@ -3,8 +3,8 @@
 **Tessera is a structured SSA language built from explicit operations.**
 
 Operations make blocks, blocks make routines, routines live in modules, and modules are compiled together as a
-solution. Explicit control flow, manual memory management, a small specification. Designed for compiler backends,
-systems tools, and anyone who wants IR discipline without writing IR.
+solution. It has explicit control flow, manual memory management, and a small specification. It is designed for
+compiler backends, systems tools, and anyone who wants IR discipline without writing IR.
 
 ## Structure
 
@@ -26,7 +26,7 @@ operation → block → routine → module → solution
 
 | Feature             | Description                                    |
 |---------------------|------------------------------------------------|
-| **19 keywords**     | Learn once, know the entire spec               |
+| **19 keywords**     | Few enough to learn the whole spec             |
 | **SSA-based**       | Block parameters replace phi nodes             |
 | **Explicit memory** | `load()`, `store()`, `claim`                   |
 | **No operators**    | Every operation is a named method: `%a.add(%b)` |
@@ -56,7 +56,7 @@ routine sum(%n: U64) -> U64
 
 ## Getting Started
 
-- [Introduction](Introduction) — philosophy and positioning
-- [Quick Start](Quick-Start) — core syntax at a glance
-- [Style Guide](Style-Guide) — how idiomatic Tessera reads
-- [Roadmap](Roadmap) — status, plan, and open questions
+- [Introduction](Introduction): philosophy and positioning
+- [Quick Start](Quick-Start): core syntax at a glance
+- [Style Guide](Style-Guide): how idiomatic Tessera reads
+- [Roadmap](Roadmap): status, plan, and open questions

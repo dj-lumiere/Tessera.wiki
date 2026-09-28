@@ -1,7 +1,7 @@
 # Style Guide
 
 These are conventions, not rules the compiler enforces. The stdlib follows them. In Tessera, readability comes from
-**how code is decomposed into blocks and named values**, not from syntax sugar.
+how code is decomposed into blocks and named values, not from syntax sugar.
 
 ---
 
@@ -44,7 +44,7 @@ branch %in_bounds ? load(%index) : trap()
 
 ## Naming Values
 
-- Name a value for **what it means**, not how it was computed: `%in_bounds`, `%new_capacity`, `%stale`, not `%t1`,
+- Name a value for what it means, not how it was computed: `%in_bounds`, `%new_capacity`, `%stale`, not `%t1`,
   `%cmp2`.
 - Boolean names read as predicates: `%done`, `%empty`, `%found`, `%is_neg`, `%has_a`.
 - Reloading the same field in each block under the same name (`#data: Ptr<T> = #self.data.load()`) is normal. Each block
@@ -54,7 +54,7 @@ branch %in_bounds ? load(%index) : trap()
 
 ## Chaining and Inlining
 
-Operations, loads included, may be chained or inlined when the intermediate **has no name worth keeping**:
+Operations, loads included, may be chained or inlined when the intermediate has no name worth keeping:
 
 ```tessera
 // chained — the intermediate is anonymous

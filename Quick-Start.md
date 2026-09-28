@@ -281,8 +281,8 @@ See [Routines and Generics](Routines-and-Generics) and [Algorithms and Concepts]
 
 ## Next Steps
 
-- [Type System](Type-System) — all types in detail
-- [Memory Model](Memory-Model) — claim, load, store in depth
-- [Control Flow](Control-Flow) — all terminators and the visibility rule
-- [Operations](Operations) — the full method list
-- [Style Guide](Style-Guide) — how idiomatic Tessera reads
+- [Type System](Type-System): all types in detail
+- [Memory Model](Memory-Model): claim, load, and store in depth
+- [Control Flow](Control-Flow): all terminators and the visibility rule
+- [Operations](Operations): the full method list
+- [Style Guide](Style-Guide): how idiomatic Tessera reads

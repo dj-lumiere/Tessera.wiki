@@ -40,9 +40,9 @@ their sigiled names. File headers, section rules (`// -- limbs ---`), and commen
 
 Contextual names that are not keywords:
 
-- `Self` — the owning type inside a type-associated routine or concept (see [Type System](Type-System#self))
-- `_` — the default arm of `select` / `switch`
-- `trap` — an ordinary `@noreturn` routine in the prelude
+- `Self`: the owning type inside a type-associated routine or concept (see [Type System](Type-System#self))
+- `_`: the default arm of `select` / `switch`
+- `trap`: an ordinary `@noreturn` routine in the prelude
 
 ---
 
@@ -72,7 +72,7 @@ Types, routines, blocks, fields, and presets carry no sigil.
 | `[ ]` | index; array literal                                      |
 | `{ }` | record literal                                            |
 
-There are no operators — see [Operations](Operations).
+There are no operators. See [Operations](Operations).
 
 ---
 
