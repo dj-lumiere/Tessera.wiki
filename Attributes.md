@@ -32,11 +32,11 @@ that C calls back (one stored in a `Callable<@callconv("c"), …>`), or to pick 
 
 ```tessera
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: CSize) -> Ptr
+routine c_malloc(%size: CSize) -> Addr
 
 /// a Tessera routine stored in a C-ABI Callable
 @callconv("c")
-routine heap_free_fn(#state: Ptr, #ptr: Ptr) -> Void
+routine heap_free_fn(#state: Addr, #ptr: Addr) -> Void
 ```
 
 ### `@variadic`
@@ -201,7 +201,7 @@ The exact linker symbol name. Several Tessera declarations may bind the same sym
 
 ```tessera
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: CSize) -> Ptr
+routine c_malloc(%size: CSize) -> Addr
 ```
 
 ### `@template`

@@ -108,7 +108,7 @@ aren't declared in the prelude.
 | `Void`                | —                                                           |
 | `Unit`                | `Unit.value()`, `eq`, `hash` — the one-value type, for `Result<Unit, E>` |
 
-Every core type except `Void` and `Ptr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
+Every core type except `Void`, `Ptr<T>`, and `Addr` conforms to `Equal`, `Hash`, and (except `Bool`) `Compare`. The full
 method list is in [Operations](Operations).
 
 ---
@@ -117,10 +117,10 @@ method list is in [Operations](Operations).
 
 ```tessera
 record Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
-    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
-    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
-    state: Ptr
+    alloc_fn:   Callable<@callconv("c"), (Addr, CSize), Addr>
+    realloc_fn: Callable<@callconv("c"), (Addr, Addr, CSize), Addr>
+    free_fn:    Callable<@callconv("c"), (Addr, Addr), Void>
+    state: Addr
 
 routine make_heap_allocator() -> Allocator          // libc malloc / realloc / free
 

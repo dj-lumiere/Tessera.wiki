@@ -51,10 +51,10 @@ Contextual names that are not keywords:
 | Sigil | Marks                                            | Example                      |
 |-------|--------------------------------------------------|------------------------------|
 | `%`   | non-pointer SSA value (params, bindings)         | `%count: U64`                |
-| `#`   | pointer-typed SSA value (`Ptr<T>` / `Ptr`)      | `#list: Ptr<List<S32>>`      |
+| `#`   | pointer-typed SSA value (`Ptr<T>` / `Addr`)     | `#list: Ptr<List<S32>>`      |
 | `@`   | attribute                                        | `@noreturn`                  |
 
-The sigil is determined by the type: a `Ptr` value **must** use `#`, every other value **must** use `%`.
+The sigil is determined by the type: a `Ptr<T>` or `Addr` value **must** use `#`, every other value **must** use `%`.
 Types, routines, blocks, fields, and presets carry no sigil.
 
 ---

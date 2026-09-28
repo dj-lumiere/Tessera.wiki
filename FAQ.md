@@ -119,8 +119,8 @@ The cost would be hidden. When you need dynamic dispatch, use a manual vtable (a
 
 ```tessera
 record Handler
-    handle_fn: Callable<@callconv("c"), (Ptr, S32), Void>
-    state: Ptr
+    handle_fn: Callable<@callconv("c"), (Addr, S32), Void>
+    state: Addr
 ```
 
 This makes it visible in the code that "this call goes through a function pointer". The stdlib `Allocator` works

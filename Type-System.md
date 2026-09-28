@@ -150,9 +150,9 @@ The type determines the sigil.
 | Sigil | Applies to                     | Example                      |
 |-------|--------------------------------|------------------------------|
 | `%`   | non-pointer SSA value          | `%x: S32 = 42`               |
-| `#`   | pointer (`Ptr<T>` or `Ptr`)    | `#p: Ptr<S32> = alloca<S32>` |
+| `#`   | pointer (`Ptr<T>` or `Addr`)   | `#p: Ptr<S32> = alloca<S32>` |
 
-A `Ptr` value **must** use `#`, and every other value **must** use `%`. A mismatch is a compile error. This applies
+A `Ptr<T>` or `Addr` value **must** use `#`, and every other value **must** use `%`. A mismatch is a compile error. This applies
 to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<Byte>`.
 
 ---
@@ -160,22 +160,25 @@ to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<By
 ## Pointers
 
 ```tessera
-Ptr<T>       // typed pointer — T is the pointee type used by load/store/index
-Ptr          // untyped (opaque) pointer — must be converted before load/store
-null         // typed null literal
+Ptr<T>       // typed pointer: T is the pointee type
+Addr         // an address with no pointee type: C's void*, a register address, an allocator's state
+null         // the null pointer, typed by context
 ```
 
-Both map to LLVM's opaque `ptr`. The type parameter exists only for the type checker.
+Both map to LLVM's opaque `ptr`; the type parameter exists only for the type checker. A `Ptr<T>` passes wherever an
+`Addr` is expected (as C's `T*` becomes `void*`). The other way takes a cast. A bare `Ptr` without a type argument is
+an error that points to `Addr`.
 
 ```tessera
 #p:   Ptr<S32> = alloca<S32>
-#raw: Ptr      = bitcast<Ptr<S32>, Ptr>(#p)
-#q:   Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
-#r:   Ptr<S64> = #p.cast<S64>()               // Ptr<T>.cast<U>() — same thing, method form
+#raw: Addr     = #p                             // Ptr<T> → Addr: implicit
+#q:   Ptr<S32> = #raw.cast<S32>()               // Addr → Ptr<T>: explicit
+#r:   Ptr<S64> = #p.cast<S64>()                 // reinterpret (see Memory Model → type punning)
 ```
 
-Pointer helpers (`stdlib/types/ptr.tess`): `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`,
-`cast<U>()`. See [Memory Model](Memory-Model#pointer-arithmetic).
+Pointer helpers: `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`, and `cast<U>()`, on both `Ptr<T>`
+(`stdlib/types/Ptr.tess`) and `Addr` (`stdlib/types/Addr.tess`). See
+[Memory Model](Memory-Model#pointer-arithmetic).
 
 ### `Ptr<T>` and T's API
 
@@ -387,10 +390,10 @@ A routine's name is a value of its `Callable` type:
 
 ```tessera
 record Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
-    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
-    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
-    state: Ptr
+    alloc_fn:   Callable<@callconv("c"), (Addr, CSize), Addr>
+    realloc_fn: Callable<@callconv("c"), (Addr, Addr, CSize), Addr>
+    free_fn:    Callable<@callconv("c"), (Addr, Addr), Void>
+    state: Addr
 
 %a: Allocator = Allocator { alloc_fn: heap_alloc_fn, ... }
 ```
@@ -559,7 +562,7 @@ Type conversions are always explicit. There are two layers:
    %wideu:  U64 = zext<U32, U64>(%narrow)
    %narrow: U32 = trunc<U64, U32>(%wide)
    %f:      F32 = bitcast<Bits32, F32>(%bits)
-   #typed:  Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
+   #typed:  Ptr<S32> = bitcast<Addr, Ptr<S32>>(#raw)
    %d:      F64 = sitofp<S64, F64>(%n)
    ```
 

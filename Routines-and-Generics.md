@@ -26,7 +26,7 @@ require T: typename
         return(%x)
 ```
 
-Parameters follow the sigil rule: `#` for `Ptr` types, `%` for everything else.
+Parameters follow the sigil rule: `#` for `Ptr<T>` and `Addr`, `%` for everything else.
 
 ### Type-Associated Routine (namespace)
 
@@ -234,10 +234,10 @@ An external routine is declared without a body and carries `@external`.
 
 ```tessera
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: CSize) -> Ptr
+routine c_malloc(%size: CSize) -> Addr
 
 @[external("c"), symbol("free")]
-routine c_free(#ptr: Ptr) -> Void
+routine c_free(#ptr: Addr) -> Void
 
 @[external("c"), symbol("write")]
 routine c_write(%fd: CInt, #buf: Ptr<Byte>, %count: CSize) -> CSize
@@ -336,11 +336,11 @@ Without virtual dispatch, dynamic dispatch is a record of `Callable`s plus an op
 
 ```tessera
 record Animal
-    speak_fn: Callable<@callconv("c"), (Ptr,), Void>
-    state: Ptr
+    speak_fn: Callable<@callconv("c"), (Addr,), Void>
+    state: Addr
 
 @callconv("c")
-routine dog_speak(#state: Ptr) -> Void
+routine dog_speak(#state: Addr) -> Void
     block entry():
         // ...
         return()
@@ -352,7 +352,7 @@ routine make_dog() -> Animal
 
 routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():
-        #state: Ptr := #self.state
+        #state: Addr := #self.state
         #self.speak_fn(#state)          // call through the Callable field
         return()
 ```

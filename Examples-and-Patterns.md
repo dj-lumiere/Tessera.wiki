@@ -330,25 +330,25 @@ routine main() -> S32
 routine c_printf(#fmt: Ptr<Byte>) -> S32
 
 @[external("c"), symbol("fopen")]
-routine c_fopen(#path: Ptr<Byte>, #mode: Ptr<Byte>) -> Ptr
+routine c_fopen(#path: Ptr<Byte>, #mode: Ptr<Byte>) -> Addr
 
 @[external("c"), symbol("fclose")]
-routine c_fclose(#file: Ptr) -> CInt
+routine c_fclose(#file: Addr) -> CInt
 
 routine main() -> S32
     block entry():
         c_printf("Hello, %lld!\n", 42)
-        #f: Ptr = c_fopen("data.txt", "r")
+        #f: Addr = c_fopen("data.txt", "r")
         %f_null: Bool = #f.is_null()
         branch %f_null ? return(1) : opened(#f)
 
-    block opened(#f: Ptr):
+    block opened(#f: Addr):
         // ... file processing
         c_fclose(#f)
         return(0)
 ```
 
-- Pointer parameters use `#`. An opaque C handle (`FILE*`) is the untyped `Ptr`.
+- Pointer parameters use `#`. An opaque C handle (`FILE*`) is an `Addr`.
 - String literals passed to `Ptr<Byte>` parameters are null-terminated static bytes.
 - `%lld` matches `S64`.
 

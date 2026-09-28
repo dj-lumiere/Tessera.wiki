@@ -123,13 +123,13 @@ For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert
 
 ```tessera
 record Allocator
-    alloc_fn:   Callable<@callconv("c"), (Ptr, CSize), Ptr>
-    realloc_fn: Callable<@callconv("c"), (Ptr, Ptr, CSize), Ptr>
-    free_fn:    Callable<@callconv("c"), (Ptr, Ptr), Void>
-    state: Ptr
+    alloc_fn:   Callable<@callconv("c"), (Addr, CSize), Addr>
+    realloc_fn: Callable<@callconv("c"), (Addr, Addr, CSize), Addr>
+    free_fn:    Callable<@callconv("c"), (Addr, Addr), Void>
+    state: Addr
 ```
 
-The callbacks are FFI types (`Ptr`, `CSize`); user-facing sizes stay `S64`, and the conversion happens once inside
+The callbacks are FFI types (`Addr`, `CSize`); user-facing sizes stay `S64`, and the conversion happens once inside
 the helpers.
 
 ### Default Heap Allocator
@@ -179,8 +179,8 @@ visibility.
 
 // reinterpret
 #bytes: Ptr<Byte> = #p.cast<Byte>()
-#raw:   Ptr     = bitcast<Ptr<S32>, Ptr>(#p)
-#typed: Ptr<S32> = bitcast<Ptr, Ptr<S32>>(#raw)
+#raw:   Addr     = bitcast<Ptr<S32>, Addr>(#p)
+#typed: Ptr<S32> = bitcast<Addr, Ptr<S32>>(#raw)
 ```
 
 ---
@@ -199,10 +199,10 @@ Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs decla
 
 ```tessera
 @[external("c"), symbol("memcpy")]
-routine c_memcpy(#dst: Ptr, #src: Ptr, %size: CSize) -> Void
+routine c_memcpy(#dst: Addr, #src: Addr, %size: CSize) -> Void
 
 @[external("c"), symbol("memset")]
-routine c_memset(#ptr: Ptr, %value: CInt, %size: CSize) -> Void
+routine c_memset(#ptr: Addr, %value: CInt, %size: CSize) -> Void
 ```
 
 ---
@@ -246,7 +246,7 @@ behavior:
 - **Bounds.** The bytes read must lie inside memory the program owns, as for any pointer access. Reading a `U64`
   from a 4-byte object is out of bounds.
 - **Valid values.** The bytes must form a valid value of the type read. Integers, `Byte` / `BitsN`, floats, and
-  `Ptr` accept every pattern; `Bool` (0 or 1), `Char` (a Unicode scalar value), a choice (a declared member), and
+  `Ptr<T>` / `Addr` accept every pattern; `Bool` (0 or 1), `Char` (a Unicode scalar value), a choice (a declared member), and
   records containing them don't. To turn raw numbers into those types, use a checked conversion such as
   `U32.to_char()`.
 - **Alignment.** The address must be aligned for the type read. Targets differ when it isn't: x86 reads it anyway,

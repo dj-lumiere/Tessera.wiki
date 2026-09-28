@@ -120,11 +120,11 @@ captured implicitly, because the state record *is* the capture list.
 ```tessera
 /// proposed API
 routine Thread.spawn(
-    %entry: Callable<@callconv("c"), (Ptr,), Ptr>,
-    #arg:   Ptr
+    %entry: Callable<@callconv("c"), (Addr,), Addr>,
+    #arg:   Addr
 ) -> Result<Thread, ThreadError>
 
-routine Thread.join(#self: Ptr<Self>) -> Result<Ptr, ThreadError>
+routine Thread.join(#self: Ptr<Self>) -> Result<Addr, ThreadError>
 ```
 
 ```tessera
@@ -134,7 +134,7 @@ record WorkerArgs
     hits:  Ptr<Atomic<S64>>
 
 @callconv("c")
-routine worker_main(#raw: Ptr) -> Ptr
+routine worker_main(#raw: Addr) -> Addr
     block entry():
         #args: Ptr<WorkerArgs> = #raw.cast<WorkerArgs>()
         // ...
@@ -262,6 +262,6 @@ fiber inside the call.
 2. Whether choice-typed value parameters are allowed in general, or only for designated "IR spelling" choices
 3. Whether `Atomic<T>` should hide its `value` field from plain `:=` access, which would need some notion of field
    privacy that Tessera doesn't have
-4. Whether `Callable` entry points should take `Ptr<T>` (typed state) instead of `Ptr`, to avoid the cast in every
+4. Whether `Callable` entry points should take `Ptr<T>` (typed state) instead of `Addr`, to avoid the cast in every
    entry routine
 5. The fiber context-switch primitive: inline assembly (not in the language), a C shim, or LLVM coroutine intrinsics
