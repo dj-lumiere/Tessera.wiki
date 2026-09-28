@@ -3,8 +3,11 @@
 ## What is Tessera?
 
 **Tessera is a structured SSA language built from explicit operations.** It's a systems language that adopts IR
-discipline as its foundation: SSA values, explicit block-based control flow, explicit memory, and full cost
-visibility.
+discipline as its foundation: SSA values, explicit block-based control flow, and explicit memory.
+
+Tessera is an attempt to keep what makes IR honest, one explicit step at a time, while taming what makes it painful
+to write by hand. Nothing happens between the lines: phi nodes become block parameters, raw integers become typed
+values, and hand-rolled loops over memory become collections.
 
 A tessera is one tile of a mosaic, and a Tessera program is assembled the same way. Each level is made of whole
 pieces of the level below:
