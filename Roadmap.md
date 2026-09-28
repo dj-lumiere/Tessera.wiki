@@ -146,14 +146,14 @@ the compiler is written.
 |-----------------------------------|----------------|
 | Small algorithms (sort)           | 1.0 to 1.5×    |
 | Data structure helpers            | 1.0 to 1.3×    |
-| Loop-heavy code (measured)        | 0.85 to 1.1×   |
+| Loop-heavy code (measured)        | 0.8 to 1.1×    |
 | Else-if chains (measured)         | about 1.7×     |
 | Large data structures (SortedSet) | 1.5 to 2×      |
 
 The measured rows compare the `Mini/` samples, written in a C-like syntax, with the Tessera the generator emits for
 them, counting lines that aren't blank or comments (2026-09-28, with `print`, chained expressions, and else-if
 chains lowered to `when:`, compute-only blocks folded into arm arguments, and chain conditions written in the
-branch): gcd 0.85×, primes 0.85×, fib 0.95×, collatz 1.11×, fizzbuzz 1.73×. A branch that does something needs its
+branch, guards written with `continue`): primes 0.81×, gcd 0.85×, fib 0.86×, collatz 1.07×, fizzbuzz 1.67×. A branch that does something needs its
 own block (header, body, jump), which is what keeps FizzBuzz higher. The other rows are estimates.
 
 **Learning curve:**

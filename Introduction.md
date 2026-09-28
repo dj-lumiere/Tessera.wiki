@@ -102,7 +102,7 @@ the language design.
 
 **Trade-offs:**
 
-- Application logic takes about as many lines as C for loop-heavy code (0.85 to 1.1 times) and more for branchy
+- Application logic takes about as many lines as C for loop-heavy code (0.8 to 1.1 times) and more for branchy
   code, because every step is written out (see [Roadmap](Roadmap#size-estimates)).
 - There are no built-in closures, async, or virtual dispatch. Patterns cover them (a manual vtable like `Allocator`,
   a record holding a callback's state), and a framework can package those patterns.
