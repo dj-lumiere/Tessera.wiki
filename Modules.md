@@ -205,7 +205,7 @@ only on the ones above it:
 | Layer | Modules | Needs | Holds |
 |-------|---------|-------|-------|
 | core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Standard::Core`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
-| alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `free<T>`; allocators that need no OS, such as an arena over a caller's buffer |
+| alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `#p.free(#alloc)`; allocators that need no OS, such as an arena over a caller's buffer |
 | collections | `Standard::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
 | os | `Standard::Os` | alloc, libc / POSIX | `FdWriter`, `print_int` and the other `io` routines, the `malloc` heap allocator, the default panic handler, process exit |
 

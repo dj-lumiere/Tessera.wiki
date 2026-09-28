@@ -14,7 +14,7 @@ operation → block → routine → module → solution
 
 | Level | What it is |
 |-------|------------|
-| **operation** | One explicit step: a named method (`%a.add(%b)`), a load (`:=`), a store (`=`), an `alloca`, a call |
+| **operation** | One explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), an `alloca`, a call |
 | **block** | Operations in a straight line, with values in as block parameters and exactly one terminator at the end |
 | **routine** | Blocks with one entry; control moves between them only through terminators |
 | **module** | A namespace for routines, types, and constants, declared in the source *(draft, see [Modules](Modules))* |
@@ -28,7 +28,7 @@ operation → block → routine → module → solution
 |---------------------|------------------------------------------------|
 | **19 keywords**     | Learn once, know the entire spec               |
 | **SSA-based**       | Block parameters replace phi nodes             |
-| **Explicit memory** | load (`:=`), store (`=`), `alloca`             |
+| **Explicit memory** | `load()`, `store()`, `alloca`                  |
 | **No operators**    | Every operation is a named method: `%a.add(%b)` |
 | **Generics + concepts** | Monomorphization, zero runtime cost        |
 | **C FFI**           | `@external("c")` for direct binding            |

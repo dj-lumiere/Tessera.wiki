@@ -71,19 +71,19 @@ See [Type System](Type-System).
 
 ## Memory Operations
 
-`:=` always loads. `=` binds when annotated and stores when not.
+`=` only binds. Memory is read with `#p.load()` and written with `#p.store(%v)`.
 
 ```tessera
 #x: Ptr<S32> = alloca<S32>          // stack allocation
-#x = 42                             // store
-%v: S32 := #x                       // load
+#x.store(42)                             // store
+%v: S32 = #x.load()                       // load
 
 #y: Ptr<S32> = alloca<S32>([7])     // allocation with an initial value
 
 #buf: Ptr<S64> = alloc<S64>(#alloc, 8)   // heap allocation via an allocator
-#buf[2] = 99                        // indexed store
-%elem: S64 := #buf[2]               // indexed load
-free<S64>(#alloc, #buf)
+#buf[2].store(99)                        // indexed store
+%elem: S64 = #buf[2].load()               // indexed load
+#buf.free(#alloc)
 ```
 
 See [Memory Model](Memory-Model).
@@ -192,8 +192,8 @@ record Point
 
 %p: Point = Point { x: 1.0, y: 2.0 }   // construction
 %px: F32 = %p.x                        // field of a value
-%py: F32 := #ptr.y                     // field through a pointer (load)
-#ptr.x = 3.0                           // field through a pointer (store)
+%py: F32 = #ptr.y.load()                     // field through a pointer (load)
+#ptr.x.store(3.0)                           // field through a pointer (store)
 ```
 
 ---

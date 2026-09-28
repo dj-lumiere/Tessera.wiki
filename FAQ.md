@@ -76,7 +76,7 @@ was tried and dropped: readability comes from decomposing code into well-named b
 
 // ... use
 
-free<S32>(#alloc, #data)   // explicit release
+#data.free(#alloc)   // explicit release
 ```
 
 Because release is explicit, the code flow always shows when deallocation happens.

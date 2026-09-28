@@ -65,7 +65,6 @@ Types, routines, blocks, fields, and presets carry no sigil.
 |-------|-----------------------------------------------------------|
 | `:`   | type annotation, block/arm header, record literal field   |
 | `=`   | binding (with a type annotation) or store (without one)   |
-| `:=`  | load                                                      |
 | `->`  | return type; `select` / `switch` arm target               |
 | `? :` | `branch` targets; value select                            |
 | `.`   | namespace, method call, field access                      |

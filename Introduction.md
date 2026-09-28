@@ -13,7 +13,7 @@ pieces of the level below:
 operation → block → routine → module → solution
 ```
 
-- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`:=`), a store (`=`), an `alloca`, or
+- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), an `alloca`, or
   a call. There are no operators, so each operation names what it does.
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
   ends in exactly one terminator (`jump`, `branch`, `select`, `switch`, `return`).
@@ -56,7 +56,7 @@ The core of Tessera is **IR discipline** — the set of properties that make IRs
 |--------------------------------------|----------------------------------|
 | **SSA**                              | Implemented via block parameters |
 | **Block + branch + jump**            | Explicit control flow            |
-| **Load (`:=`), store (`=`), alloca** | Explicit memory                  |
+| **`load()`, `store()`, alloca**     | Explicit memory                  |
 | **All routine calls visible**        | Cost is explicit                 |
 | **Sigil** (`%`, `#`)                 | Visual classification            |
 
@@ -123,7 +123,7 @@ Six properties define what Tessera is at a design level:
 All runtime operations are visible in the source — no hidden dispatch, no hidden allocation, no hidden control flow. Compile-time abstractions (generics, concepts, monomorphization) are used freely, but they are erased before runtime. The two layers are strictly separated: if it exists at runtime, you see it; if it doesn't, it costs nothing.
 
 **2. Visual sigil system**
-`%`/`#`/`:=`/`=` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; `:=` is a load; `=` is a store or binding. Reading any line of Tessera tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
+`%` / `#` and `load()` / `store()` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; memory is touched only by a `load` or `store` call; `=` only binds. Reading any line of Tessera tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
 
 **3. Block parameters + explicit terminators**
 Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes — values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `select`, `switch`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.

@@ -47,7 +47,7 @@ branch %in_bounds ? load(%index) : trap()
 - Name a value for **what it means**, not how it was computed: `%in_bounds`, `%new_capacity`, `%stale`, not `%t1`,
   `%cmp2`.
 - Boolean names read as predicates: `%done`, `%empty`, `%found`, `%is_neg`, `%has_a`.
-- Reloading the same field in each block under the same name (`#data: Ptr<T> := #self.data`) is normal. Each block
+- Reloading the same field in each block under the same name (`#data: Ptr<T> = #self.data.load()`) is normal. Each block
   is its own scope.
 
 ---
@@ -66,7 +66,7 @@ jump loop(%i.add(1), %acc)
 jump shift_children(%i.sub(1), #left, #right, %mid)
 
 // inlined store value
-#self.length = %length.sub(1)
+#self.length.store(%length.sub(1))
 ```
 
 Name the intermediate when the name adds meaning:
@@ -78,7 +78,8 @@ Name the intermediate when the name adds meaning:
 
 Limits:
 
-- **No memory access in an expression.** Loads (`:=`) and stores are always their own named statements.
+- **No memory access in an expression.** Bind each `load()` on its own line and make each `store(...)` its own
+  statement, rather than chaining through them.
 - **One level of argument nesting.** An operation inside an operation inside an argument should be written out.
 - **Keep lines under about 100 characters.**
 

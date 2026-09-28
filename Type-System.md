@@ -199,8 +199,8 @@ the same location, not when their referents are equal.
 %same: Bool = #a.ptr_eq(#b)
 
 // value equality — do they point to equal content? (explicit loads required)
-%va: T := #a
-%vb: T := #b
+%va: T = #a.load()
+%vb: T = #b.load()
 %eq: Bool = %va.eq(%vb)
 ```
 
@@ -231,7 +231,7 @@ preset SIZE: U64 = 8
 record Node
     keys: Array<S64, 7>
 
-%k: U64 := #node.keys[%i]
+%k: U64 = #node.keys[%i].load()
 ```
 
 Element access through `Ptr<Array<T, N>>` goes through the `Array<T, N>` helpers or an element pointer. See
@@ -315,16 +315,16 @@ See [require](#require-generic-parameter-declaration) below.
 %px: F32 = %p.x
 
 // through a pointer — load a field
-%px2: F32 := #ptr.x
+%px2: F32 = #ptr.x.load()
 
 // through a pointer — store a field
-#ptr.x = 3.0
+#ptr.x.store(3.0)
 
 // through a pointer — address of a field (no memory access)
 #px_ptr: Ptr<F32> = #ptr.x
 ```
 
-See [Memory Model](Memory-Model#the-rule) for the `=` / `:=` rule.
+See [Memory Model](Memory-Model#the-rule) for `load` / `store`.
 
 A field marked `private` can be read, written, or given in a record literal only in the file that declares the
 record; code elsewhere goes through that file's routines. See [Modules → Visibility](Modules#visibility).
@@ -523,7 +523,7 @@ A preset of `Array` type is read-only static data: a constant global in the bina
 ```tessera
 preset K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
-%k_t:   S32                   := K[%t]      // K[i] is a place: load it with :=
+%k_t:   S32                   = K[%t].load()      // K[i] is an address: load it
 #table: Ptr<Array<S32, 4>>    = K           // the name alone is the address
 %k2:    S32                   = K.get(2)    // Array methods work through that address
 ```

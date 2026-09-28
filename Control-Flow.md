@@ -52,13 +52,13 @@ routine scale_half(#data: Ptr<S64>, %len: U64, %factor: S64) -> Void
         branch %done ? return() : body(%i, %limit)
 
     block body(%i: U64, %limit: U64):
-        %x: S64 := #data[%i]
-        #data[%i] = %x.mul(%factor)
+        %x: S64 = #data[%i].load()
+        #data[%i].store(%x.mul(%factor))
         jump loop(%i.add(1), %limit)
 ```
 
 Each block is also its own naming scope, so two blocks can define values with the same name (the stdlib reloads
-`#data: Ptr<T> := #self.data` in each block that needs it).
+`#data: Ptr<T> = #self.data.load()` in each block that needs it).
 
 ---
 
@@ -321,7 +321,7 @@ routine process_all(#arr: Ptr<S32>, %len: U64) -> Void
         branch %done ? return() : process(%i)
 
     block process(%i: U64):
-        %elem: S32 := #arr[%i]
+        %elem: S32 = #arr[%i].load()
         // ... process
         jump loop(%i.add(1))
 ```
@@ -342,12 +342,12 @@ routine sum_slot(%n: U64) -> U64
         branch %done ? finish(#total) : update(%i, #total)
 
     block update(%i: U64, #total: Ptr<U64>):
-        %cur: U64 := #total
-        #total = %cur.add(%i)
+        %cur: U64 = #total.load()
+        #total.store(%cur.add(%i))
         jump loop(%i.add(1), #total)
 
     block finish(#total: Ptr<U64>):
-        %result: U64 := #total
+        %result: U64 = #total.load()
         return(%result)
 ```
 

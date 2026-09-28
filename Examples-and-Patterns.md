@@ -18,7 +18,7 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
     block check(%lo: U64, %hi: U64):
         %half: U64 = %hi.sub(%lo).div(2)
         %mid:  U64 = %lo.add(%half)
-        %v:    S32 := #arr[%mid]
+        %v:    S32 = #arr[%mid].load()
         select:
             %v.eq(%target) -> return(Option<U64>.some(%mid))
             %v.lt(%target) -> loop(%mid.add(1), %hi)
@@ -58,13 +58,13 @@ routine caesar_encrypt(#text: Ptr<Byte>, %length: U64, %shift: U8, #out: Ptr<Byt
         branch %done ? finish() : process(%i)
 
     block process(%i: U64):
-        %c:     Byte := #text[%i]
+        %c:     Byte = #text[%i].load()
         %new_c: Byte = caesar_shift(%c, %shift)
-        #out[%i] = %new_c
+        #out[%i].store(%new_c)
         jump loop(%i.add(1))
 
     block finish():
-        #out[%length] = b'\0'
+        #out[%length].store(b'\0')
         return()
 ```
 
@@ -116,11 +116,11 @@ routine dijkstra(
         branch %done ? seed(#pq) : write_inf(%i, #pq)
 
     block write_inf(%i: U64, #pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        #dist[%i] = S64.MAX
+        #dist[%i].store(S64.MAX)
         jump fill_inf(%i.add(1), #pq)
 
     block seed(#pq: Ptr<PriorityQueue<DijkstraEntry>>):
-        #dist[%source] = 0
+        #dist[%source].store(0)
         %first: DijkstraEntry = DijkstraEntry { dist: 0, node: %source }
         #pq.push(%first)
         jump main_loop(#pq)
@@ -133,7 +133,7 @@ routine dijkstra(
         %entry: DijkstraEntry = #pq.pop()
         %d:     S64  = %entry.dist
         %u:     S64  = %entry.node
-        %best:  S64 := #dist[%u]
+        %best:  S64  = #dist[%u].load()
         %stale: Bool = %d.gt(%best)
         // re-push instead of decrease-key leaves stale entries — skip them
         branch %stale ? main_loop(#pq) : scan(%u, %d, #pq)
@@ -152,7 +152,7 @@ routine dijkstra(
         %v:        S64  = %edge.to
         %w:        S64  = %edge.weight
         %new_dist: S64  = %d.add(%w)
-        %best:     S64 := #dist[%v]
+        %best:     S64  = #dist[%v].load()
         %better:   Bool = %new_dist.lt(%best)
         branch %better ? improve(%i, %len, %d, #list, #pq, %v, %new_dist) \
                        : edge_loop(%i.add(1), %len, %d, #list, #pq)
@@ -163,7 +163,7 @@ routine dijkstra(
         #pq:   Ptr<PriorityQueue<DijkstraEntry>>,
         %v: S64, %new_dist: S64
     ):
-        #dist[%v] = %new_dist
+        #dist[%v].store(%new_dist)
         %entry: DijkstraEntry = DijkstraEntry { dist: %new_dist, node: %v }
         #pq.push(%entry)
         jump edge_loop(%i.add(1), %len, %d, #list, #pq)
@@ -250,16 +250,16 @@ record IntResult
 routine IntResult.err(%code: S32) -> Self
     block entry():
         #payload_buf: Ptr<UnionTwo<S64, S32>> = alloca<UnionTwo<S64, S32>>
-        zero<UnionTwo<S64, S32>>(#payload_buf, 1)   // the S32 view covers only 4 of 8 bytes
+        #payload_buf.zeroinit(1)   // the S32 view covers only 4 of 8 bytes
         #err_view: Ptr<S32> = #payload_buf.cast<S32>()
-        #err_view = %code
-        %payload: UnionTwo<S64, S32> := #payload_buf
+        #err_view.store(%code)
+        %payload: UnionTwo<S64, S32> = #payload_buf.load()
         %r: Self = Self { tag: IntResultTag.Err, payload: %payload }
         return(%r)
 
 routine IntResult.print(#self: Ptr<Self>) -> Void
     block entry():
-        %tag: IntResultTag := #self.tag
+        %tag: IntResultTag = #self.tag.load()
         switch %tag:
             IntResultTag.Ok -> print_ok()
             IntResultTag.Err -> print_err()
@@ -268,14 +268,14 @@ routine IntResult.print(#self: Ptr<Self>) -> Void
     block print_ok():
         #payload: Ptr<UnionTwo<S64, S32>> = #self.payload     // field address
         #ok_view: Ptr<S64> = #payload.cast<S64>()
-        %v: S64 := #ok_view
+        %v: S64 = #ok_view.load()
         // ...
         return()
 
     block print_err():
         #payload: Ptr<UnionTwo<S64, S32>> = #self.payload
         #err_view: Ptr<S32> = #payload.cast<S32>()
-        %code: S32 := #err_view
+        %code: S32 = #err_view.load()
         // ...
         return()
 ```
@@ -306,7 +306,7 @@ routine create_data(#alloc: Ptr<Allocator>, %n: U64) -> Ptr<S32>
         branch %done ? return(#p) : set_val(%i, #p)
 
     block set_val(%i: U64, #p: Ptr<S32>):
-        #p[%i] = %i.to_s32()
+        #p[%i].store(%i.to_s32())
         jump fill(%i.add(1), #p)
 
 /// the caller chooses the allocator
@@ -317,7 +317,7 @@ routine main() -> S32
 
         #data: Ptr<S32> = create_data(#alloc, 100)
         // ... use
-        free<S32>(#alloc, #data)
+        #data.free(#alloc)
         return(0)
 ```
 

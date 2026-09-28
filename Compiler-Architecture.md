@@ -31,7 +31,7 @@ Recognizes:
 - 19 keywords
 - No operators (all operations are method calls)
 - 3 sigils (`%`, `#`, `@`)
-- Punctuation (`:=`, `->`, `?`, `_`, `.`, ...)
+- Punctuation (`->`, `?`, `_`, `.`, `::`, ...)
 - Line continuation (`\` at end of line; newlines inside `()`, `[]`, `{}`)
 - Literals (integer, float, `b'…'` byte, `'…'` char, string)
 - Identifiers
@@ -76,7 +76,7 @@ Key transformations:
 
 - Block parameters → LLVM IR `phi` nodes (or direct SSA)
 - `alloca` → `alloca` instruction
-- `:=` → `load`; unannotated `=` → `store`
+- `#p.load()` / `#p.store(%v)` → `load` / `store` (LLVM templates on `Ptr<T>` and `Addr`)
 - Place expressions (`#p.f`, `#p[i]`) → `getelementptr`
 - `branch`, `select`, `switch` → `br`, `switch`
 - `@template` routines → template substitution

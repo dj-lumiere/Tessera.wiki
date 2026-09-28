@@ -178,10 +178,10 @@ Loads never appear inside an expression. For readability guidance, see
 routine swap<T>(#a: Ptr<T>, #b: Ptr<T>) -> Void
 require T: typename
     block entry():
-        %va: T := #a
-        %vb: T := #b
-        #a = %vb
-        #b = %va
+        %va: T = #a.load()
+        %vb: T = #b.load()
+        #a.store(%vb)
+        #b.store(%va)
         return()
 
 record Array<T, N>
@@ -352,7 +352,7 @@ routine make_dog() -> Animal
 
 routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():
-        #state: Addr := #self.state
+        #state: Addr = #self.state.load()
         #self.speak_fn(#state)          // call through the Callable field
         return()
 ```

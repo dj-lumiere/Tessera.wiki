@@ -6,30 +6,36 @@ Memory in Tessera is completely explicit: no hidden allocation, no automatic dea
 
 ## The Rule
 
-| Syntax                        | Meaning               | LLVM IR                         |
-|-------------------------------|-----------------------|---------------------------------|
-| `%x: T = expr`                | **binding**           | SSA value definition            |
-| `#p: Ptr<T> = expr`           | **binding** (pointer) | SSA value definition / GEP      |
-| `#p = %v`, `#p.f = %v`, `#p[i] = %v` | **store**      | `getelementptr` + `store`       |
-| `%v: T := #p`, `:= #p.f`, `:= #p[i]` | **load**       | `getelementptr` + `load`        |
+Places compute addresses; only `load` and `store` touch memory.
 
-- **`:=` always reads memory.**
-- **`=` never reads memory.** With a type annotation it's a binding; without one (the target is an existing
-  pointer, field, or element) it's a store.
+| Syntax | Meaning | LLVM IR |
+|--------|---------|---------|
+| `%x: T = expr`, `#p: Ptr<T> = expr` | **binding** | SSA value definition |
+| `#p.f`, `#p[%i]` | **address** of a field / of the i-th element | `getelementptr` |
+| `#p.load()` | **load** the `T` at `#p` | `load` |
+| `#p.store(%v)` | **store** `%v` at `#p` | `store` |
+| `#a.load<U32>()`, `#a.store<U32>(%v)` | load / store through an `Addr`, naming the type | `load` / `store` |
+| `#p.volatile_load()`, `#p.volatile_store(%v)` | a volatile access (memory-mapped registers) | `load volatile` / `store volatile` |
+
+- **`=` only binds.** It never reads or writes memory.
+- **Memory is read and written by name.** `load` and `store` are ordinary routines on `Ptr<T>` and `Addr`, LLVM
+  templates in `stdlib/types/Ptr.tess` and `Addr.tess`; atomics will join them as `atomic_*` (Roadmap #26).
+  (Until 2026-09-28 a load was `%v: T := #p` and a store `#p = %v`; the compiler rejects both with a hint.)
 
 ```tessera
-%v: S32 = 42           // binding
-#p = %v                // store — no annotation
-%w: S32 := #p          // load
+%v: S32 = 42                 // binding
+#p.store(%v)                 // store
+%w: S32 = #p.load()          // load
+#pt.x.store(1.5)             // store into a field
+%e: U64 = #data[%i].load()   // load the i-th element
 ```
 
-A place expression (`#p.field`, `#p[i]`, `#p.field[i]`) on the right of an annotated `=` is its **address**, not
-its value:
+A place expression (`#p.field`, `#p[%i]`, `#p.field[%i]`) is an **address**. Binding it takes no memory access:
 
 ```tessera
-#from: Ptr<Byte>      = #base[%start]    // pointer to element %start (GEP only)
-#pay:  Ptr<Payload> = #self.payload    // pointer to a record field (GEP only)
-%byte: Byte        := #base[%start]    // the byte itself (GEP + load)
+#from: Ptr<Byte>    = #base[%start]           // pointer to element %start (GEP only)
+#pay:  Ptr<Payload> = #self.payload           // pointer to a record field (GEP only)
+%byte: Byte         = #base[%start].load()    // the byte itself (GEP + load)
 ```
 
 On a **value** record, `%s.field` extracts the field. That touches no memory, so it uses `=`:
@@ -73,14 +79,14 @@ The initializer is always a bracketed list; a scalar or record slot takes a one-
 
 ## Field / Index Access
 
-These lower to LLVM `getelementptr`, followed by `load` / `store` when used with `:=` or as a store target.
+These lower to LLVM `getelementptr`; `.load()` / `.store(...)` on the result then touch memory.
 
 ### Record Fields
 
 ```tessera
 %px: F32 = %point.x         // value record: extract
-%px: F32 := #ptr.x          // pointer: GEP + load
-#ptr.x = 3.14               // pointer: GEP + store
+%px: F32 = #ptr.x.load()          // pointer: GEP + load
+#ptr.x.store(3.14)               // pointer: GEP + store
 #px_ptr: Ptr<F32> = #ptr.x  // pointer: GEP only (field address)
 ```
 
@@ -89,19 +95,19 @@ These lower to LLVM `getelementptr`, followed by `load` / `store` when used with
 `#p[i]` addresses the `i`-th `T` from `#p: Ptr<T>`.
 
 ```tessera
-%elem: S32 := #data[%i]     // load
-#data[%i] = %val            // store
-%first: S32 := #data[0]     // constant index
+%elem: S32 = #data[%i].load()     // load
+#data[%i].store(%val)            // store
+%first: S32 = #data[0].load()     // constant index
 #elem_ptr: Ptr<S32> = #data[%i]   // element address
 ```
 
 ### Nested Access
 
 ```tessera
-%value: S32 := #node.inner.value      // record inside record
-%key:   K   := #node.keys[%i]         // Array<K, N> field, indexed in place
-%x:     F32 := #points[%i].x          // record inside a pointer-indexed buffer
-#points[%i].x = 1.0
+%value: S32 = #node.inner.value.load()      // record inside record
+%key:   K   = #node.keys[%i].load()         // Array<K, N> field, indexed in place
+%x:     F32 = #points[%i].x.load()          // record inside a pointer-indexed buffer
+#points[%i].x.store(1.0)
 ```
 
 ### Arrays Behind a Pointer
@@ -111,7 +117,7 @@ For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert
 ```tessera
 %e: S32 = #arr.get(2)                      // Array<S32, 5>.get — traps if out of bounds
 #elems: Ptr<S32> = #arr.cast<S32>()        // Ptr<Array<S32, 5>> → Ptr<S32>
-%e2: S32 := #elems[2]
+%e2: S32 = #elems[2].load()
 ```
 
 ---
@@ -145,8 +151,8 @@ the helpers.
 ```tessera
 #p: Ptr<T> = alloc<T>(#alloc, %count)          // sizeof<T>() * count bytes (null on failure)
 #p: Ptr<T> = realloc<T>(#alloc, #old, %count)  // resize
-free<T>(#alloc, #p)                            // release
-zero<T>(#p, %count)                            // memset 0
+#p.free(#alloc)                            // release
+#p.zeroinit(%count)                            // memset 0
 copy<T>(#dst, #src, %count)                    // memcpy (non-overlapping)
 ```
 
@@ -188,14 +194,14 @@ visibility.
 ## Read-Only Static Data
 
 A [preset array](Type-System#preset-arrays) lives in the binary's read-only data. `K[i]` is a place like `#p[i]`, so
-reading it is a load (`%x: S32 := K[%i]`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
+reading it is a load (`%x: S32 = K.get(%i)`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
 it is a compile error.
 
 ---
 
 ## Memory Copy / Initialization
 
-Prefer the typed helpers `copy<T>` / `zero<T>`. They wrap the libc externs declared in `stdlib/memory.tess`:
+Prefer the typed helpers `copy<T>` and `#p.zeroinit(%count)`. They wrap the libc externs declared in `stdlib/memory.tess`:
 
 ```tessera
 @[external("c"), symbol("memcpy")]
@@ -219,8 +225,8 @@ block entry():
     jump update(#counter)
 
 block update(#counter: Ptr<S64>):
-    %cur: S64 := #counter
-    #counter = %cur.add(1)
+    %cur: S64 = #counter.load()
+    #counter.store(%cur.add(1))
     jump ...
 ```
 
@@ -253,7 +259,7 @@ behavior:
   Cortex-M0 raises a HardFault, and LLVM may assume alignment either way.
 
 Padding bytes inside a record hold whatever the memory held; reading them through a `Byte` view gives an unspecified
-value, not undefined behavior. Copying a record by value doesn't necessarily copy its padding, and `zero<T>` sets
+value, not undefined behavior. Copying a record by value doesn't necessarily copy its padding, and `#p.zeroinit(%n)` sets
 everything, padding included, to 0.
 
 Two pointers may always point to the same memory: the compiler doesn't mark parameters `noalias`. A routine whose

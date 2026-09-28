@@ -126,8 +126,8 @@ routine make_heap_allocator() -> Allocator          // libc malloc / realloc / f
 
 routine alloc<T>(#alloc: Ptr<Allocator>, %count: U64) -> Ptr<T>
 routine realloc<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>, %new_count: U64) -> Ptr<T>
-routine free<T>(#alloc: Ptr<Allocator>, #ptr: Ptr<T>) -> Void
-routine zero<T>(#ptr: Ptr<T>, %count: U64) -> Void
+routine Ptr<T>.free(#self: Self, #alloc: Ptr<Allocator>) -> Void     // hand the block back to its allocator
+routine Ptr<T>.zeroinit(#self: Self, %count: U64) -> Void           // all-zero bytes, padding included
 routine copy<T>(#dst: Ptr<T>, #src: Ptr<T>, %count: U64) -> Void
 
 /// FFI bridging, one definition per @target(size: …)
@@ -328,7 +328,7 @@ routine String.eq(%self: Self, %other: Self) -> Bool
 routine String.compare(%self: Self, %other: Self) -> S32                 // bytewise, unsigned
 routine String.hash(%self: Self) -> U64                                  // xxh64 of the bytes
 
-/// allocating — caller frees the data with free<Byte>
+/// allocating — the caller frees the data with #data.free(#alloc)
 routine String.concat(%a: Self, %b: Self, #alloc: Ptr<Allocator>) -> Self
 
 /// iterators

@@ -89,7 +89,7 @@ This needs two language additions:
 ### `Atomic<T>`
 
 User code works through a wrapper type, so an atomic location isn't accidentally accessed non-atomically through a
-plain `:=`:
+a plain `load()`:
 
 ```tessera
 record Atomic<T>
@@ -208,7 +208,7 @@ record Conn
 /// called by the event loop each time the fd is ready
 routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
     block entry():
-        %s: ConnState := #self.state
+        %s: ConnState = #self.state.load()
         switch %s:
             ConnState.ReadHeader -> read_header()
             ConnState.ReadBody -> read_body()
@@ -260,7 +260,7 @@ fiber inside the call.
 1. How choice variants spell themselves in `@template` output (per-variant `@llvm("...")`?), and whether templates
    get layout variables such as `{alignof T}` (atomic load/store need an explicit `align`)
 2. Whether choice-typed value parameters are allowed in general, or only for designated "IR spelling" choices
-3. Whether `Atomic<T>` should hide its `value` field from plain `:=` access, which would need some notion of field
+3. Whether `Atomic<T>` should hide its `value` field from a plain `load()` / `store()`, which would need some notion of field
    privacy that Tessera doesn't have
 4. Whether `Callable` entry points should take `Ptr<T>` (typed state) instead of `Addr`, to avoid the cast in every
    entry routine

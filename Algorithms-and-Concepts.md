@@ -146,7 +146,7 @@ require T: typename, Compare<T>
     block check(%lo: U64, %hi: U64):
         %half: U64 = %hi.sub(%lo).div(2)
         %mid: U64 = %lo.add(%half)
-        %v: T := #arr[%mid]
+        %v: T = #arr[%mid].load()
         %cmp: S32 = %v.compare(%target)          // or: T.compare(%v, %target)
         select:
             %cmp.eq(0) -> return(Option<U64>.some(%mid))

@@ -250,10 +250,11 @@ Pure `%` operations may be chained, and a single operation may be inlined as an 
 ```tessera
 %is_right: Bool = %node.bitand(1).ne(0)
 jump loop(%i.add(1), %acc)
-#self.length = %length.sub(1)
+#self.length.store(%length.sub(1))
 ```
 
-Loads (`:=`) never appear inside an expression; each memory access is its own named statement. For when to chain
+A load or store is a method call like any other, but bind each load on its own line (`%x: T = #p.load()`) rather
+than chaining through it, so every memory access stays visible. For when to chain
 and when to name an intermediate, see [Style Guide](Style-Guide#chaining-and-inlining).
 
 ---
