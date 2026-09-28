@@ -187,7 +187,7 @@ write_line(#out)
 
 `FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
 that `has_failed()` reports. `SliceWriter.construct(#buffer, %capacity)` writes into a caller's buffer instead (no heap;
-`as_string()` views the result, and text that doesn't fit sets `has_overflowed()`).
+`to_string()` views the result, and text that doesn't fit sets `has_overflowed()`).
 
 Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.tess`, with generated tables in
 `ryu_tables.tess`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a

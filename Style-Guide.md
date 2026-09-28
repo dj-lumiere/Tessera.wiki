@@ -99,6 +99,8 @@ Aligning the `:` / `=` columns of a run of related bindings is common in the std
 
 ## Declarations
 
+- A conversion is named `to_<type>` (`to_s64`, `to_ptr`, `to_string`), never `as_<type>`.
+
 - A type that acquires memory or another resource has a constructor named `construct` (a typewise routine returning
   `Self`, or a `#self` routine that initializes in place for a large type) and a destructor named `destruct`
   (`#self`, releases everything and leaves the value empty). Other factories are named for what they make

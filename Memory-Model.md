@@ -105,19 +105,22 @@ These lower to LLVM `getelementptr`; `.load()` / `.store(...)` on the result the
 
 ```tessera
 %value: S32 = #node.inner.value.load()      // record inside record
-%key:   K   = #node.keys[%i].load()         // Array<K, N> field, indexed in place
+%key:   K   = #node.keys.get(%i)            // Array<K, N> field: get / set, bounds-checked
 %x:     F32 = #points[%i].x.load()          // record inside a pointer-indexed buffer
 #points[%i].x.store(1.0)
 ```
 
 ### Arrays Behind a Pointer
 
-For `#arr: Ptr<Array<T, N>>`, use the bounds-checked `Array` helpers, or convert to an element pointer:
+`[]` is address arithmetic: `Ptr<X>[%i]` is the address of the i-th `X`, whatever `X` is. On `#arr: Ptr<Array<T, N>>`
+that means the i-th whole array (for arrays laid out one after another), so elements go through the bounds-checked
+`Array` helpers, or through an element pointer when the check isn't wanted (decided 2026-09-28, Roadmap #4):
 
 ```tessera
-%e: S32 = #arr.get(2)                      // Array<S32, 5>.get — traps if out of bounds
-#elems: Ptr<S32> = #arr.cast<S32>()        // Ptr<Array<S32, 5>> → Ptr<S32>
-%e2: S32 = #elems[2].load()
+%e: S32 = #arr.get(2)                      // Array<S32, 5>.get: panics if out of bounds
+#arr.set(2, %v)
+#elems: Ptr<S32> = #arr.to_ptr()           // Ptr<Array<S32, 5>> → Ptr<S32>, element 0
+%e2: S32 = #elems[2].load()                // unchecked
 ```
 
 ---
@@ -193,9 +196,9 @@ visibility.
 
 ## Read-Only Static Data
 
-A [preset array](Type-System#preset-arrays) lives in the binary's read-only data. `K[i]` is a place like `#p[i]`, so
-reading it is a load (`%x: S32 = K.get(%i)`), and the name `K` alone is its address, a `Ptr<Array<T, N>>`. Writing to
-it is a compile error.
+A [preset array](Type-System#preset-arrays) lives in the binary's read-only data. The name `K` alone is its address, a
+`Ptr<Array<T, N>>`, so an element is `K.get(%i)` (or `K.to_ptr()[%i].load()` unchecked). Writing to it (`set`,
+`store`, and the other writing routines) is a compile error.
 
 ---
 

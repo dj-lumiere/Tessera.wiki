@@ -213,7 +213,7 @@ couldn't be expressed.
 ## Array
 
 ```tessera
-Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time S64
+Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time U64
 ```
 
 ```tessera
@@ -227,14 +227,15 @@ Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time S64
 preset SIZE: U64 = 8
 #buf: Ptr<Array<Byte, SIZE>> = alloca<Array<Byte, SIZE>>
 
-/// as a record field — indexed in place
+// as a record field
 record Node
     keys: Array<S64, 7>
 
-%k: U64 = #node.keys[%i].load()
+%k: S64 = #node.keys.get(%i)
 ```
 
-Element access through `Ptr<Array<T, N>>` goes through the `Array<T, N>` helpers or an element pointer. See
+Elements are read and written with `get` / `set`, which check bounds, or through `#arr.to_ptr()[%i]`, which doesn't.
+`#arr[%i]` itself is the address of the i-th whole array: `[]` always steps over values of the pointee type. See
 [Collections → Array](Collections#arrayt-n).
 
 ---
@@ -523,14 +524,14 @@ A preset of `Array` type is read-only static data: a constant global in the bina
 ```tessera
 preset K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
-%k_t:   S32                   = K[%t].load()      // K[i] is an address: load it
+%k_t:   S32                   = K.get(%t)         // an element, bounds-checked
 #table: Ptr<Array<S32, 4>>    = K           // the name alone is the address
 %k2:    S32                   = K.get(2)    // Array methods work through that address
 ```
 
 - Elements are integer, float, or `Bool` literals (or integer presets), or nested array literals. Each must be in
   range for the element type, as for other literals.
-- Stores through the name (`K[0] = 1`) are compile errors. A `Ptr` taken from `K` has no read-only marker, so a
+- Writes through the name (`K.set(0, 1)`) are compile errors. A `Ptr` taken from `K` has no read-only marker, so a
   routine that writes through it faults at run time (see [Roadmap](Roadmap#open-questions) #31).
 
 ---

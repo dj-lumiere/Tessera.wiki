@@ -81,7 +81,8 @@ It conforms to `Equal` and `Hash` when `K` and `V` do.
 
 ## Array\<T, N>
 
-A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `S64`.
+A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `U64`. Elements are `get` / `set`; `#arr[%i]` would
+be the i-th whole array, since `[]` is plain address arithmetic.
 
 ```tessera
 #arr: Ptr<Array<S32, 8>> = alloca<Array<S32, 8>>([1, 2, 3, 4, 5, 6, 7, 8])
@@ -89,7 +90,7 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `S64`.
 %len:  U64 = Array<S32, 8>.length()        // = 8 (typewise)
 %elem: S32 = #arr.get(%i)                  // traps if out of bounds
 #arr.set(%i, %val)                         // traps if out of bounds
-#first: Ptr<S32> = #arr.as_ptr()           // pointer to element 0
+#first: Ptr<S32> = #arr.to_ptr()           // pointer to element 0
 %same: Bool = #arr.eq(#other)              // element-wise, needs Equal<T>
 
 // in-place range helpers — half-open [start, end), no bounds checks
