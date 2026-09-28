@@ -1,9 +1,10 @@
 # Modules
 
-> **Status: Draft.** Nothing on this page is implemented except `private`. Today the compiler reads the whole stdlib
-> and the program into one namespace, and every declaration is visible everywhere except `private` ones (see
-> [Roadmap](Roadmap#open-questions) #6). This page records the direction agreed so far and the questions still open. The syntax in the examples is illustrative,
-> not final.
+> **Status: Draft, partly implemented.** The compiler parses `module` and `import` lines, records each declaration's
+> module, and checks that an import names a module some file declares; every stdlib file declares its module
+> (the layout below). Names are still one solution-wide namespace, so an import doesn't change lookup yet, and
+> qualified paths (`Std::Format::format_with`) and aliases don't exist yet. `private` is implemented. See
+> [Roadmap](Roadmap#open-questions) #6. The syntax in the examples is illustrative where it isn't implemented.
 
 ---
 
@@ -33,10 +34,28 @@ Std::Format::format_with(#out, %n, %spec)
 
 ### Nothing is imported automatically
 
-There's no prelude of names. A program names what it uses by its path, or shortens it with an alias. That includes
-the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they need an alias too. They live in
-`Std::Arch` (the other candidate was a top-level `Arch`), so a program starts with aliases like
-`alias Std::Arch::S64 as S64`.
+There's no prelude of names. A program names what it uses by its path, imports a module, or shortens a name with an
+alias. That includes the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they live in `Std::Arch`
+(the other candidate was a top-level `Arch`), so a program imports it or aliases what it needs.
+
+### The module line and imports
+
+Decided 2026-09-28. A file's first declaration names its module, and its imports follow:
+
+```tessera
+module Demo::Hello
+
+import Std::Arch
+import Std::Format
+```
+
+- At most one `module` line, before everything else; a file without one belongs to the solution's unnamed root.
+- `import` lines come right after it, before any other declaration. Each names a module some file declares (a
+  parent such as `Std` counts), or it's an error.
+- **Intended meaning** (not in effect until lookup is scoped): an import makes the module's non-`private` names
+  usable unqualified in the importing file. When two imports provide the same name, using it unqualified is an
+  error, and the qualified path or an alias picks one. An import isn't re-exported, and it doesn't reach
+  submodules (`import Std` doesn't bring in `Std::Format`'s names).
 
 ### Aliases
 
@@ -268,5 +287,6 @@ with. The index type on 32-bit targets (#24) decides whether `Std::Collections` 
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Record fields and preset values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? A proposed mapping is in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets). |
+| M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? The mapping in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets) is now declared in every stdlib file (2026-09-28): `Std::Arch`, `Std::Core`, `Std::Format`, `Std::Alloc`, `Std::Collections`, `Std::Os`. `memory.tess` (in `Std::Alloc`) and `panic.tess` (in `Std::Core`) still hold the libc parts that belong in `Std::Os`, until they're split. |
 | M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
+| M12 | **Module-level visibility.** `private` hides a name from other files. Some stdlib helpers are shared by several files of one module but aren't for users: `F128Extended` (used by `f128_math.tess` and `f128_extra.tess`), `div_3by2`, the CORE-MATH `cm_*` routines. Is a third level, visible within the declaring module only, worth adding (a keyword such as `internal`, or `private` taking a scope)? |
