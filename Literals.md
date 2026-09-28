@@ -82,16 +82,19 @@ b'\xFF'      // hex escape
 - A string literal is a static, null-terminated UTF-8 byte sequence.
 - Where a `String` is expected, it becomes a `String` constant (`data: Ptr<Byte>`, `length: U64`). There's no heap
   allocation, and the `String` is a non-owning view.
-- Where a `Ptr<Byte>` is expected (typically a C FFI parameter), it becomes a pointer to the first byte:
+- Where a `CStr` is expected, it becomes a pointer to its NUL-terminated bytes; where a `CWStr` is expected, a pointer
+  to the text as NUL-terminated wide characters (UTF-16 on Windows, UTF-32 elsewhere), built at compile time. See
+  [Type System](Type-System#c-strings).
 
   ```tessera
-  @[external("c"), symbol("printf"), variadic]
-  routine c_printf(#fmt: Ptr<Byte>) -> S32
+  @[external("c"), symbol("puts")]
+  routine c_puts(%s: CStr) -> CInt
 
-  c_printf("hello\n")
+  c_puts("hello")
   ```
 
-> The `Ptr<Byte>` form is what the playground examples rely on. See [Roadmap](Roadmap#open-questions).
+- Where a `Ptr<Byte>` is expected, it becomes a pointer to its NUL-terminated bytes too. Prefer `CStr` in new C
+  declarations: its type says the terminator is there.
 
 ---
 

@@ -110,6 +110,22 @@ the alias name.
 > over it inherits that ambiguity. Cross the pointer/integer boundary explicitly with `ptrtoint` / `inttoptr` to a
 > concrete `U32` or `U64`.
 
+### C strings
+
+`CStr` (C's `char*`) and `CWStr` (`wchar_t*`) are pointers to text with a terminator: a NUL byte, or a 0 `CWChar`.
+Each is a one-field record over the pointer, so it costs nothing, and the type says the terminator is there, which a
+`String` view doesn't promise.
+
+| Way to get one | Cost |
+|----------------|------|
+| A string literal where a `CStr` / `CWStr` is expected | none: static data, built at compile time |
+| `%s.to_cstr(#alloc)`, `%s.to_cwstr(#alloc)` on a `String` | a copy through the allocator; free it with `.to_ptr().free(#alloc)` |
+| `#buf.to_cstr()` on a `List<Byte>` | none: writes a NUL after the length; valid until the list changes |
+| `CStr.from_ptr(#p)`, `CWStr.from_ptr(#p)` | none: the caller promises the terminator |
+
+`%c.length()` counts up to the terminator (like `strlen` / `wcslen`), and `%c.to_string()` views a `CStr` as a
+`String` without copying, for text a C function returned.
+
 ### Operation Restrictions
 
 C aliases only mark the C boundary. They support exactly:
