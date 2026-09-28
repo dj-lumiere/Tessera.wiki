@@ -229,6 +229,39 @@ Loop "variables" that don't need an address are passed as block parameters direc
 
 ---
 
+## Reinterpreting Memory (Type Punning)
+
+Memory is bytes. A load of `T` reads the `sizeof<T>()` bytes at its address and interprets them as a `T`, whatever
+type wrote them: `#p.cast<U>()` (or `bitcast<Ptr, Ptr<U>>`) followed by a load reads the same bytes as a `U`. The
+overlay-union pattern (a record over `Array<Byte, N>` storage read through casts, see
+[Examples and Patterns](Examples-and-Patterns)) relies on this. The sizes don't have to match: reading a `U32` out of a
+`Byte` buffer is ordinary.
+
+The compiler never emits type-based alias information (LLVM TBAA), which is what makes this sound. Decided
+2026-09-28 ([Roadmap](Roadmap#open-questions) #11).
+
+Punning is an explicit escape hatch, and whoever writes the cast takes on its contract. Breaking it is undefined
+behavior:
+
+- **Bounds.** The bytes read must lie inside memory the program owns, as for any pointer access. Reading a `U64`
+  from a 4-byte object is out of bounds.
+- **Valid values.** The bytes must form a valid value of the type read. Integers, `Byte` / `BitsN`, floats, and
+  `Ptr` accept every pattern; `Bool` (0 or 1), `Char` (a Unicode scalar value), a choice (a declared member), and
+  records containing them don't. To turn raw numbers into those types, use a checked conversion such as
+  `U32.to_char()`.
+- **Alignment.** The address must be aligned for the type read. Targets differ when it isn't: x86 reads it anyway,
+  Cortex-M0 raises a HardFault, and LLVM may assume alignment either way.
+
+Padding bytes inside a record hold whatever the memory held; reading them through a `Byte` view gives an unspecified
+value, not undefined behavior. Copying a record by value doesn't necessarily copy its padding, and `zero<T>` sets
+everything, padding included, to 0.
+
+Two pointers may always point to the same memory: the compiler doesn't mark parameters `noalias`. A routine whose
+pointer parameters can't overlap will be able to say so with a `@noalias` parameter attribute (planned; parameter
+attributes aren't implemented yet), and then the promise is the caller's to keep.
+
+---
+
 ## Safety Rules
 
 Tessera doesn't guarantee memory safety at the compiler level. The user is responsible for:
