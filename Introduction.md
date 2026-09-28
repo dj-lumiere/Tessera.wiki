@@ -112,7 +112,7 @@ the language design.
 ## Design Principles
 
 1. **Explicitness first:** all control flow, memory, and conversions are visible.
-2. **Small specification:** 19 keywords, few enough to learn in full.
+2. **Small specification:** 23 keywords, few enough to learn in full.
 3. **Cost visibility:** all routine calls, allocations, and dispatches are explicit.
 4. **Single-threaded v0.1:** multithreading comes in v0.5+.
 5. **Minimal compiler core:** even integers, floats, `Bool`, and `Ptr`, and their operations, are defined in the stdlib (`@llvm` types, `@template` intrinsics).

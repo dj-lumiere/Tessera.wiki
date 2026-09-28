@@ -26,7 +26,7 @@ operation → block → routine → module → solution
 
 | Feature             | Description                                    |
 |---------------------|------------------------------------------------|
-| **19 keywords**     | Few enough to learn the whole spec             |
+| **23 keywords**     | Few enough to learn the whole spec             |
 | **SSA-based**       | Block parameters replace phi nodes             |
 | **Explicit memory** | `load()`, `store()`, `claim`                   |
 | **No operators**    | Every operation is a named method: `%a.add(%b)` |

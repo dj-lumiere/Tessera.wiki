@@ -454,7 +454,7 @@ require T: typename
 
 ```tessera
 require T: typename                 // T is a type parameter
-require N: U64                      // N is an S64 value parameter (compile-time constant)
+require N: U64                      // N is a U64 value parameter (compile-time constant)
 require T: typename, Compare<T>     // plus a concept constraint
 require K: typename, V: typename, HashEqual<K>, Equal<V>
 ```

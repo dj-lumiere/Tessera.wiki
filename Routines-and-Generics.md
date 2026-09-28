@@ -184,7 +184,7 @@ Loads never appear inside an expression. For readability guidance, see
 | Declaration form      | Meaning                                             |
 |-----------------------|-----------------------------------------------------|
 | `require T: typename` | T is an arbitrary type parameter                    |
-| `require N: U64`      | N is an S64 value parameter (compile-time constant) |
+| `require N: U64`      | N is a U64 value parameter (compile-time constant) |
 | `require Compare<T>`  | T must conform to `Compare` (combined in one clause: `require T: typename, Compare<T>`) |
 
 ```tessera

@@ -36,7 +36,7 @@ Standard::Format::format_with(#out, %n, %spec)
 
 There's no prelude of names. A program names what it uses by its path, imports a module, or shortens a name with an
 alias. That includes the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they live in
-`Standard::Core` (decided 2026-09-28; before that `Standard::Core`), so a program imports it or aliases what it needs.
+`Standard::Core` (decided 2026-09-28; before that `Std::Arch`), so a program imports it or aliases what it needs.
 
 ### The module line and imports
 
@@ -176,7 +176,7 @@ makes two things part of the ABI:
   Sigils don't appear in symbols.
 - **Record layout.** The default follows std430. std140 and other layouts are chosen per record with an attribute.
 
-The stdlib's root module is `Standard` (renamed from `Standard` on 2026-09-28). It aims to follow the system ABI; where it can't, adapter modules translate
+The stdlib's root module is `Standard` (renamed from `Std` on 2026-09-28). It aims to follow the system ABI; where it can't, adapter modules translate
 between the two.
 
 ---
@@ -204,7 +204,7 @@ only on the ones above it:
 
 | Layer | Modules | Needs | Holds |
 |-------|---------|-------|-------|
-| core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Standard::Core`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
+| core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Std::Arch`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
 | alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `#p.free(#alloc)`; allocators that need no OS, such as an arena over a caller's buffer |
 | collections | `Standard::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
 | os | `Standard::Os` | alloc, libc / POSIX | `FdWriter`, `print_int` and the other `io` routines, the `malloc` heap allocator, the default panic handler, process exit |
@@ -286,6 +286,6 @@ with. The index type on 32-bit targets (#24) decides whether `Standard::Collecti
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Record fields and preset values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M10 | **The stdlib's submodules.** The root is `Standard`. How do the current `stdlib/` files map onto submodules (`Standard::Core` for the numeric types, and the rest)? The mapping in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets) is now declared in every stdlib file (2026-09-28): `Standard::Core`, `Standard::Core`, `Standard::Format`, `Standard::Alloc`, `Standard::Collections`, `Standard::Os`. `memory.tess` (in `Standard::Alloc`) and `panic.tess` (in `Standard::Core`) still hold the libc parts that belong in `Standard::Os`, until they're split. |
+| M10 | **The stdlib's submodules.** The root is `Standard`. How do the current `stdlib/` files map onto submodules (`Standard::Core` for the numeric types, and the rest)? The mapping in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets) is now declared in every stdlib file (2026-09-28): `Standard::Core`, `Standard::Format`, `Standard::Alloc`, `Standard::Collections`, `Standard::Os`. `memory.tess` (in `Standard::Alloc`) and `panic.tess` (in `Standard::Core`) still hold the libc parts that belong in `Standard::Os`, until they're split. |
 | M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
 | M12 | **Module-level visibility.** `private` hides a name from other files. Some stdlib helpers are shared by several files of one module but aren't for users: `F128Extended` (used by `f128_math.tess` and `f128_extra.tess`), `div_3by2`, the CORE-MATH `cm_*` routines. Is a third level, visible within the declaring module only, worth adding (a keyword such as `internal`, or `private` taking a scope)? |

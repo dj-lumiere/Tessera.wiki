@@ -216,7 +216,7 @@ return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`
 ## Are `Dict` and `Set` unordered?
 
 No. Every Tessera collection iterates in a defined order, and for `Dict` / `Set` the spec guarantees insertion order
-(as in Python's `dict`). Rust's `Dict` and C++'s
+(as in Python's `dict`). Rust's `HashMap` and C++'s
 `unordered_map` leave order unspecified; Tessera doesn't, because a program whose output depends on hash layout is hard
 to test and to reproduce.
 
