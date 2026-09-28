@@ -1,8 +1,8 @@
 # Modules
 
-> **Status: Draft.** Nothing on this page is implemented. Today the compiler reads the whole stdlib and the program
-> into one namespace, and every declaration is visible everywhere (see [Roadmap](Roadmap#open-questions) #6). This
-> page records the direction agreed so far and the questions still open. The syntax in the examples is illustrative,
+> **Status: Draft.** Nothing on this page is implemented except `private`. Today the compiler reads the whole stdlib
+> and the program into one namespace, and every declaration is visible everywhere except `private` ones (see
+> [Roadmap](Roadmap#open-questions) #6). This page records the direction agreed so far and the questions still open. The syntax in the examples is illustrative,
 > not final.
 
 ---
@@ -145,10 +145,112 @@ between the two.
 
 ---
 
+## Proposal: Layout for Embedded Targets
+
+> **Status: Proposal (2026-09-28), not decided.** It assumes Tessera aims at embedded work as well as hosted programs
+> (Roadmap #19), and answers #25 (stdlib layering) and M10 (the stdlib's submodules) under that assumption. Only the
+> interface marker below changes something already decided (M1: emptied modules aren't marked).
+
+The principle: a module is a compile-time namespace and nothing more, and everything about which code exists is
+settled at build time. Firmware cares about exactly the things a module system can hide: code that runs before
+`main`, dependencies on an OS, and code size.
+
+### No module initialization
+
+A module has no initializer, static constructor, or init hook, and nothing runs before `main` (or the reset handler)
+that the program didn't write. A module's constants are compile-time values; state lives behind pointers the program
+passes around.
+
+### The stdlib in layers
+
+The stdlib splits by what each part needs from its environment. A layer is a set of modules, and each layer depends
+only on the ones above it:
+
+| Layer | Modules | Needs | Holds |
+|-------|---------|-------|-------|
+| core | `Std::Arch`, `Std::Core`, `Std::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (`Std::Arch`, as M6 decided); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
+| alloc | `Std::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `free<T>`; allocators that need no OS, such as an arena over a caller's buffer |
+| collections | `Std::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
+| os | `Std::Os` | alloc, libc / POSIX | `FdWriter`, `print_int` and the other `io` routines, the `malloc` heap allocator, the default panic handler, process exit |
+
+`Std::Alloc` and `Std::Collections` are separate modules on purpose. The allocator contract is tiny and useful on its
+own (a driver that takes an `Allocator` for its buffers doesn't need a hash map), and the collections are a large
+body of code that a firmware image may not want at all. Collections already take their allocator as an explicit
+parameter, so moving them costs nothing at the call sites. `Array<T, N>` stays in `Std::Core`: it never allocates.
+
+Two things in today's files have to move to keep the layers clean:
+
+- **panic.** `panic` writes a message to stderr and exits, which needs an OS. In the proposal, `Std::Core` declares
+  the handler as a link-time symbol (an `@external` routine, say `tessera_panic_handler(%code: TrapCode, %message:
+  String)`), `Std::Os` exports the current behavior as the default, and a bare-metal program exports its own (halt,
+  blink an LED, reset). A program that uses neither gets a link error that names the missing handler.
+- **memcpy and memset.** `zero` and `copy` call libc today. In core they would use the LLVM intrinsics, which on a
+  freestanding target still lower to `memcpy` / `memset` calls; those come from compiler-rt or the program, as in C
+  and Rust's `core`.
+
+A target declares which layers it provides. Referring to a module the target lacks (`Std::Os` on
+`thumbv7em-none-eabihf`) is a compile error that names the layer, not a link error about `write`.
+
+Current files map roughly as follows (this is the M10 answer):
+
+| Module | Files today |
+|--------|-------------|
+| `Std::Arch` | `types/S*.tess`, `U*.tess`, `Bits.tess`, `Char.tess`, `Bool.tess`, `Ptr.tess`, `F16` … `F128.tess`, `div256.tess`, `wide_div.tess`, `f128_core/`, `f128_math.tess`, `f128_extra.tess`, `conversions.tess` |
+| `Std::Core` | `types/Option.tess`, `Result.tess`, `Unit.tess`, `Void.tess`, `String.tess` and its iterators, `collection/Array*.tess`, `algorithm/`, `hash.tess`, `utf8.tess`, the core half of `panic.tess`, `zero` / `copy` from `memory.tess` |
+| `Std::Format` | `format.tess` without `FdWriter`, `ryu.tess`, `ryu_tables.tess`, `float_parse.tess`, `bignat.tess` |
+| `Std::Alloc` | `Allocator`, `alloc`, `realloc`, `free` from `memory.tess` |
+| `Std::Collections` | `collection/` except `Array*` |
+| `Std::Os` | `io.tess`, `FdWriter`, the heap allocator from `memory.tess`, the hosted half of `panic.tess` |
+
+`String.concat` allocates, so it can't stay a method of a core type unless a module may add routines to a type
+declared in another module (see M12).
+
+### Targets choose modules, not code inside them
+
+There is no conditional import and no `#[cfg]`. A declaration that differs per target keeps using
+[`@target`](Attributes#target), as `memory.tess` does for `CSize`. Code that exists only on some targets lives in its
+own module: `Std::Arch::CortexM` for interrupt control, system registers, and the vector table layout,
+`Std::Arch::X86_64` for its intrinsics, and board support as ordinary user modules. Which of those a build includes
+is the solution's choice, written down once:
+
+```text
+; illustrative only: the manifest's syntax is undecided
+solution Blinky
+    target:  "thumbv7em-none-eabihf"
+    std:     Core, Format, Alloc
+    sources: "src/", "board/stm32f4/"
+    link:    "board/stm32f4/memory.ld"
+```
+
+This makes the earlier decision "the programmer picks which sources are compiled" (M1) a file instead of a command
+line, and it's where a linker script and memory regions belong.
+
+### Only reachable code is emitted
+
+A firmware image's size is its flash budget. The compiler should emit only what is reachable from `main`, from
+exported routines (`@export`, interrupt handlers, the panic handler), and from the vector table, instead of every
+non-generic routine it read. Generic routines already work this way, since they're instantiated on use.
+
+### Interfaces are marked
+
+Firmware is almost always built from full source, so interface files matter mainly for shipped libraries. When one is
+written, it says so at the top (`module Foo interface`). Only an interface may declare a routine without a body; in an
+ordinary module a routine without `block entry():` stays an error unless it is `@external`. This answers M11, and it
+reverses M1's "an emptied module is not marked".
+
+### What this leaves to other questions
+
+Hardware access itself is outside the module system: volatile loads and stores (Roadmap #20), mutable globals for
+interrupt state (#21), and placement (`@section`, vector tables, #22) are what `Std::Arch::CortexM` would be written
+with. The index type on 32-bit targets (#24) decides whether `Std::Collections` is cheap on an MCU.
+
+---
+
 ## Open Questions
 
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Record fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. |
-| M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? |
+| M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? A proposed mapping is in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets). |
+| M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
+| M12 | **Routines on a type from another module.** `String` belongs in `Std::Core`, but `String.concat` allocates and would belong in `Std::Alloc`. May a module declare `routine String.concat(...)` for a type declared elsewhere (extension routines), or must it be a free routine (`string_concat`)? M7 (one name per parent) says a type's routines share its namespace, which argues for keeping them with the type. |
