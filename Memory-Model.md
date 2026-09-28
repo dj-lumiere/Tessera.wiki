@@ -47,35 +47,35 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 
 ---
 
-## Stack Allocation (alloca)
+## Stack Slots (claim)
 
 ```tessera
-#x: Ptr<T> = alloca        // an uninitialized slot for one T
+#x: Ptr<T> = claim        // an uninitialized slot for one T
 #x.store(%initial)         // the value goes in with a store
 ```
 
-`alloca` only reserves a slot and gives its address. It takes no type argument: the slot's type comes from the
-binding's `Ptr<T>`, so `alloca` needs a typed pointer (`#a: Addr = alloca` is an error). It takes no initializer
-either; a slot starts uninitialized and is filled with `store`, arrays included. An array value comes from
+`claim` takes a stack slot and gives its address; it lowers to an LLVM `alloca`. It takes no type argument: the
+slot's type comes from the binding's `Ptr<T>`, so `claim` needs a typed pointer (`#a: Addr = claim` is an error). It
+takes no initializer either; a slot starts uninitialized and is filled with `store`, arrays included. An array value comes from
 `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a load:
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca
+#alloc: Ptr<Allocator> = claim
 #alloc.store(%heap)
 
 %grid: Array<Array<S32, 3>, 2> = Array<Array<S32, 3>, 2>.from([[1, 2, 3], [4, 5, 6]])
-#matrix: Ptr<Array<Array<S32, 3>, 2>> = alloca
+#matrix: Ptr<Array<Array<S32, 3>, 2>> = claim
 #matrix.store(%grid)
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
-- `alloca` is **stack-only**. Heap allocation uses the [Allocator pattern](#heap-allocation-allocator-pattern).
+- `claim` is **stack-only**, and the slot is released when the routine returns. Heap allocation uses the [Allocator pattern](#heap-allocation-allocator-pattern).
 - A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)
-  #list: Ptr<List<S32>> = alloca
+  #list: Ptr<List<S32>> = claim
   #list.store(%list_val)
   #list.push(1)
   ```
@@ -132,7 +132,7 @@ that means the i-th whole array (for arrays laid out one after another), so elem
 
 ## Heap Allocation (Allocator Pattern)
 
-`alloca` is stack-only. Heap allocation goes through an `Allocator`, a manual vtable of C-ABI callbacks
+`claim` is stack-only. Heap allocation goes through an `Allocator`, a manual vtable of C-ABI callbacks
 (`stdlib/memory.tess`):
 
 ```tessera
@@ -151,7 +151,7 @@ the helpers.
 ```tessera
 // backed by libc malloc / realloc / free
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca
+#alloc: Ptr<Allocator> = claim
 #alloc.store(%heap)
 ```
 
@@ -176,7 +176,7 @@ visibility.
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)   // the allocator is recorded here
-  #list: Ptr<List<S32>> = alloca
+  #list: Ptr<List<S32>> = claim
   #list.store(%list_val)
   #list.push(42)                                  // may grow via the stored allocator
   #list.destruct()                                    // releases via the stored allocator
@@ -231,7 +231,7 @@ pointer along:
 
 ```tessera
 block entry():
-    #counter: Ptr<S64> = alloca
+    #counter: Ptr<S64> = claim
     #counter.store(0)
     jump update(#counter)
 

@@ -137,7 +137,7 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 
 ```tessera
 %list_val: List<S32> = List<S32>.construct(#alloc)
-#list: Ptr<List<S32>> = alloca
+#list: Ptr<List<S32>> = claim
 #list.store(%list_val)
 %len: U64 = #list.length()
 ```

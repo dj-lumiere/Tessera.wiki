@@ -150,7 +150,7 @@ The type determines the sigil.
 | Sigil | Applies to                     | Example                      |
 |-------|--------------------------------|------------------------------|
 | `%`   | non-pointer SSA value          | `%x: S32 = 42`               |
-| `#`   | pointer (`Ptr<T>` or `Addr`)   | `#p: Ptr<S32> = alloca` |
+| `#`   | pointer (`Ptr<T>` or `Addr`)   | `#p: Ptr<S32> = claim` |
 
 A `Ptr<T>` or `Addr` value **must** use `#`, and every other value **must** use `%`. A mismatch is a compile error. This applies
 to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<Byte>`.
@@ -170,7 +170,7 @@ Both map to LLVM's opaque `ptr`; the type parameter exists only for the type che
 an error that points to `Addr`.
 
 ```tessera
-#p:   Ptr<S32> = alloca
+#p:   Ptr<S32> = claim
 #raw: Addr     = #p                             // Ptr<T> → Addr: implicit
 #q:   Ptr<S32> = #raw.cast<S32>()               // Addr → Ptr<T>: explicit
 #r:   Ptr<S64> = #p.cast<S64>()                 // reinterpret (see Memory Model → type punning)
@@ -219,15 +219,15 @@ Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time U64
 ```tessera
 // declaration and initialization
 %init: Array<S32, 5> = Array<S32, 5>.from([1, 2, 3, 4, 5])
-#arr: Ptr<Array<S32, 5>> = alloca
+#arr: Ptr<Array<S32, 5>> = claim
 #arr.store(%init)
 
 // multi-dimensional
-#matrix: Ptr<Array<Array<S32, 3>, 3>> = alloca
+#matrix: Ptr<Array<Array<S32, 3>, 3>> = claim
 
 /// size via a preset
 preset SIZE: U64 = 8
-#buf: Ptr<Array<Byte, SIZE>> = alloca
+#buf: Ptr<Array<Byte, SIZE>> = claim
 
 // as a record field
 record Node

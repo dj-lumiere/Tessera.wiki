@@ -151,7 +151,7 @@ longer matches, and the compiler rejects it.
 
 The author of an emptied module chooses what to empty. Two cases:
 
-- **Record fields** can be kept or emptied, per type. Kept, the size is public and importers can `alloca` the record.
+- **Record fields** can be kept or emptied, per type. Kept, the size is public and importers can `claim` a slot for the record.
   Emptied, only the API is left, and importers hold it through `Ptr<Foo>`.
 - **Preset values** always stay. Importers need them in compile-time expressions, so an interface can't empty them.
 

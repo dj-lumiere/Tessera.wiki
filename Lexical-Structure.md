@@ -35,7 +35,7 @@ their sigiled names. File headers, section rules (`// -- limbs ---`), and commen
 | Declarations | `routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `when`, `require`, `typename`, `private` |
 | Modules      | `module`, `import`                                                                      |
 | Terminators  | `jump`, `branch`, `select`, `switch`, `return`, `unreachable`                           |
-| Memory       | `alloca`                                                                                |
+| Memory       | `claim`                                                                                 |
 | Literals     | `true`, `false`, `null`                                                                 |
 
 Contextual names that are not keywords:

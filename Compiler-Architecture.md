@@ -75,7 +75,7 @@ Typed AST → LLVM IR text (or LLVMSharp API).
 Key transformations:
 
 - Block parameters → LLVM IR `phi` nodes (or direct SSA)
-- `alloca` → `alloca` instruction
+- `claim` → `alloca` instruction
 - `#p.load()` / `#p.store(%v)` → `load` / `store` (LLVM templates on `Ptr<T>` and `Addr`)
 - Place expressions (`#p.f`, `#p[i]`) → `getelementptr`
 - `branch`, `select`, `switch` → `br`, `switch`
@@ -369,7 +369,7 @@ Block parameters are lowered to `phi` nodes. An inline terminator (`return(-1)` 
 
 - Block → LLVM basic block
 - Block parameter → phi node
-- `alloca` → `alloca`
+- `claim` → `alloca`
 - `jump/branch/select` → `br/switch`
 - SSA preserved
 

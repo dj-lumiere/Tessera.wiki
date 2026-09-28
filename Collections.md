@@ -11,7 +11,7 @@ These apply to every collection in `stdlib/collection/`:
 
   ```tessera
   %list_val: List<S32> = List<S32>.construct(#alloc)
-  #list: Ptr<List<S32>> = alloca
+  #list: Ptr<List<S32>> = claim
   #list.store(%list_val)
   ```
 
@@ -53,7 +53,7 @@ require T: typename
 %none: Option<S32> = Option<S32>.none()
 
 // predicates and extraction take a pointer
-#opt: Ptr<Option<S32>> = alloca
+#opt: Ptr<Option<S32>> = claim
 #opt.store(%some)
 %is_some: Bool = #opt.is_some()
 %is_none: Bool = #opt.is_none()
@@ -88,7 +88,7 @@ be the i-th whole array, since `[]` is plain address arithmetic.
 
 ```tessera
 %init: Array<S32, 8> = Array<S32, 8>.from([1, 2, 3, 4, 5, 6, 7, 8])
-#arr: Ptr<Array<S32, 8>> = alloca
+#arr: Ptr<Array<S32, 8>> = claim
 #arr.store(%init)
 
 %len:  U64 = Array<S32, 8>.length()        // = 8 (typewise)
@@ -121,7 +121,7 @@ record List<T>
 
 ```tessera
 %list_val: List<S32> = List<S32>.construct(#alloc)
-#list: Ptr<List<S32>> = alloca
+#list: Ptr<List<S32>> = claim
 #list.store(%list_val)
 
 #list.push(%val)
@@ -147,7 +147,7 @@ A double-ended queue: a dynamic array with a centered start index, so both ends 
 
 ```tessera
 %dq_val: CircularList<S32> = CircularList<S32>.construct(#alloc)
-#circular_list: Ptr<CircularList<S32>> = alloca
+#circular_list: Ptr<CircularList<S32>> = claim
 #circular_list.store(%dq_val)
 
 #circular_list.push_back(%val)                // also: push
@@ -189,7 +189,7 @@ keys in the order their current entries were created:
 
 ```tessera
 %map_val: Dict<S32, S64> = Dict<S32, S64>.construct(#alloc)
-#map: Ptr<Dict<S32, S64>> = alloca
+#map: Ptr<Dict<S32, S64>> = claim
 #map.store(%map_val)
 
 #map.put(%key, %val)                  // insert or update in place
@@ -214,7 +214,7 @@ removing and re-adding moves it to the end.
 
 ```tessera
 %set_val: Set<S32> = Set<S32>.construct(#alloc)
-#set: Ptr<Set<S32>> = alloca
+#set: Ptr<Set<S32>> = claim
 #set.store(%set_val)
 
 %added:   Bool = #set.add(%key)       // false if already present
@@ -235,7 +235,7 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 
 ```tessera
 %map_val: SortedDict<S32, S64> = SortedDict<S32, S64>.construct(#alloc)
-#map: Ptr<SortedDict<S32, S64>> = alloca
+#map: Ptr<SortedDict<S32, S64>> = claim
 #map.store(%map_val)
 
 #map.put(%key, %val)                  // insert or update
@@ -262,7 +262,7 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
 %set_val: SortedSet<S32> = SortedSet<S32>.construct(#alloc)
-#set: Ptr<SortedSet<S32>> = alloca
+#set: Ptr<SortedSet<S32>> = claim
 #set.store(%set_val)
 
 %added:   Bool = #set.add(%key)       // false if already present
@@ -284,7 +284,7 @@ O(log n).
 
 ```tessera
 %list_val: SortedList<S32> = SortedList<S32>.construct(#alloc)
-#list: Ptr<SortedList<S32>> = alloca
+#list: Ptr<SortedList<S32>> = claim
 #list.store(%list_val)
 
 #list.push(%val)                      // append
@@ -306,7 +306,7 @@ A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` shoul
 
 ```tessera
 %pq_val: PriorityQueue<Task> = PriorityQueue<Task>.construct(#alloc)
-#pq: Ptr<PriorityQueue<Task>> = alloca
+#pq: Ptr<PriorityQueue<Task>> = claim
 #pq.store(%pq_val)
 
 #pq.push(%task)
@@ -337,7 +337,7 @@ require T: typename
 routine sum_list(#list: Ptr<List<S64>>) -> S64
     block entry():
         %it_val: ListIter<S64> = ListIter<S64>.construct(#list)
-        #it: Ptr<ListIter<S64>> = alloca
+        #it: Ptr<ListIter<S64>> = claim
         #it.store(%it_val)
         jump loop(#it, 0)
 

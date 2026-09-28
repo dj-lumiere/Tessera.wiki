@@ -71,7 +71,7 @@ was tried and dropped: readability comes from decomposing code into well-named b
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca
+#alloc: Ptr<Allocator> = claim
 #alloc.store(%heap)
 #data: Ptr<S32> = alloc<S32>(#alloc, 100)
 

@@ -28,7 +28,7 @@ Hello, world!
 
 **Keywords (19):**
 `routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `require`, `typename`,
-`jump`, `branch`, `select`, `switch`, `return`, `unreachable`, `alloca`,
+`jump`, `branch`, `select`, `switch`, `return`, `unreachable`, `claim`,
 `true`, `false`, `null`
 
 **Sigils:** `%` SSA value · `#` pointer · `@` attribute
@@ -62,7 +62,7 @@ routine add(%a: S32, %b: S32) -> S32
 %d: Byte = b'A'        // byte literal
 %e: Char = 'A'         // Unicode scalar value
 
-#p: Ptr<S32> = alloca    // typed pointer
+#p: Ptr<S32> = claim    // typed pointer
 ```
 
 See [Type System](Type-System).
@@ -74,11 +74,11 @@ See [Type System](Type-System).
 `=` only binds. Memory is read with `#p.load()` and written with `#p.store(%v)`.
 
 ```tessera
-#x: Ptr<S32> = alloca          // stack allocation
+#x: Ptr<S32> = claim          // stack allocation
 #x.store(42)                             // store
 %v: S32 = #x.load()                       // load
 
-#y: Ptr<S32> = alloca     // allocation with an initial value
+#y: Ptr<S32> = claim     // allocation with an initial value
 #y.store(7)
 
 #buf: Ptr<S64> = alloc<S64>(#alloc, 8)   // heap allocation via an allocator
@@ -223,11 +223,11 @@ Collections store their allocator; you pass it once, to `new`.
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
-#alloc: Ptr<Allocator> = alloca
+#alloc: Ptr<Allocator> = claim
 #alloc.store(%heap)
 
 %list_val: List<S64> = List<S64>.construct(#alloc)
-#list: Ptr<List<S64>> = alloca
+#list: Ptr<List<S64>> = claim
 #list.store(%list_val)
 #list.push(10)
 #list.push(20)
@@ -282,7 +282,7 @@ See [Routines and Generics](Routines-and-Generics) and [Algorithms and Concepts]
 ## Next Steps
 
 - [Type System](Type-System) — all types in detail
-- [Memory Model](Memory-Model) — alloca, load, store in depth
+- [Memory Model](Memory-Model) — claim, load, store in depth
 - [Control Flow](Control-Flow) — all terminators and the visibility rule
 - [Operations](Operations) — the full method list
 - [Style Guide](Style-Guide) — how idiomatic Tessera reads

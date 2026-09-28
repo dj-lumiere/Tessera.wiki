@@ -328,13 +328,13 @@ routine process_all(#arr: Ptr<S32>, %len: U64) -> Void
 
 ### Loop with Mutable State
 
-Combine an `alloca` slot with a block-parameter loop. The slot's pointer is threaded through like any other
+Combine a claimed slot with a block-parameter loop. The slot's pointer is threaded through like any other
 cross-block value:
 
 ```tessera
 routine sum_slot(%n: U64) -> U64
     block entry():
-        #total: Ptr<U64> = alloca
+        #total: Ptr<U64> = claim
         #total.store(0)
         jump loop(0, #total)
 

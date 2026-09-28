@@ -16,7 +16,7 @@ pieces of the level below:
 operation → block → routine → module → solution
 ```
 
-- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), an `alloca`, or
+- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), a stack slot (`claim`), or
   a call. There are no operators, so each operation names what it does.
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
   ends in exactly one terminator (`jump`, `branch`, `select`, `switch`, `return`).
@@ -59,7 +59,7 @@ The core of Tessera is **IR discipline** — the set of properties that make IRs
 |--------------------------------------|----------------------------------|
 | **SSA**                              | Implemented via block parameters |
 | **Block + branch + jump**            | Explicit control flow            |
-| **`load()`, `store()`, alloca**     | Explicit memory                  |
+| **`load()`, `store()`, claim**      | Explicit memory                  |
 | **All routine calls visible**        | Cost is explicit                 |
 | **Sigil** (`%`, `#`)                 | Visual classification            |
 
