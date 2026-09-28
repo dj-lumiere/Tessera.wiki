@@ -102,16 +102,19 @@ b'\xFF'      // hex escape
 [[1, 2, 3], [4, 5, 6]]
 ```
 
-Array literals appear only as the initializer of `alloca` or of a preset array:
+An array literal becomes a value through `Array<T, N>.from`, which is built into the compiler, or initializes a
+preset array directly:
 
 ```tessera
-#arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([1, 2, 3, 4, 5])
+%nums: Array<S32, 5> = Array<S32, 5>.from([1, 2, %x, 4, 5])
+#arr:  Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([%nums])
 preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
-- A scalar or record `alloca` uses a one-element list for its initial value: `alloca<Allocator>([%alloc])`. See
-  [Memory Model](Memory-Model#stack-allocation-alloca).
+- A bare literal (`%a: Array<S32, 2> = [1, 2]`) is an error: write `Array<S32, 2>.from([1, 2])`.
+- Every `alloca` initializer is a one-element list holding a value: `alloca<Allocator>([%alloc])`,
+  `alloca<Array<S32, 5>>([%nums])`. See [Memory Model](Memory-Model#stack-allocation-alloca).
 
 ---
 

@@ -218,7 +218,8 @@ Array<T, N>   // fixed-size inline array (LLVM [N x T]); N is a compile-time U64
 
 ```tessera
 // declaration and initialization
-#arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([1, 2, 3, 4, 5])
+%init: Array<S32, 5> = Array<S32, 5>.from([1, 2, 3, 4, 5])
+#arr: Ptr<Array<S32, 5>> = alloca<Array<S32, 5>>([%init])
 
 // multi-dimensional
 #matrix: Ptr<Array<Array<S32, 3>, 3>> = alloca<Array<Array<S32, 3>, 3>>

@@ -53,16 +53,19 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 #x:   Ptr<T>           = alloca<T>                     // uninitialized
 #x:   Ptr<T>           = alloca<T>([%initial])         // initialized with one value
 #arr: Ptr<Array<T, N>> = alloca<Array<T, N>>           // array, uninitialized
-#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([a, b, …]) // array, initialized
+#arr: Ptr<Array<T, N>> = alloca<Array<T, N>>([%arr])   // array, initialized with one array value
 ```
 
-The initializer is always a bracketed list; a scalar or record slot takes a one-element list:
+The initializer is always a one-element bracketed list holding a value of the slot's type, arrays included. An array
+value comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a
+load:
 
 ```tessera
 %heap: Allocator = make_heap_allocator()
 #alloc: Ptr<Allocator> = alloca<Allocator>([%heap])
 
-#matrix: Ptr<Array<Array<S32, 3>, 2>> = alloca<Array<Array<S32, 3>, 2>>([[1, 2, 3], [4, 5, 6]])
+%grid: Array<Array<S32, 3>, 2> = Array<Array<S32, 3>, 2>.from([[1, 2, 3], [4, 5, 6]])
+#matrix: Ptr<Array<Array<S32, 3>, 2>> = alloca<Array<Array<S32, 3>, 2>>([%grid])
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
