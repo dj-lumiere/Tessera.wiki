@@ -55,6 +55,23 @@ Two things with the same name under the same parent are an error, whether they'r
 So in `A::B`, `B` names exactly one thing. A submodule isn't named after its main type: `F128` sits in a module
 like `Std::Arch`, as `Std::Arch::F128`, not in a `Std::F128` module of its own.
 
+The same holds for a type's routines, wherever they're declared: `U64.midpoint` names one routine. A `private`
+declaration is the exception. It doesn't claim its name outside its own file, so a program may declare its own
+`NODE_KEYS` or `c_malloc` next to the stdlib's private ones; in the private one's file, that one is visible.
+
+### Routines on a type from another module
+
+Any module may add routines to a type declared in another module, as long as the type isn't `private` (decided
+2026-09-28). `Std::Alloc` can declare `routine String.concat(...)` for the core `String`, and a program can give
+`U64` a `double` method. Two rules keep this from turning into monkey-patching:
+
+- **No overriding.** An added routine can't reuse a name the type already has (the rule above), so adding a routine
+  never changes what an existing call means.
+- **No reaching in.** An added routine sees only the type's public fields; `private` fields stay with the declaring
+  file.
+
+The compiler implements both today, with files standing in for modules.
+
 ### Visibility
 
 | Level | Visible to | How |
@@ -202,8 +219,8 @@ Current files map roughly as follows (this is the M10 answer):
 | `Std::Collections` | `collection/` except `Array*` |
 | `Std::Os` | `io.tess`, `FdWriter`, the heap allocator from `memory.tess`, the hosted half of `panic.tess` |
 
-`String.concat` allocates, so it can't stay a method of a core type unless a module may add routines to a type
-declared in another module (see M12).
+`String.concat` allocates, so `Std::Alloc` declares it as a routine on the core `String` (see
+[Routines on a type from another module](#routines-on-a-type-from-another-module)).
 
 ### Targets choose modules, not code inside them
 
@@ -253,4 +270,3 @@ with. The index type on 32-bit targets (#24) decides whether `Std::Collections` 
 | M3 | **The rest of an interface.** Record fields and const values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
 | M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? A proposed mapping is in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets). |
 | M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
-| M12 | **Routines on a type from another module.** `String` belongs in `Std::Core`, but `String.concat` allocates and would belong in `Std::Alloc`. May a module declare `routine String.concat(...)` for a type declared elsewhere (extension routines), or must it be a free routine (`string_concat`)? M7 (one name per parent) says a type's routines share its namespace, which argues for keeping them with the type. |

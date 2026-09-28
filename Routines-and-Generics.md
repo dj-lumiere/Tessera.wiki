@@ -84,7 +84,10 @@ The stdlib uses this when the receiver type is a generic parameter:
 **Rules:**
 
 - The namespace is `Type<Params>.method`.
-- Dispatch is static and resolved at compile time. There's no inheritance, encapsulation, or virtual dispatch.
+- Dispatch is static and resolved at compile time. There's no inheritance or virtual dispatch.
+- Any file may add routines to a type declared elsewhere (`routine U64.double(%self: Self) -> Self` in a program), as
+  long as the type isn't `private`. An added routine can't reuse a name the type already has, and it sees only the
+  type's public fields. See [Modules](Modules#routines-on-a-type-from-another-module).
 - Generic types' routines carry their own `require` clause. See [Type System → require](Type-System#require-generic-parameter-declaration).
 
 ### `Self` Type Alias
