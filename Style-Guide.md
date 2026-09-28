@@ -155,8 +155,15 @@ change. It works line by line, so it keeps comments and line breaks, and formatt
   #self.length.store(%next_len)
   ```
 
-- **Line length** is at most 100 characters. A longer line breaks after the commas of its first bracketed list,
-  continuing 8 spaces further in; a line with no comma to break at (a long chain, a long string) stays whole.
+- **Line length** is at most 100 characters. A list that was broken over lines is joined back first, and a line
+  that is still longer breaks after the commas of its first bracketed list, continuing 8 spaces further in, so a
+  statement takes the fewest lines that fit. A line with no comma to break at (a long chain, a long string) stays
+  whole, and a list with a comment inside stays as written.
+- **`Self`.** Once a routine has declared its owner type, the rest of the routine writes it `Self`: after the header
+  for a concrete owner (`routine List<T>.push(#self: Ptr<Self>, %value: T)`, and `List<T>` in the body is `Self`),
+  after the `require` line for a type parameter (`routine T.trunc<U>(%self: T) -> U` keeps its header, and its body
+  writes `trunc<Self, U>`). `require` lines name their types. Only the exact owner becomes `Self`: `List<U>` in a
+  `List<T>` routine stays.
 
   ```tessera
   jump rehash(%i.add(1), #old_keys, #old_hashes, #old_entry_states, #old_slots, %old_count,
