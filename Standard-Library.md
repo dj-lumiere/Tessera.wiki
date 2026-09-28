@@ -12,7 +12,7 @@ stdlib/
 ├── prelude.tess              ; LLVM instruction intrinsics (auto-imported)
 ├── conversions.tess          ; T.bitcast<U>(), T.trunc<U>() for every type
 ├── memory.tess               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
-├── io.tess                   ; the write(2) binding; printing is print_f / eprint_f (format.tess)
+├── io.tess                   ; the write(2) binding; printing is print / eprint (format.tess)
 ├── panic.tess                ; TrapCode, panic, panic_msg
 ├── format.tess               ; Writer, Format, FdWriter, BufWriter, format_fixed, FormatSpec / format_with
 ├── ryu.tess                  ; shortest float-to-decimal (Ryu)
@@ -143,23 +143,23 @@ routine csize_to_u64(%n: CSize) -> U64
 ## I/O (`io.tess`)
 
 `io.tess` holds the POSIX `write(2)` binding the writers use. Printing is formatting into a writer (next section):
-`print_f` writes to stdout and `eprint_f` to stderr.
+`print` writes to stdout and `eprint` to stderr.
 
 ```tessera
-print_f("hello, world\n")
-print_f("{%name} is {%age} years old\n")
-eprint_f("error: {%code}\n")
+print("hello, world\n")
+print("{%name} is {%age} years old\n")
+eprint("error: {%code}\n")
 ```
 
 ---
 
 ## Formatting (`format.tess`)
 
-`write_f(#out, "x = {%x}, y = {%y}\n")` writes to any writer. The string is split at compile time and expands in
+`write(#out, "x = {%x}, y = {%y}\n")` writes to any writer. The string is split at compile time and expands in
 place, in order, into `write_str(#out, "x = ")`, `%x.format(#out)`, and so on; nothing is allocated. A brace holds one
 expression (`{%total.div(%count)}`, `{#node.value.load()}`), `{{` and `}}` are literal braces, and there are no format
 options: pad or print hex with `format_with` / `format_hex` outside the string. The writer must be a named value.
-`print_f(...)` and `eprint_f(...)` are `write_f` on `StdoutWriter.shared()` and `StderrWriter.shared()`, writers with
+`print(...)` and `eprint(...)` are `write` on `StdoutWriter.shared()` and `StderrWriter.shared()`, writers with
 no state that stand for fd 1 and 2 (a null pointer, so nothing needs a slot).
 
 Values are written into a `Writer`, any type with `write_bytes(#self, #data: Ptr<Byte>, %length: U64)`. There's no

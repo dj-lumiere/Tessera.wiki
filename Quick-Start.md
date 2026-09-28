@@ -9,7 +9,7 @@ A concise tour of Tessera's core syntax. Each section links to the full referenc
 ```tessera
 routine main() -> S32
     block entry():
-        print_f("Hello, world!\n")
+        print("Hello, world!\n")
         return(0)
 ```
 
@@ -19,7 +19,7 @@ Hello, world!
 ```
 
 - `main` returns the process exit code.
-- `print_f` writes to stdout; braces in its string take values: `print_f("x = {%x}\n")`. The whole stdlib is
+- `print` writes to stdout; braces in its string take values: `print("x = {%x}\n")`. The whole stdlib is
   available without imports.
 
 ---
