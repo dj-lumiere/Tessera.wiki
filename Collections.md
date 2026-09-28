@@ -250,9 +250,9 @@ A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays i
 %v       : S64  = #map.get(%key)           // traps if missing
 %removed : Bool = #map.remove(%key)
 
-// order statistics — rank 0 is the smallest key; traps if out of range
-%k : S32 = #map.key_order(%rank)
-%w : S64 = #map.get_order(%rank)
+// order statistics: rank 0 is the smallest key; traps if out of range
+%entry : KVPair<S32, S64> = #map.get_by_rank(%rank)   // a copy: writing a key would break the order
+#value : Ptr<S64>         = #map.value_ptr_by_rank(%rank)   // change the value in place; valid until put / remove
 
 %len : U64 = #map.length()
 #map.destruct()
@@ -275,7 +275,7 @@ A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 %added   : Bool = #set.add(%key)       // false if already present
 %has     : Bool = #set.contains(%key)
 %removed : Bool = #set.remove(%key)
-%k       : S32  = #set.get_order(%rank) // rank-th smallest; traps if out of range
+%k       : S32  = #set.get_by_rank(%rank) // rank-th smallest; traps if out of range
 %len     : U64  = #set.length()
 #set.destruct()
 ```
