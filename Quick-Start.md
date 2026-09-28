@@ -9,7 +9,7 @@ A concise tour of Tessera's core syntax. Each section links to the full referenc
 ```tessera
 routine main() -> S32
     block entry():
-        println_slice("Hello, world!")
+        print_f("Hello, world!\n")
         return(0)
 ```
 
@@ -19,8 +19,8 @@ Hello, world!
 ```
 
 - `main` returns the process exit code.
-- `println_slice` comes from `stdlib/io.tess`. The whole stdlib is available without imports.
-- The string literal becomes a `String` because that's the parameter type. See [Literals](Literals#string).
+- `print_f` writes to stdout; braces in its string take values: `print_f("x = {%x}\n")`. The whole stdlib is
+  available without imports.
 
 ---
 
@@ -28,7 +28,7 @@ Hello, world!
 
 **Keywords (19):**
 `routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `require`, `typename`,
-`jump`, `branch`, `select`, `switch`, `return`, `unreachable`, `claim`,
+`jump`, `branch`, `when`, `return`, `unreachable`, `claim`,
 `true`, `false`, `null`
 
 **Sigils:** `%` SSA value · `#` pointer · `@` attribute
@@ -125,7 +125,7 @@ branch %is_done ? return(0) : continue(%i)
 ### Select (multiple conditions)
 
 ```tessera
-select:
+when:
     %x.eq(0) -> handle_zero()
     %x.lt(0) -> handle_neg()
     _ -> handle_pos()
@@ -134,7 +134,7 @@ select:
 ### Switch (value-based)
 
 ```tessera
-switch %op:
+when %op:
     0 -> op_add()
     1 -> op_sub()
     _ -> unknown()
@@ -209,7 +209,7 @@ choice TokenKind: U32
 
 %kind: TokenKind = TokenKind.NUMBER
 
-switch %kind:
+when %kind:
     TokenKind.NUMBER -> read_num()
     TokenKind.PLUS -> read_plus()
     _ -> unknown()

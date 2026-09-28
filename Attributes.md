@@ -123,8 +123,7 @@ require T: typename, N: U64, Equal<T>
 
 ### `@noreturn`
 
-Marks a routine that never returns. A call to it can end a block and can be an inline target in `branch`, `select`,
-and `switch`.
+Marks a routine that never returns. A call to it can end a block and can be an inline target in `branch` and `when`.
 
 ```tessera
 @[external("llvm"), template("call void @llvm.trap()"), noreturn]
@@ -136,7 +135,7 @@ routine fatal(%code: S32) -> Void
 
 ```tessera
 branch %valid ? process() : trap()
-select:
+when:
     %is_fatal -> trap()
     _ -> recover()
 ```

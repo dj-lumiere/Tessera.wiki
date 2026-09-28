@@ -28,20 +28,22 @@ their sigiled names. File headers, section rules (`// -- limbs ---`), and commen
 
 ---
 
-## Keywords (23)
+## Keywords (21)
 
 | Group        | Keywords                                                                                |
 |--------------|-----------------------------------------------------------------------------------------|
 | Declarations | `routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `when`, `require`, `typename`, `private` |
 | Modules      | `module`, `import`                                                                      |
-| Terminators  | `jump`, `branch`, `select`, `switch`, `return`, `unreachable`                           |
+| Terminators  | `jump`, `branch`, `when`, `return`, `unreachable`                                       |
 | Memory       | `claim`                                                                                 |
 | Literals     | `true`, `false`, `null`                                                                 |
+
+`when` is listed twice but counted once: it starts a conformance's conditions and the multi-way branch.
 
 Contextual names that are not keywords:
 
 - `Self`: the owning type inside a type-associated routine or concept (see [Type System](Type-System#self))
-- `_`: the default arm of `select` / `switch`
+- `_`: the default arm of `when`
 - `trap`: an ordinary `@noreturn` routine in the prelude
 
 ---
@@ -65,7 +67,7 @@ Types, routines, blocks, fields, and presets carry no sigil.
 |-------|-----------------------------------------------------------|
 | `:`   | type annotation, block/arm header, record literal field   |
 | `=`   | binding (with a type annotation) or store (without one)   |
-| `->`  | return type; `select` / `switch` arm target               |
+| `->`  | return type; `when` arm target                            |
 | `? :` | `branch` targets; value select                            |
 | `.`   | namespace, method call, field access                      |
 | `< >` | generic arguments                                         |
@@ -105,7 +107,7 @@ routine f(%n: U64) -> U64         // routine header
 ```
 
 - One statement per line.
-- `select:` / `switch %v:` arms go one level below the terminator.
+- `when:` / `when %v:` arms go one level below the terminator.
 
 ### Line Continuation
 

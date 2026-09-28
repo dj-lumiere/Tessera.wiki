@@ -12,7 +12,7 @@ stdlib/
 ├── prelude.tess              ; LLVM instruction intrinsics (auto-imported)
 ├── conversions.tess          ; T.bitcast<U>(), T.trunc<U>() for every type
 ├── memory.tess               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
-├── io.tess                   ; print, println, print_int; eprint_slice, eprint_int (stderr)
+├── io.tess                   ; the write(2) binding; printing is print_f / eprint_f (format.tess)
 ├── panic.tess                ; TrapCode, panic, panic_msg
 ├── format.tess               ; Writer, Format, FdWriter, BufWriter, format_fixed, FormatSpec / format_with
 ├── ryu.tess                  ; shortest float-to-decimal (Ryu)
@@ -142,25 +142,25 @@ routine csize_to_u64(%n: CSize) -> U64
 
 ## I/O (`io.tess`)
 
-Thin wrappers over POSIX `write(2)` on stdout:
+`io.tess` holds the POSIX `write(2)` binding the writers use. Printing is formatting into a writer (next section):
+`print_f` writes to stdout and `eprint_f` to stderr.
 
 ```tessera
-routine print(#str: Ptr<Byte>, %len: U64) -> Void
-routine println(#str: Ptr<Byte>, %len: U64) -> Void
-routine print_slice(%slice: String) -> Void
-routine println_slice(%slice: String) -> Void
-routine print_int(%n: S64) -> Void            // no allocation (20-byte stack buffer)
-```
-
-```tessera
-print_slice("hello, ")
-println_slice("world")
-print_int(-42)
+print_f("hello, world\n")
+print_f("{%name} is {%age} years old\n")
+eprint_f("error: {%code}\n")
 ```
 
 ---
 
 ## Formatting (`format.tess`)
+
+`write_f(#out, "x = {%x}, y = {%y}\n")` writes to any writer. The string is split at compile time and expands in
+place, in order, into `write_str(#out, "x = ")`, `%x.format(#out)`, and so on; nothing is allocated. A brace holds one
+expression (`{%total.div(%count)}`, `{#node.value.load()}`), `{{` and `}}` are literal braces, and there are no format
+options: pad or print hex with `format_with` / `format_hex` outside the string. The writer must be a named value.
+`print_f(...)` and `eprint_f(...)` are `write_f` on `StdoutWriter.shared()` and `StderrWriter.shared()`, writers with
+no state that stand for fd 1 and 2 (a null pointer, so nothing needs a slot).
 
 Values are written into a `Writer`, any type with `write_bytes(#self, #data: Ptr<Byte>, %length: U64)`. There's no
 format string: each value is one visible call, nothing allocates unless the Writer does, and a type that can't be

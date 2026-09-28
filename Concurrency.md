@@ -209,7 +209,7 @@ record Conn
 routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
     block entry():
         %s: ConnState = #self.state.load()
-        switch %s:
+        when %s:
             ConnState.ReadHeader -> read_header()
             ConnState.ReadBody -> read_body()
             ConnState.WriteReply -> write_reply()
@@ -220,7 +220,7 @@ routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
 
 Everything `async` would hide is on the page:
 - what survives a suspension (the fields of `Conn`)
-- where execution resumes (the `switch`)
+- where execution resumes (the `when`)
 - where it suspends (`return`)
 - the frame's size (`sizeof<Conn>()`)
 

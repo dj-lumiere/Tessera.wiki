@@ -45,7 +45,7 @@ limbs in `stdlib/div256.tess`, about 14 times faster than LLVM's bit-at-a-time l
 its bits and `U64.from_bits(%b)` / `S64.from_bits(%b)` turn bits back into a number (`U8.from_byte` / `S8.from_byte`
 for 8 bits). Floats do the same: `%f.bits()` is a `Bits64` for an `F64`. `Byte` is the one exception with methods,
 because it's the unit of memory and text: comparisons, `hash`, `bitand` / `bitor` / `bitxor` / `bitnot`, `shl` / `shr`
-(logical), and `to_u8`. A `switch` can match a `Byte`. The wider `Bits` types have no methods.
+(logical), and `to_u8`. A `when %v:` can match a `Byte`. The wider `Bits` types have no methods.
 
 **Text.** Memory and strings are `Ptr<Byte>`; a byte literal `b'A'` is a `Byte`. `Char` is a Unicode scalar value
 (`'A'`, 0 .. 0x10FFFF without the surrogates), stored as an `i32`. It compares and hashes but has no arithmetic:
@@ -366,12 +366,12 @@ choice Color: U8
 
 - Access variants through the choice's namespace: `TokenKind.NUMBER`.
 - Converting to or from the underlying integer requires an explicit `bitcast`.
-- A `switch` can match a choice's variants.
+- A `when %v:` can match a choice's variants.
 
 ```tessera
 %kind: TokenKind = TokenKind.NUMBER
 
-switch %kind:
+when %kind:
     TokenKind.EOF -> handle_eof()
     TokenKind.NUMBER -> handle_num()
     _ -> unreachable

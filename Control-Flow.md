@@ -70,8 +70,8 @@ Each block ends with exactly one of these.
 |------------------------------|------------------------|
 | `jump target(args)`          | Unconditional branch   |
 | `branch %cond ? then : else` | Two-way branch         |
-| `select: ...`                | Multi-condition branch |
-| `switch %val: ...`           | Value-based jump table |
+| `when: ...`                  | First condition that holds |
+| `when %val: ...`             | Match one value        |
 | `return([value])`            | Routine return         |
 | `unreachable`                | Mark unreachable       |
 
@@ -122,20 +122,25 @@ branch %enough ? return() : grow(%capacity)
 
 ---
 
-## select
+## when
 
-A multi-way branch on boolean expressions. Conditions are evaluated in order, and control goes to the first true
-one.
+`when` is the multi-way branch, in two forms. Without a value, each arm has a condition; with a value, each arm has
+a constant to compare it with. `_` is the default arm.
+
+### Conditions: `when:`
+
+Conditions are evaluated in order, and control goes to the first one that holds. A condition after it isn't
+evaluated, so an arm can rely on the ones before it having failed (`%d.eq(0)` before `%n.div(%d)`).
 
 ```tessera
-select:
+when:
     condition -> target()
     condition -> target()
     _ -> default()
 ```
 
 ```tessera
-select:
+when:
     is_digit(%c) -> read_num()
     %c.eq(b'+') -> handle_plus()
     %c.eq(b'-') -> handle_minus()
@@ -145,7 +150,7 @@ select:
 Inline terminators can be used in each arm:
 
 ```tessera
-select:
+when:
     %ok -> continue()
     %is_overflow -> trap()
     _ -> return(-1)
@@ -158,30 +163,28 @@ taken:
 branch %found ? return(%index.to_s32()) : search(%i.add(1))
 ```
 
-- `_` is the default arm.
+### One value: `when %v:`
 
----
-
-## switch
-
-A jump table on value equality. It works naturally with choices.
+Compares one value with constants: integer literals, presets, `Byte` or `Char` literals, or choice members. It
+lowers to an LLVM `switch` (a jump table or a binary search), and a choice `when` without `_` must list every member,
+so adding a member makes each such `when` an error until it's handled. An integer `when %v:` needs a `_` arm.
 
 ```tessera
-switch %value:
+when %value:
     literal -> target()
     literal -> target()
     _ -> default()
 ```
 
 ```tessera
-switch %op:
+when %op:
     1 -> add_op()
     2 -> sub_op()
     3 -> mul_op()
     _ -> unknown_op()
 
 // exhaustive — tells the compiler every case is handled
-switch %tag:
+when %tag:
     0 -> handle_zero()
     1 -> handle_one()
     _ -> unreachable
@@ -190,7 +193,7 @@ switch %tag:
 Inline terminators can be used:
 
 ```tessera
-switch %kind:
+when %kind:
     TokenKind.EOF -> return(0)
     TokenKind.NUMBER -> read_number()
     _ -> trap()
@@ -220,7 +223,7 @@ block dead_code():
     unreachable
 
 // inline (common usage)
-switch %tag:
+when %tag:
     ResultTag.Ok -> print_ok()
     ResultTag.Err -> print_err()
     _ -> unreachable
@@ -236,7 +239,7 @@ An intentional crash. `trap` is a `@noreturn` routine in the prelude (lowered to
 %bounds_ok: Bool = %i.lt(%len)
 branch %bounds_ok ? access(%i) : trap()
 
-select:
+when:
     %is_valid -> process()
     %is_overflow -> trap()
     _ -> handle_other()

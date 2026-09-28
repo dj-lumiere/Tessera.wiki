@@ -28,7 +28,7 @@ Machine Code
 
 Recognizes:
 
-- 23 keywords
+- 21 keywords
 - No operators (all operations are method calls)
 - 3 sigils (`%`, `#`, `@`)
 - Punctuation (`->`, `?`, `_`, `.`, `::`, ...)
@@ -47,7 +47,7 @@ Syntax to cover:
 
 - `routine` definitions (generic, namespace, attribute)
 - `block` and block parameters
-- All terminators (`jump`, `branch`, `select`, `switch`, `return`, `unreachable`)
+- All terminators (`jump`, `branch`, `when`, `return`, `unreachable`)
 - Inline terminators
 - Expressions (routine calls, method calls, value select)
 - Type expressions (`Ptr<T>`, `Array<T, N>`, `Callable<...>`)
@@ -78,7 +78,7 @@ Main transformations:
 - `claim` → `alloca` instruction
 - `#p.load()` / `#p.store(%v)` → `load` / `store` (LLVM templates on `Ptr<T>` and `Addr`)
 - Place expressions (`#p.f`, `#p[i]`) → `getelementptr`
-- `branch`, `select`, `switch` → `br`, `switch`
+- `branch`, `when:` → `br`; `when %v:` → `switch`
 - `@template` routines → template substitution
 - `@llvm("…")` records → the named LLVM type (integers, floats, `Bool`, `Ptr`, `Array`)
 
@@ -373,7 +373,7 @@ synthesized block.
 - Block → LLVM basic block
 - Block parameter → phi node
 - `claim` → `alloca`
-- `jump/branch/select` → `br/switch`
+- `jump/branch/when` → `br/switch`
 - SSA preserved
 
 Implementation approach:

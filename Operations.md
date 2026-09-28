@@ -135,6 +135,8 @@ the width, as x86 hardware does.
 %r: Bool = %a.eq(%b)
 %r: Bool = %a.ne(%b)
 %r: Bool = %a.lt(%b)       // also le, gt, ge
+%r: Bool = %c.between(b'0', b'9')   // closed [lo, hi]
+%r: Bool = %i.in_range(0, %len)     // half-open [lo, end)
 %c: S32  = %a.compare(%b)  // -1 / 0 / 1 — Compare<T>
 %h: U64  = %a.hash()       // xxh64 — Hash<T>
 ```
@@ -234,7 +236,7 @@ Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
   modular (two's complement), and `_clamp` saturates. Hashes and PRNGs use `_wrap`; `xxh64` is written with
   `mul_wrap` and `add_wrap`.
 - **Eager evaluation.** A call runs where it's written, even if a later `branch` wouldn't use it, and both sides of a
-  select are evaluated. Compute an operation that is only valid on one path (`%length.sub(1)` when the length may be
+  value select (`%c ? %a : %b`) are evaluated. Compute an operation that is only valid on one path (`%length.sub(1)` when the length may be
   0) in that path's block, or as a `branch` arm argument, which is evaluated only when the arm is taken.
 - **Shifts.** A shift by the bit width or more shifts every bit out (0, or the sign fill for `shr` on `S`); a
   variable amount costs a compare and a select, a constant one nothing. `_checked` / `_wrap` are the alternatives.

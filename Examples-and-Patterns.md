@@ -20,7 +20,7 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
         %half: U64 = %hi.sub(%lo).div(2)
         %mid:  U64 = %lo.add(%half)
         %v:    S32 = #arr[%mid].load()
-        select:
+        when:
             %v.eq(%target) -> return(Option<U64>.some(%mid))
             %v.lt(%target) -> loop(%mid.add(1), %hi)
             _ -> loop(%lo, %mid)
@@ -29,7 +29,7 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
 **Key patterns:**
 
 - Loop state lives in block parameters (`%lo`, `%hi`).
-- `select` handles the three-way decision.
+- `when:` handles the three-way decision.
 - Inline `return` covers both exits, so there are no wrapper blocks.
 
 ---
@@ -262,7 +262,7 @@ routine IntResult.err(%code: S32) -> Self
 routine IntResult.print(#self: Ptr<Self>) -> Void
     block entry():
         %tag: IntResultTag = #self.tag.load()
-        switch %tag:
+        when %tag:
             IntResultTag.Ok -> print_ok()
             IntResultTag.Err -> print_err()
             _ -> unreachable

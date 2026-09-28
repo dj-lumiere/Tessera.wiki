@@ -19,7 +19,7 @@ operation → block → routine → module → solution
 - An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), a stack slot (`claim`), or
   a call. There are no operators, so each operation names what it does.
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
-  ends in exactly one terminator (`jump`, `branch`, `select`, `switch`, `return`).
+  ends in exactly one terminator (`jump`, `branch`, `when`, `return`).
 - A **routine** is a set of blocks with one entry. Control moves between its blocks only through terminators.
 - A **module** is a namespace for routines, types, and constants (`Standard::Format`). It's declared in the source and
   doesn't follow the file layout.
@@ -102,8 +102,8 @@ the language design.
 
 **Trade-offs:**
 
-- Application logic takes more lines than C, up to 2 to 3 times for loop-heavy code, because every step is written
-  out (see [Roadmap](Roadmap#size-estimates)).
+- Application logic takes more lines than C, about 1.05 to 1.3 times for loop-heavy code and more for branchy code,
+  because every step is written out (see [Roadmap](Roadmap#size-estimates)).
 - There are no built-in closures, async, or virtual dispatch. Patterns cover them (a manual vtable like `Allocator`,
   a record holding a callback's state), and a framework can package those patterns.
 - High-level application code is often easier to write in a language that lowers to Tessera.
@@ -113,7 +113,7 @@ the language design.
 ## Design Principles
 
 1. **Explicitness first:** all control flow, memory, and conversions are visible.
-2. **Small specification:** 23 keywords, few enough to learn in full.
+2. **Small specification:** 21 keywords, few enough to learn in full.
 3. **Cost visibility:** all routine calls, allocations, and dispatches are explicit.
 4. **Single-threaded v0.1:** multithreading comes in v0.5+.
 5. **Minimal compiler core:** even integers, floats, `Bool`, and `Ptr`, and their operations, are defined in the stdlib (`@llvm` types, `@template` intrinsics).
@@ -131,7 +131,7 @@ All runtime operations are visible in the source: there is no hidden dispatch, a
 `%` / `#` and `load()` / `store()` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; memory is touched only by a `load` or `store` call; `=` only binds. Reading any line of Tessera tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
 
 **3. Block parameters + explicit terminators**
-Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes: values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `select`, `switch`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.
+Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes: values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `when`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.
 
 **4. Modern hardware assumptions**
 8-bit `char`, two's complement integers, IEEE 754 floats, power-of-two integer widths. This hardware model is fixed, so Tessera does not carry C90's undefined-behavior baggage around signedness, overflow, or representation.
