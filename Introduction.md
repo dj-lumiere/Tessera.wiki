@@ -18,7 +18,7 @@ operation → block → routine → module → solution
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
   ends in exactly one terminator (`jump`, `branch`, `select`, `switch`, `return`).
 - A **routine** is a set of blocks with one entry. Control moves between its blocks only through terminators.
-- A **module** is a namespace for routines, types, and constants (`Std::Format`). It's declared in the source and
+- A **module** is a namespace for routines, types, and constants (`Standard::Format`). It's declared in the source and
   doesn't follow the file layout.
 - A **solution** is the code compiled together to make one application.
 

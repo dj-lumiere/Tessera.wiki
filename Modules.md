@@ -3,7 +3,7 @@
 > **Status: Draft, partly implemented.** The compiler parses `module` and `import` lines, records each declaration's
 > module, and checks that an import names a module some file declares; every stdlib file declares its module
 > (the layout below). Names are still one solution-wide namespace, so an import doesn't change lookup yet, and
-> qualified paths (`Std::Format::format_with`) and aliases don't exist yet. `private` is implemented. See
+> qualified paths (`Standard::Format::format_with`) and aliases don't exist yet. `private` is implemented. See
 > [Roadmap](Roadmap#open-questions) #6. The syntax in the examples is illustrative where it isn't implemented.
 
 ---
@@ -18,16 +18,16 @@ declares its module in the source, so a module doesn't follow the file or direct
 declare the same module.
 
 ```tessera
-module Std::Format
+module Standard::Format
 ```
 
-- Module paths use `::`; module names are PascalCase (`Std::Collection`).
+- Module paths use `::`; module names are PascalCase (`Standard::Collection`).
 - `.` keeps its current jobs: a type's namespace (`F128.from_bits`), method calls, and field access. A path reads as
   modules, then a type, then a member:
 
 ```tessera
-%x: F128 = Std::Types::F128.from_bits(%bits)
-Std::Format::format_with(#out, %n, %spec)
+%x: F128 = Standard::Core::F128.from_bits(%bits)
+Standard::Format::format_with(#out, %n, %spec)
 ```
 
 - The stdlib is one module, with submodules below it.
@@ -35,8 +35,8 @@ Std::Format::format_with(#out, %n, %spec)
 ### Nothing is imported automatically
 
 There's no prelude of names. A program names what it uses by its path, imports a module, or shortens a name with an
-alias. That includes the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they live in `Std::Arch`
-(the other candidate was a top-level `Arch`), so a program imports it or aliases what it needs.
+alias. That includes the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they live in
+`Standard::Core` (decided 2026-09-28; before that `Standard::Core`), so a program imports it or aliases what it needs.
 
 ### The module line and imports
 
@@ -45,25 +45,25 @@ Decided 2026-09-28. A file's first declaration names its module, and its imports
 ```tessera
 module Demo::Hello
 
-import Std::Arch
-import Std::Format
+import Standard::Core
+import Standard::Format
 ```
 
 - At most one `module` line, before everything else; a file without one belongs to the solution's unnamed root.
 - `import` lines come right after it, before any other declaration. Each names a module some file declares (a
-  parent such as `Std` counts), or it's an error.
+  parent such as `Standard` counts), or it's an error.
 - **Intended meaning** (not in effect until lookup is scoped): an import makes the module's non-`private` names
   usable unqualified in the importing file. When two imports provide the same name, using it unqualified is an
   error, and the qualified path or an alias picks one. An import isn't re-exported, and it doesn't reach
-  submodules (`import Std` doesn't bring in `Std::Format`'s names).
+  submodules (`import Standard` doesn't bring in `Standard::Format`'s names).
 
 ### Aliases
 
 An alias can name a type or a whole module:
 
 ```tessera
-alias Std::Arch::F128 as F128
-alias Std::Format as Fmt
+alias Standard::Core::F128 as F128
+alias Standard::Format as Fmt
 ```
 
 An alias declared inside a module belongs to that module like any other declaration, so the module can export it.
@@ -72,7 +72,7 @@ An alias declared inside a module belongs to that module like any other declarat
 
 Two things with the same name under the same parent are an error, whether they're modules, types, or one of each.
 So in `A::B`, `B` names exactly one thing. A submodule isn't named after its main type: `F128` sits in a module
-like `Std::Arch`, as `Std::Arch::F128`, not in a `Std::F128` module of its own.
+like `Standard::Core`, as `Standard::Core::F128`, not in a `Standard::F128` module of its own.
 
 The same holds for a type's routines, wherever they're declared: `U64.midpoint` names one routine. A `private`
 declaration is the exception. It doesn't claim its name outside its own file, so a program may declare its own
@@ -81,7 +81,7 @@ declaration is the exception. It doesn't claim its name outside its own file, so
 ### Routines on a type from another module
 
 Any module may add routines to a type declared in another module, as long as the type isn't `private` (decided
-2026-09-28). `Std::Alloc` can declare `routine String.concat(...)` for the core `String`, and a program can give
+2026-09-28). `Standard::Alloc` can declare `routine String.concat(...)` for the core `String`, and a program can give
 `U64` a `double` method. Two rules keep this from turning into monkey-patching:
 
 - **No overriding.** An added routine can't reuse a name the type already has (the rule above), so adding a routine
@@ -170,13 +170,13 @@ Tessera code crosses a shared library's boundary through a Tessera-to-Tessera AB
 makes two things part of the ABI:
 
 - **Symbol mangling**, including the module path. Modules are declared in the source like C++ namespaces, and
-  symbols follow the Itanium C++ mangling exactly: `Std::Format::write_str` becomes `_ZN3Std6Format9write_strE`
+  symbols follow the Itanium C++ mangling exactly: `Standard::Format::write_str` becomes `_ZN8Standard6Format9write_strE`
   followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `S128`, and
-  `BF16`, is mangled as a named type by its path (`Std::Arch::S128` is `N3Std4Arch4S128E`), not as a C++ built-in.
+  `BF16`, is mangled as a named type by its path (`Standard::Core::S128` is `N8Standard4Core4S128E`), not as a C++ built-in.
   Sigils don't appear in symbols.
 - **Record layout.** The default follows std430. std140 and other layouts are chosen per record with an attribute.
 
-The stdlib's root module is `Std`. It aims to follow the system ABI; where it can't, adapter modules translate
+The stdlib's root module is `Standard` (renamed from `Standard` on 2026-09-28). It aims to follow the system ABI; where it can't, adapter modules translate
 between the two.
 
 ---
@@ -204,49 +204,48 @@ only on the ones above it:
 
 | Layer | Modules | Needs | Holds |
 |-------|---------|-------|-------|
-| core | `Std::Arch`, `Std::Core`, `Std::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (`Std::Arch`, as M6 decided); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
-| alloc | `Std::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `free<T>`; allocators that need no OS, such as an arena over a caller's buffer |
-| collections | `Std::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
-| os | `Std::Os` | alloc, libc / POSIX | `FdWriter`, `print_int` and the other `io` routines, the `malloc` heap allocator, the default panic handler, process exit |
+| core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Standard::Core`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
+| alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `free<T>`; allocators that need no OS, such as an arena over a caller's buffer |
+| collections | `Standard::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
+| os | `Standard::Os` | alloc, libc / POSIX | `FdWriter`, `print_int` and the other `io` routines, the `malloc` heap allocator, the default panic handler, process exit |
 
-`Std::Alloc` and `Std::Collections` are separate modules on purpose. The allocator contract is tiny and useful on its
+`Standard::Alloc` and `Standard::Collections` are separate modules on purpose. The allocator contract is tiny and useful on its
 own (a driver that takes an `Allocator` for its buffers doesn't need a hash map), and the collections are a large
 body of code that a firmware image may not want at all. Collections already take their allocator as an explicit
-parameter, so moving them costs nothing at the call sites. `Array<T, N>` stays in `Std::Core`: it never allocates.
+parameter, so moving them costs nothing at the call sites. `Array<T, N>` stays in `Standard::Core`: it never allocates.
 
 Two things in today's files have to move to keep the layers clean:
 
-- **panic.** `panic` writes a message to stderr and exits, which needs an OS. In the proposal, `Std::Core` declares
+- **panic.** `panic` writes a message to stderr and exits, which needs an OS. In the proposal, `Standard::Core` declares
   the handler as a link-time symbol (an `@external` routine, say `tessera_panic_handler(%code: TrapCode, %message:
-  String)`), `Std::Os` exports the current behavior as the default, and a bare-metal program exports its own (halt,
+  String)`), `Standard::Os` exports the current behavior as the default, and a bare-metal program exports its own (halt,
   blink an LED, reset). A program that uses neither gets a link error that names the missing handler.
 - **memcpy and memset.** `zero` and `copy` call libc today. In core they would use the LLVM intrinsics, which on a
   freestanding target still lower to `memcpy` / `memset` calls; those come from compiler-rt or the program, as in C
   and Rust's `core`.
 
-A target declares which layers it provides. Referring to a module the target lacks (`Std::Os` on
+A target declares which layers it provides. Referring to a module the target lacks (`Standard::Os` on
 `thumbv7em-none-eabihf`) is a compile error that names the layer, not a link error about `write`.
 
 Current files map roughly as follows (this is the M10 answer):
 
 | Module | Files today |
 |--------|-------------|
-| `Std::Arch` | `types/S*.tess`, `U*.tess`, `Bits.tess`, `Char.tess`, `Bool.tess`, `Ptr.tess`, `F16` … `F128.tess`, `div256.tess`, `wide_div.tess`, `f128_core/`, `f128_math.tess`, `f128_extra.tess`, `conversions.tess` |
-| `Std::Core` | `types/Option.tess`, `Result.tess`, `Unit.tess`, `Void.tess`, `String.tess` and its iterators, `collection/Array*.tess`, `algorithm/`, `hash.tess`, `utf8.tess`, the core half of `panic.tess`, `zero` / `copy` from `memory.tess` |
-| `Std::Format` | `format.tess` without `FdWriter`, `ryu.tess`, `ryu_tables.tess`, `float_parse.tess`, `bignat.tess` |
-| `Std::Alloc` | `Allocator`, `alloc`, `realloc`, `free` from `memory.tess` |
-| `Std::Collections` | `collection/` except `Array*` |
-| `Std::Os` | `io.tess`, `FdWriter`, the heap allocator from `memory.tess`, the hosted half of `panic.tess` |
+| `Standard::Core` | `types/S*.tess`, `U*.tess`, `Bits.tess`, `Char.tess`, `Bool.tess`, `Ptr.tess`, `F16` … `F128.tess`, `div256.tess`, `wide_div.tess`, `f128_core/`, `f128_math.tess`, `f128_extra.tess`, `conversions.tess`, `types/Option.tess`, `Result.tess`, `Unit.tess`, `Void.tess`, `String.tess` and its iterators, `collection/Array*.tess`, `algorithm/`, `hash.tess`, `utf8.tess`, the core half of `panic.tess`, `zero` / `copy` from `memory.tess` |
+| `Standard::Format` | `format.tess` without `FdWriter`, `ryu.tess`, `ryu_tables.tess`, `float_parse.tess`, `bignat.tess` |
+| `Standard::Alloc` | `Allocator`, `alloc`, `realloc`, `free` from `memory.tess` |
+| `Standard::Collections` | `collection/` except `Array*` |
+| `Standard::Os` | `io.tess`, `FdWriter`, the heap allocator from `memory.tess`, the hosted half of `panic.tess` |
 
-`String.concat` allocates, so `Std::Alloc` declares it as a routine on the core `String` (see
+`String.concat` allocates, so `Standard::Alloc` declares it as a routine on the core `String` (see
 [Routines on a type from another module](#routines-on-a-type-from-another-module)).
 
 ### Targets choose modules, not code inside them
 
 There is no conditional import and no `#[cfg]`. A declaration that differs per target keeps using
 [`@target`](Attributes#target), as `memory.tess` does for `CSize`. Code that exists only on some targets lives in its
-own module: `Std::Arch::CortexM` for interrupt control, system registers, and the vector table layout,
-`Std::Arch::X86_64` for its intrinsics, and board support as ordinary user modules. Which of those a build includes
+own module: `Standard::CortexM` for interrupt control, system registers, and the vector table layout,
+`Standard::X86_64` for its intrinsics, and board support as ordinary user modules. Which of those a build includes
 is the solution's choice, written down once:
 
 ```text
@@ -277,8 +276,8 @@ reverses M1's "an emptied module is not marked".
 ### What this leaves to other questions
 
 Hardware access itself is outside the module system: volatile loads and stores (Roadmap #20), mutable globals for
-interrupt state (#21), and placement (`@section`, vector tables, #22) are what `Std::Arch::CortexM` would be written
-with. The index type on 32-bit targets (#24) decides whether `Std::Collections` is cheap on an MCU.
+interrupt state (#21), and placement (`@section`, vector tables, #22) are what `Standard::CortexM` would be written
+with. The index type on 32-bit targets (#24) decides whether `Standard::Collections` is cheap on an MCU.
 
 ---
 
@@ -287,6 +286,6 @@ with. The index type on 32-bit targets (#24) decides whether `Std::Collections` 
 | # | Question |
 |---|----------|
 | M3 | **The rest of an interface.** Record fields and preset values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
-| M10 | **The stdlib's submodules.** The root is `Std`. How do the current `stdlib/` files map onto submodules (`Std::Arch` for the numeric types, and the rest)? The mapping in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets) is now declared in every stdlib file (2026-09-28): `Std::Arch`, `Std::Core`, `Std::Format`, `Std::Alloc`, `Std::Collections`, `Std::Os`. `memory.tess` (in `Std::Alloc`) and `panic.tess` (in `Std::Core`) still hold the libc parts that belong in `Std::Os`, until they're split. |
+| M10 | **The stdlib's submodules.** The root is `Standard`. How do the current `stdlib/` files map onto submodules (`Standard::Core` for the numeric types, and the rest)? The mapping in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets) is now declared in every stdlib file (2026-09-28): `Standard::Core`, `Standard::Core`, `Standard::Format`, `Standard::Alloc`, `Standard::Collections`, `Standard::Os`. `memory.tess` (in `Standard::Alloc`) and `panic.tess` (in `Standard::Core`) still hold the libc parts that belong in `Standard::Os`, until they're split. |
 | M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
 | M12 | **Module-level visibility.** `private` hides a name from other files. Some stdlib helpers are shared by several files of one module but aren't for users: `F128Extended` (used by `f128_math.tess` and `f128_extra.tess`), `div_3by2`, the CORE-MATH `cm_*` routines. Is a third level, visible within the declaring module only, worth adding (a keyword such as `internal`, or `private` taking a scope)? |
