@@ -9,7 +9,7 @@ Control flow in Tessera is explicit: there are no hidden jumps and no implicit l
 All code lives inside a block.
 
 ```tessera
-block name(param: Type, ...):
+block name(%param: Type, ...):
     // statements
     // must end with a terminator
 ```
@@ -21,10 +21,10 @@ block name(param: Type, ...):
   compile error unless it's [`@external`](Attributes#external).
 
 ```tessera
-routine example(n: S32) -> S32
+routine example(%n: S32) -> S32
     block entry():
-        doubled : S32 = n.mul(2)
-        return(doubled)
+        %doubled : S32 = %n.mul(2)
+        return(%doubled)
 ```
 
 ---
@@ -42,23 +42,23 @@ every cross-block dependency visible in the `jump` / `branch` that carries it:
 
 ```tessera
 /// scales the first half of the data
-routine scale_half(data: Ptr<S64>, len: U64, factor: S64) -> Void
+routine scale_half(%data: Ptr<S64>, %len: U64, %factor: S64) -> Void
     block entry():
-        limit : U64 = len.div(2)
-        jump loop(0, limit)  // limit must be passed on
+        %limit : U64 = %len.div(2)
+        jump loop(0, %limit)  // %limit must be passed on
 
-    block loop(i: U64, limit: U64):
-        done : Bool = i.ge(limit)  // len, factor, data: routine params — visible here
-        branch done ? return() : body(i, limit)
+    block loop(%i: U64, %limit: U64):
+        %done : Bool = %i.ge(%limit)  // %len, %factor, %data: routine params — visible here
+        branch %done ? return() : body(%i, %limit)
 
-    block body(i: U64, limit: U64):
-        x : S64 = data[i].load()
-        data[i].store(x.mul(factor))
-        jump loop(i.add(1), limit)
+    block body(%i: U64, %limit: U64):
+        %x : S64 = %data[%i].load()
+        %data[%i].store(%x.mul(%factor))
+        jump loop(%i.add(1), %limit)
 ```
 
 Each block is also its own naming scope, so two blocks can define values with the same name (the stdlib reloads
-`data: Ptr<T> = self.data.load()` in each block that needs it).
+`%data: Ptr<T> = %self.data.load()` in each block that needs it).
 
 ---
 
@@ -69,9 +69,9 @@ Each block ends with exactly one of these.
 | Terminator                   | Description            |
 |------------------------------|------------------------|
 | `jump target(args)`          | Unconditional branch   |
-| `branch cond ? then : else` | Two-way branch         |
+| `branch %cond ? then : else` | Two-way branch         |
 | `when: ...`                  | First condition that holds |
-| `when val: ...`             | Match one value        |
+| `when %val: ...`             | Match one value        |
 | `return([value])`            | Routine return         |
 | `unreachable`                | Mark unreachable       |
 
@@ -95,11 +95,11 @@ jump exit()  // no arguments
 A two-way branch: jumps to one of two targets based on a `Bool`.
 
 ```tessera
-branch cond ? then_target(args) : else_target(args)
+branch %cond ? then_target(args) : else_target(args)
 ```
 
 ```tessera
-branch is_done ? exit() : continue(i)
+branch %is_done ? exit() : continue(%i)
 ```
 
 ### Inline Terminators
@@ -109,15 +109,15 @@ bounds checks, null checks, and early returns.
 
 ```tessera
 // @noreturn routine call
-branch is_valid ? process() : trap()
+branch %is_valid ? process() : trap()
 
 // inline unreachable
-branch known_true ? continue() : unreachable
+branch %known_true ? continue() : unreachable
 
 // inline return
-branch is_error ? return(-1) : do_work()
-branch is_done ? return(result) : continue(i)
-branch enough ? return() : grow(capacity)
+branch %is_error ? return(-1) : do_work()
+branch %is_done ? return(%result) : continue(%i)
+branch %enough ? return() : grow(%capacity)
 ```
 
 ---
@@ -125,108 +125,108 @@ branch enough ? return() : grow(capacity)
 ## when
 
 `when` is the multi-way branch, in two forms. Without a value, each arm has a condition; with a value, each arm has
-a constant to compare it with. `_` is the default arm.
+a constant to compare it with. `else` is the default arm.
 
 ### Conditions: `when:`
 
 Conditions are evaluated in order, and control goes to the first one that holds. A condition after it isn't
-evaluated, so an arm can rely on the ones before it having failed (`d.eq(0)` before `n.div(d)`).
+evaluated, so an arm can rely on the ones before it having failed (`%d.eq(0)` before `%n.div(%d)`).
 
 ```tessera
 when:
     condition -> target()
     condition -> target()
-    _         -> default()
+    else      -> default()
 ```
 
 ```tessera
 when:
-    is_digit(c) -> read_num()
-    c.eq(b'+')  -> handle_plus()
-    c.eq(b'-')  -> handle_minus()
-    _            -> default()
+    is_digit(%c) -> read_num()
+    %c.eq(b'+')  -> handle_plus()
+    %c.eq(b'-')  -> handle_minus()
+    else         -> default()
 ```
 
 Inline terminators can be used in each arm:
 
 ```tessera
 when:
-    ok          -> continue()
-    is_overflow -> trap()
-    _            -> return(-1)
+    %ok          -> continue()
+    %is_overflow -> trap()
+    else         -> return(-1)
 ```
 
 Block arguments and the returned value of an arm may be expressions, and they're evaluated only when that arm is
 taken:
 
 ```tessera
-branch found ? return(index.to_s32()) : search(i.add(1))
+branch %found ? return(%index.to_s32()) : search(%i.add(1))
 ```
 
-### One value: `when v:`
+### One value: `when %v:`
 
 Compares one value with constants: integer literals, presets, `Byte` or `Char` literals, or choice members. It
-lowers to an LLVM `switch` (a jump table or a binary search), and a choice `when` without `_` must list every member,
-so adding a member makes each such `when` an error until it's handled. An integer `when v:` needs a `_` arm.
+lowers to an LLVM `switch` (a jump table or a binary search), and a choice `when` without `else` must list every member,
+so adding a member makes each such `when` an error until it's handled. An integer `when %v:` needs an `else` arm.
 
 An arm may list several values, and a value may appear in only one arm. There are no range patterns: test a range in
 the condition form with `between` / `in_range`.
 
 ```tessera
-when c:
-    b'+', b'-'         -> sign(c)
+when %c:
+    b'+', b'-'         -> sign(%c)
     b' ', b'\t', b'\n' -> skip()
-    _                  -> continue
+    else               -> continue
 when:
-    c.between(b'0', b'9') -> digit(c)
-    _                      -> other(c)
+    %c.between(b'0', b'9') -> digit(%c)
+    else                   -> other(%c)
 ```
 
 ```tessera
-when value:
+when %value:
     literal -> target()
     literal -> target()
-    _       -> default()
+    else    -> default()
 ```
 
 ```tessera
-when op:
+when %op:
     1 -> add_op()
     2 -> sub_op()
     3 -> mul_op()
-    _ -> unknown_op()
+    else -> unknown_op()
 
 // exhaustive — tells the compiler every case is handled
-when tag:
+when %tag:
     0 -> handle_zero()
     1 -> handle_one()
-    _ -> unreachable
+    else -> unreachable
 ```
 
 Inline terminators can be used:
 
 ```tessera
-when kind:
+when %kind:
     TokenKind.EOF    -> return(0)
     TokenKind.NUMBER -> read_number()
-    _                -> trap()
+    else             -> trap()
 ```
 
 ### Variants
 
-A `when` on a [variant](Type-System#variant) matches its cases. `Case(name)` binds the case's payload, and the name is
+A `when` on a [variant](Type-System#variant) matches its cases. `Case(%name)` binds the case's payload, and the name is
 visible in that arm's target only; `Case` alone matches without reading the payload. Payload-less matches may share an
-arm; an arm that binds matches one case. Without `_`, every case must be listed.
+arm; an arm that binds matches one case. Without `else`, every case must be listed.
 
 ```tessera
-    block next(iter: Ptr<ListIter<S64>>, total: S64):
-        item : Option<S64> = iter.next()
-        when item:
-            .Present(value) -> next(iter, total.add(value))
-            .Absent          -> return(total)
+    block next(%iter: Ptr<ListIter<S64>>, %total: S64):
+        %item : Option<S64> = %iter.next()
+        when %item:
+            .Present(%value) -> next(%iter, %total.add(%value))
+            .Absent          -> return(%total)
 ```
 
-The cases can be written with the variant's name (`Option.Present(value)`) or, as above, with a leading `.`. The
+The cases can be written with the variant's name (`Option.Present(%value)`) or, as above, with a leading `.`. The
 switch reads the tag with `extractvalue`; an arm that binds reads the payload from a stack copy of the value (see
 [Type System → Variant](Type-System#variant) for the cost).
 
@@ -239,15 +239,15 @@ switch reads the tag with `extractvalue`; an arm that binds reads the payload fr
 new block and a list of block arguments:
 
 ```tessera
-    block narrow(lo: U64, hi: U64):
-        empty : Bool = lo.ge(hi)
-        branch empty ? return(.Absent) : continue
-        mid   : U64 = lo.add(hi.sub(lo).div(2))
-        value : S64 = data[mid].load()
+    block narrow(%lo: U64, %hi: U64):
+        %empty : Bool = %lo.ge(%hi)
+        branch %empty ? return(.Absent) : continue
+        %mid   : U64 = %lo.add(%hi.sub(%lo).div(2))
+        %value : S64 = %data[%mid].load()
         ...
 ```
 
-- A `when` arm can continue too (`_ -> continue`); a `when`'s arms are the lines with `->`, so the first line without
+- A `when` arm can continue too (`else -> continue`); a `when`'s arms are the lines with `->`, so the first line without
   one follows it.
 - A block still ends with a terminator, so a guard with `continue` needs lines after it.
 - `continue` doesn't mean "next iteration" as in C: a loop is a block that jumps to itself, and the next iteration is
@@ -260,7 +260,7 @@ new block and a list of block arguments:
 Exits the routine.
 
 ```tessera
-return(result)  // return a value
+return(%result)  // return a value
 return(0)  // literals are fine
 return()  // Void
 ```
@@ -277,10 +277,10 @@ block dead_code():
     unreachable
 
 // inline (common usage)
-when tag:
+when %tag:
     ResultTag.Ok  -> print_ok()
     ResultTag.Err -> print_err()
-    _             -> unreachable
+    else          -> unreachable
 ```
 
 ---
@@ -290,20 +290,20 @@ when tag:
 An intentional crash. `trap` is a `@noreturn` routine in the prelude (lowered to `llvm.trap`), not a keyword.
 
 ```tessera
-bounds_ok : Bool = i.lt(len)
-branch bounds_ok ? access(i) : trap()
+%bounds_ok : Bool = %i.lt(%len)
+branch %bounds_ok ? access(%i) : trap()
 
 when:
-    is_valid    -> process()
-    is_overflow -> trap()
-    _            -> handle_other()
+    %is_valid    -> process()
+    %is_overflow -> trap()
+    else         -> handle_other()
 ```
 
 `trap()` needs no runtime and prints nothing. For a crash that says why, use `panic`.
 
 ## panic
 
-`panic(code: TrapCode)` and `panic_msg(code: TrapCode, message: String)` (`stdlib/panic.tess`) are `@noreturn`
+`panic(%code: TrapCode)` and `panic_msg(%code: TrapCode, %message: String)` (`stdlib/panic.tess`) are `@noreturn`
 routines. They write one line to stderr and exit with status 101:
 
 ```
@@ -312,7 +312,7 @@ tessera: runtime error: index out of bounds: row 7 of 5        ; panic_msg
 ```
 
 ```tessera
-branch in_bounds ? load(index) : panic(TrapCode.Bounds)
+branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
 ```
 
 `TrapCode` is a `U8` choice. Codes 0 through 63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapAbsent`,
@@ -331,18 +331,18 @@ domain (such as `clamp` with `min > max`).
 Selects a value rather than branching between blocks, so it generates branchless code.
 
 ```tessera
-result : T = cond ? a : b
+%result : T = %cond ? %a : %b
 ```
 
 ```tessera
-is_neg : Bool = x.lt(0)
-neg_x  : S32  = 0.sub(x)
-abs    : S32  = is_neg ? neg_x : x
+%is_neg : Bool = %x.lt(0)
+%neg_x  : S32  = 0.sub(%x)
+%abs    : S32  = %is_neg ? %neg_x : %x
 
-gt  : Bool = a.gt(b)
-max : S32  = gt ? a : b
+%gt  : Bool = %a.gt(%b)
+%max : S32  = %gt ? %a : %b
 
-sign : S32 = is_neg ? -1 : 1
+%sign : S32 = %is_neg ? -1 : 1
 ```
 
 - The operands are already-computed values or literals. Compute both sides first; value select doesn't
@@ -360,30 +360,30 @@ Tessera has no `for` or `while` keywords. Loops are built from block parameters.
 
 ```tessera
 /// sum 0 to n
-routine sum(n: U64) -> U64
+routine sum(%n: U64) -> U64
     block entry():
         jump loop(0, 0)
 
-    block loop(i: U64, acc: U64):
-        done : Bool = i.ge(n)
-        branch done ? return(acc) : loop(i.add(1), acc.add(i))
+    block loop(%i: U64, %acc: U64):
+        %done : Bool = %i.ge(%n)
+        branch %done ? return(%acc) : loop(%i.add(1), %acc.add(%i))
 ```
 
 ### Array Traversal
 
 ```tessera
-routine process_all(arr: Ptr<S32>, len: U64) -> Void
+routine process_all(%arr: Ptr<S32>, %len: U64) -> Void
     block entry():
         jump loop(0)
 
-    block loop(i: U64):
-        done : Bool = i.ge(len)
-        branch done ? return() : process(i)
+    block loop(%i: U64):
+        %done : Bool = %i.ge(%len)
+        branch %done ? return() : process(%i)
 
-    block process(i: U64):
-        elem : S32 = arr[i].load()
+    block process(%i: U64):
+        %elem : S32 = %arr[%i].load()
         // ... process
-        jump loop(i.add(1))
+        jump loop(%i.add(1))
 ```
 
 ### Loop with Mutable State
@@ -392,24 +392,24 @@ Combine a claimed slot with a block-parameter loop. The slot's pointer is thread
 cross-block value:
 
 ```tessera
-routine sum_slot(n: U64) -> U64
+routine sum_slot(%n: U64) -> U64
     block entry():
-        claim total : Ptr<U64>
-        total.store(0)
-        jump loop(0, total)
+        claim %total : Ptr<U64>
+        %total.store(0)
+        jump loop(0, %total)
 
-    block loop(i: U64, total: Ptr<U64>):
-        done : Bool = i.ge(n)
-        branch done ? finish(total) : update(i, total)
+    block loop(%i: U64, %total: Ptr<U64>):
+        %done : Bool = %i.ge(%n)
+        branch %done ? finish(%total) : update(%i, %total)
 
-    block update(i: U64, total: Ptr<U64>):
-        cur : U64 = total.load()
-        total.store(cur.add(i))
-        jump loop(i.add(1), total)
+    block update(%i: U64, %total: Ptr<U64>):
+        %cur : U64 = %total.load()
+        %total.store(%cur.add(%i))
+        jump loop(%i.add(1), %total)
 
-    block finish(total: Ptr<U64>):
-        result : U64 = total.load()
-        return(result)
+    block finish(%total: Ptr<U64>):
+        %result : U64 = %total.load()
+        return(%result)
 ```
 
 For a single accumulator, a block parameter (as in [Basic Loop](#basic-loop)) is simpler. Reach for a slot when
@@ -420,21 +420,21 @@ the state has to be addressed, for example when a callee writes through it.
 ## Nested Loops
 
 ```tessera
-routine visit_grid(rows: U64, cols: U64) -> Void
+routine visit_grid(%rows: U64, %cols: U64) -> Void
     block entry():
         jump outer_loop(0)
 
-    block outer_loop(i: U64):
-        i_done : Bool = i.ge(rows)
-        branch i_done ? return() : inner_loop(i, 0)
+    block outer_loop(%i: U64):
+        %i_done : Bool = %i.ge(%rows)
+        branch %i_done ? return() : inner_loop(%i, 0)
 
-    block inner_loop(i: U64, j: U64):
-        j_done : Bool = j.ge(cols)
-        branch j_done ? outer_loop(i.add(1)) : inner_body(i, j)
+    block inner_loop(%i: U64, %j: U64):
+        %j_done : Bool = %j.ge(%cols)
+        branch %j_done ? outer_loop(%i.add(1)) : inner_body(%i, %j)
 
-    block inner_body(i: U64, j: U64):
-        // ... process (i, j)
-        jump inner_loop(i, j.add(1))
+    block inner_body(%i: U64, %j: U64):
+        // ... process (%i, %j)
+        jump inner_loop(%i, %j.add(1))
 ```
 
 ---

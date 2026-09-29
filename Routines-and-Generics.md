@@ -7,7 +7,7 @@
 ### Free Routine
 
 ```tessera
-routine name<T1, T2>(arg: T1, arg: Ptr<T2>) -> ReturnType
+routine name<T1, T2>(%arg: T1, %arg: Ptr<T2>) -> ReturnType
 require T1: typename, T2: typename
     block entry():
         // ...
@@ -15,18 +15,18 @@ require T1: typename, T2: typename
 ```
 
 ```tessera
-routine add(a: S32, b: S32) -> S32
+routine add(%a: S32, %b: S32) -> S32
     block entry():
-        result : S32 = a.add(b)
-        return(result)
+        %result : S32 = %a.add(%b)
+        return(%result)
 
-routine identity<T>(x: T) -> T
+routine identity<T>(%x: T) -> T
 require T: typename
     block entry():
-        return(x)
+        return(%x)
 ```
 
-Parameters are plain names like any value; the type says whether one is a pointer.
+Parameters are values, so each is written with `%`, pointers included.
 
 ### Type-Associated Routine (namespace)
 
@@ -35,69 +35,69 @@ determines how it's called:
 
 | First parameter        | Kind             | Called as                  |
 |------------------------|------------------|----------------------------|
-| `self: Self`          | member routine   | `val.method(args)`        |
-| `self: Ptr<Self>`     | member routine   | `ptr.method(args)`        |
+| `%self: Self`          | member routine   | `%val.method(args)`        |
+| `%self: Ptr<Self>`     | member routine   | `%ptr.method(args)`        |
 | *(no `self`)*          | typewise routine | `Type.method(args)`        |
 
 **Member routines** dispatch off a receiver:
 
 ```tessera
-routine List<T>.push(self: Ptr<Self>, value: T) -> Void
+routine List<T>.push(%self: Ptr<Self>, %value: T) -> Void
 require T: typename
     block entry():
         // ...
 
-routine String.eq(self: Self, other: Self) -> Bool
+routine String.eq(%self: Self, %other: Self) -> Bool
     block entry():
         // ...
 
-list.push(42)  // self dispatch
-same : Bool = s.eq(t)  // self dispatch
+%list.push(42)  // %self dispatch
+%same : Bool = %s.eq(%t)  // %self dispatch
 ```
 
 **Typewise routines** have no receiver. They are factories or constants that belong to the type but don't operate
 on an instance. Call them through the type's namespace:
 
 ```tessera
-routine List<T>.construct(alloc: Ptr<Allocator>) -> Self
+routine List<T>.construct(%alloc: Ptr<Allocator>) -> Self
 require T: typename
     block entry():
         // ...
 
-list : List<S32>   = List<S32>.construct(alloc)
-none : Option<S64> = Option<S64>.Absent
+%list : List<S32>   = List<S32>.construct(%alloc)
+%none : Option<S64> = Option<S64>.Absent
 ```
 
 Where the type is already known from where the value goes, a leading `.` leaves it out: the owner is the binding's
 type, the parameter's, the block parameter's, or the routine's return type.
 
 ```tessera
-list : List<S32>   = .construct(alloc)
-none : Option<S64> = .Absent
-branch hit ? return(.Present(index)) : return(.Absent)
+%list : List<S32>   = .construct(%alloc)
+%none : Option<S64> = .Absent
+branch %hit ? return(.Present(%index)) : return(.Absent)
 ```
 
 Only typewise routines can be called this way (`.is_present()` is an error), and only where a type is expected: as a
-statement, or at the head of a chain (`.from_bits(b).shr(1)`), there's no owner, so write the type.
+statement, or at the head of a chain (`.from_bits(%b).shr(1)`), there's no owner, so write the type.
 
 In generic code, the type parameter itself is the namespace:
 
 ```tessera
-id : T = .identity()  // resolved to the concrete type at monomorphization
+%id : T = .identity()  // resolved to the concrete type at monomorphization
 ```
 
 A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
 The stdlib uses this when the receiver type is a generic parameter:
 
 ```tessera
-hk : U64 = K.hash(k)  // same as k.hash()
+%hk : U64 = K.hash(%k)  // same as %k.hash()
 ```
 
 **Rules:**
 
 - The namespace is `Type<Params>.method`.
 - Dispatch is static and resolved at compile time. There's no inheritance or virtual dispatch.
-- Any file may add routines to a type declared elsewhere (`routine U64.double(self: Self) -> Self` in a program), as
+- Any file may add routines to a type declared elsewhere (`routine U64.double(%self: Self) -> Self` in a program), as
   long as the type isn't `private`. An added routine can't reuse a name the type already has, and it sees only the
   type's public fields. See [Modules](Modules#routines-on-a-type-from-another-module).
 - Generic types' routines carry their own `require` clause. See [Type System → require](Type-System#require-generic-parameter-declaration).
@@ -108,13 +108,13 @@ Inside a type-associated routine, `Self` is the owning type with all its paramet
 
 ```tessera
 /// without Self
-routine List<T>.construct(alloc: Ptr<Allocator>) -> List<T>
+routine List<T>.construct(%alloc: Ptr<Allocator>) -> List<T>
 
 /// with Self
-routine List<T>.construct(alloc: Ptr<Allocator>) -> Self
+routine List<T>.construct(%alloc: Ptr<Allocator>) -> Self
 ```
 
-`Self` is valid in the return type, in parameter types (`self: Ptr<Self>`), and in bindings and record literals in
+`Self` is valid in the return type, in parameter types (`%self: Ptr<Self>`), and in bindings and record literals in
 the body.
 
 ---
@@ -124,13 +124,13 @@ the body.
 ### Free Routine
 
 ```tessera
-result : S32 = add(a, b)
+%result : S32 = add(%a, %b)
 
 // explicit generic
-r : S64 = identity<S64>(x)
+%r : S64 = identity<S64>(%x)
 
 // inferred generic
-r : S64 = identity(x)
+%r : S64 = identity(%x)
 ```
 
 ### Method Call Resolution
@@ -140,26 +140,26 @@ type-directed:
 
 | Receiver            | Looks up                     | Needs first parameter |
 |---------------------|------------------------------|-----------------------|
-| `v.m(args)`, `v: T` | `T.m(v, args)`            | `self: Self`         |
-| `p.m(args)`, `p: Ptr<T>` | `T.m(p, args)`       | `self: Ptr<Self>`    |
-| `p.m(args)`, `p: Ptr<T>` | `Ptr<T>.m(p, args)`  | `self: Self` (pointer's own routines: `is_null`, `cast`, …) |
+| `%v.m(args)`, `%v: T` | `T.m(%v, args)`            | `%self: Self`         |
+| `%p.m(args)`, `%p: Ptr<T>` | `T.m(%p, args)`       | `%self: Ptr<Self>`    |
+| `%p.m(args)`, `%p: Ptr<T>` | `Ptr<T>.m(%p, args)`  | `%self: Self` (pointer's own routines: `is_null`, `cast`, …) |
 
 The receiver's type must match the kind of `self`. There's no implicit load or address-of: to call a
-`self: Ptr<Self>` routine on a value, put the value in memory first:
+`%self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```tessera
-list_val : List<S32> = .construct(alloc)
-claim list : Ptr<List<S32>>
-list.store(list_val)
-len : U64 = list.length()
+%list_val : List<S32> = .construct(%alloc)
+claim %list : Ptr<List<S32>>
+%list.store(%list_val)
+%len : U64 = %list.length()
 ```
 
 Method calls read left to right (subject, verb, arguments), which follows natural reading order more closely than
 the free-routine form:
 
 ```tessera
-lt : Bool = self.lt(other)  // reads: self is-less-than other
-lt : Bool = slt<S32>(self, other)  // reads: less-than of self and other
+%lt : Bool = %self.lt(%other)  // reads: self is-less-than other
+%lt : Bool = slt<S32>(%self, %other)  // reads: less-than of self and other
 ```
 
 ### Chaining and Nesting
@@ -167,9 +167,9 @@ lt : Bool = slt<S32>(self, other)  // reads: less-than of self and other
 Calls may be chained, and calls may be nested as arguments:
 
 ```tessera
-is_right : Bool = node.bitand(1).ne(0)
-narrow   : S32  = wide.trunc<S32>()
-c_write(1, newline, u64_to_csize(1))
+%is_right : Bool = %node.bitand(1).ne(0)
+%narrow   : S32  = %wide.trunc<S32>()
+c_write(1, %newline, u64_to_csize(1))
 ```
 
 Loads never appear inside an expression. For readability guidance, see
@@ -188,27 +188,27 @@ Loads never appear inside an expression. For readability guidance, see
 | `require Compare<T>`  | T must conform to `Compare` (combined in one clause: `require T: typename, Compare<T>`) |
 
 ```tessera
-routine swap<T>(a: Ptr<T>, b: Ptr<T>) -> Void
+routine swap<T>(%a: Ptr<T>, %b: Ptr<T>) -> Void
 require T: typename
     block entry():
-        va : T = a.load()
-        vb : T = b.load()
-        a.store(vb)
-        b.store(va)
+        %va : T = %a.load()
+        %vb : T = %b.load()
+        %a.store(%vb)
+        %b.store(%va)
         return()
 
 record Array<T, N>
 require T: typename, N: U64
 
-routine sort_insertion<T>(data: Ptr<T>, lo: U64, hi: U64) -> Void
+routine sort_insertion<T>(%data: Ptr<T>, %lo: U64, %hi: U64) -> Void
 require T: typename, Compare<T>
 ```
 
 ### Monomorphization
 
 ```tessera
-swap<S32>(x, y)  // instantiates @"_D.swap<S32>"
-swap<F64>(p, q)  // instantiates @"_D.swap<F64>"
+swap<S32>(%x, %y)  // instantiates @"_D.swap<S32>"
+swap<F64>(%p, %q)  // instantiates @"_D.swap<F64>"
 ```
 
 - A concrete version is generated for each instantiation at compile time.
@@ -225,12 +225,12 @@ Concepts are compile-time contracts: named sets of required routines that a type
 ```tessera
 concept Compare<T>
 require T: typename
-    routine Self.compare(a: Self, b: Self) -> S32
+    routine Self.compare(%a: Self, %b: Self) -> S32
 
 record S64
 conform Equal<S64>, Compare<S64>, Hash<S64>
 
-routine sort_insertion<T>(data: Ptr<T>, lo: U64, hi: U64) -> Void
+routine sort_insertion<T>(%data: Ptr<T>, %lo: U64, %hi: U64) -> Void
 require T: typename, Compare<T>
 ```
 
@@ -247,13 +247,13 @@ An external routine is declared without a body and carries `@external`.
 
 ```tessera
 @[external("c"), symbol("malloc")]
-routine c_malloc(size: CSize) -> Addr
+routine c_malloc(%size: CSize) -> Addr
 
 @[external("c"), symbol("free")]
-routine c_free(ptr: Addr) -> Void
+routine c_free(%ptr: Addr) -> Void
 
 @[external("c"), symbol("write")]
-routine c_write(fd: CInt, buf: Ptr<Byte>, count: CSize) -> CSize
+routine c_write(%fd: CInt, %buf: Ptr<Byte>, %count: CSize) -> CSize
 ```
 
 Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C types whose width depends on the target.
@@ -262,13 +262,13 @@ Use [C ABI aliases](Type-System#c-abi-aliases) (`CInt`, `CSize`, …) for C type
 
 ```tessera
 @[external("c"), symbol("printf"), variadic]
-routine c_printf(fmt: Ptr<Byte>) -> S32
+routine c_printf(%fmt: Ptr<Byte>) -> S32
 ```
 
 Arguments after the declared ones get C's default promotions. Always bind a variadic C routine with `@variadic`,
-never with a fixed-arity signature such as `routine c_printf_f(fmt: Ptr<Byte>, x: F64) -> S32`. A variadic call
+never with a fixed-arity signature such as `routine c_printf_f(%fmt: Ptr<Byte>, %x: F64) -> S32`. A variadic call
 passes arguments differently: on Windows x64 a double also goes in an integer register, and on x86-64 SysV the
-caller sets `al` to the number of vector registers used. A fixed-arity binding skips both, so printf reads the
+caller sets `%al` to the number of vector registers used. A fixed-arity binding skips both, so printf reads the
 wrong register (a playground printed `0.000000` for `3.14` this way).
 
 ### LLVM Intrinsics (`@template`)
@@ -277,12 +277,12 @@ wrong register (a playground printed `0.000000` for `3.14` this way).
 prelude is built:
 
 ```tessera
-@[external("llvm"), template("{result} = sext {From} {val} to {To}")]
-routine sext<From, To>(val: From) -> To
+@[external("llvm"), template("{result} = sext {From} {%val} to {To}")]
+routine sext<From, To>(%val: From) -> To
 require From: typename, To: typename
 
-@[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {val})")]
-routine popcount<T>(val: T) -> T
+@[external("llvm"), template("{result} = call {T} @llvm.ctpop.{T}({T} {%val})")]
+routine popcount<T>(%val: T) -> T
 require T: typename
 ```
 
@@ -292,7 +292,7 @@ Template variables:
 |--------------------------|-----------------------------------|
 | `{result}`               | the output SSA name               |
 | `{T}`, `{From}`, `{To}`  | generic type parameters, by name  |
-| `{val}`, `{a}`           | arguments, by name                |
+| `{%val}`, `{%a}`         | arguments, by name with `%`       |
 
 ---
 
@@ -327,10 +327,10 @@ object file symbol: _D.List<S32>.push
 
 ```tessera
 @[export("my_func")]
-routine my_func(x: S32) -> S32
+routine my_func(%x: S32) -> S32
     block entry():
-        r : S32 = x.mul(2)
-        return(r)
+        %r : S32 = %x.mul(2)
+        return(%r)
 ```
 
 `@export` adds a plain symbol alias, so C can call the routine as `my_func`:
@@ -353,24 +353,24 @@ record Animal
     state    : Addr
 
 @callconv("c")
-routine dog_speak(state: Addr) -> Void
+routine dog_speak(%state: Addr) -> Void
     block entry():
         // ...
         return()
 
 routine make_dog() -> Animal
     block entry():
-        dog : Animal = Animal { speak_fn: dog_speak, state: null }
-        return(dog)
+        %dog : Animal = Animal { speak_fn: dog_speak, state: null }
+        return(%dog)
 
-routine Animal.speak(self: Ptr<Self>) -> Void
+routine Animal.speak(%self: Ptr<Self>) -> Void
     block entry():
-        speak_fn : Callable<@callconv("c"), (Addr,), Void> = self.speak_fn.load()
-        state    : Addr                                    = self.state.load()
-        speak_fn.call(state)  // an indirect call
+        %speak_fn : Callable<@callconv("c"), (Addr,), Void> = %self.speak_fn.load()
+        %state    : Addr                                    = %self.state.load()
+        %speak_fn.call(%state)  // an indirect call
         return()
 ```
 
 A `Callable` value is called with `.call(args)`. One stored in memory is loaded first, like any other value:
-`obj.speak_fn(args)` is an error, because it would read the field without a `.load()`. The two steps keep both costs
+`%obj.speak_fn(args)` is an error, because it would read the field without a `.load()`. The two steps keep both costs
 visible: the load of the function pointer and the indirect call.

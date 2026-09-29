@@ -11,30 +11,30 @@ comments. (Until 2026-09-28 comments started with `;`; the compiler now rejects 
 
 ```tessera
 // full-line comment
-x : S64 = 42  // trailing comment
+%x : S64 = 42  // trailing comment
 
 /// Divides with remainder. The divisor must be nonzero.
 ///
-/// - `u`: the dividend
-/// - `d`: the divisor
-routine u256_divrem(u: U256, d: U256) -> U256DivRem
+/// - `%u`: the dividend
+/// - `%d`: the divisor
+routine u256_divrem(%u: U256, %d: U256) -> U256DivRem
 ```
 
 A doc comment documents what directly follows it: a declaration (routine, record, choice, preset, concept, conform,
 or the attribute line above one), a record field, a choice member, or a concept's required routine. Its text is
 Markdown: `` `code` ``, lists, and paragraphs separated by a `///` line. Parameters are described in a list, by
-name. File headers, section rules (`// -- limbs ---`), and comments inside routine bodies are plain
+their sigiled names. File headers, section rules (`// -- limbs ---`), and comments inside routine bodies are plain
 `//` comments.
 
 ---
 
-## Keywords (23)
+## Keywords (25)
 
 | Group        | Keywords                                                                                |
 |--------------|-----------------------------------------------------------------------------------------|
-| Declarations | `routine`, `block`, `record`, `choice`, `variant`, `preset`, `concept`, `conform`, `when`, `require`, `typename`, `private` |
+| Declarations | `routine`, `block`, `record`, `choice`, `variant`, `preset`, `concept`, `conform`, `when`, `require`, `typename`, `private`, `internal` |
 | Modules      | `module`, `import`                                                                      |
-| Terminators  | `jump`, `branch`, `when`, `return`, `unreachable`, `continue`                           |
+| Terminators  | `jump`, `branch`, `when`, `else`, `return`, `unreachable`, `continue`                   |
 | Memory       | `claim`                                                                                 |
 | Literals     | `true`, `false`, `null`                                                                 |
 
@@ -43,25 +43,21 @@ name. File headers, section rules (`// -- limbs ---`), and comments inside routi
 Contextual names that are not keywords:
 
 - `Self`: the owning type inside a type-associated routine or concept (see [Type System](Type-System#self))
-- `_`: the default arm of `when`
 - `trap`: an ordinary `@noreturn` routine in the prelude
 
 ---
 
-## Names
+## Sigils
 
-Values, types, routines, blocks, fields, and presets are all plain names; there are no sigils. Conventions keep the
-kinds apart at a glance: types, type parameters, and choice members and variant cases are PascalCase (`List`, `T`,
-`Color.Red`), presets are UPPER_CASE (`NODE_KEYS`), and values, routines, fields, and blocks are snake_case.
+| Sigil | Marks                                                  | Example                      |
+|-------|--------------------------------------------------------|------------------------------|
+| `%`   | a value: parameters, block parameters, bindings, pointers included | `%count: U64`, `%list: Ptr<List<S32>>` |
+| `@`   | attribute                                              | `@noreturn`                  |
 
-A bare name in a routine body is a value when one is in scope there: a routine parameter, a parameter of the current
-block, a binding above it in the block, or the payload a `when` arm binds (in that arm's target). Otherwise it's a
-routine or a preset. A value may not take the name of a routine or preset the file can see ("'copy' names a value
-here and routine 'copy'; rename the value"), so a bare name always means one thing. Blocks are a separate namespace:
-their names appear only as targets of `jump`, `branch`, and `when`.
-
-`%` and `#` may still start a name, as ordinary characters with no meaning (`%x` and `x` are different names); values
-were written `%value` and `#pointer` before 2026-09-29. `@` starts an attribute.
+Every value is written with `%`, whatever its type: the type at its binding says whether it's a pointer. Types,
+routines, blocks, fields, and presets carry no sigil, so a value never collides with any of them (`%round` and the
+routine `round` are different names), and a new keyword never breaks a program. `#` has no meaning; it's an ordinary
+character that may start a name. (Until 2026-09-29, `#` marked pointers; see Roadmap #52.)
 
 ---
 
@@ -90,7 +86,7 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 |--------------------------|--------------------|---------------------------------|
 | Types, concepts          | `PascalCase`       | `Dict`, `Compare`            |
 | Routines, fields, blocks | `snake_case`       | `push_back`, `entries_count`    |
-| Values (`%` / `#`)       | `snake_case`       | `next_i`, `new_data`          |
+| Values (`%`)             | `snake_case`       | `%next_i`, `%new_data`          |
 | Presets, choice variants   | `UPPER_SNAKE_CASE` | `NODE_KEYS`, `TokenKind.EOF`    |
 
 ---
@@ -104,14 +100,14 @@ record Point  // declaration header
 require T: typename  // require / conform clauses: column 0, right after the header
     x : F32  // members: one level in
 
-routine f(n: U64) -> U64  // routine header
+routine f(%n: U64) -> U64  // routine header
     block entry():  // blocks: one level in
-        m : U64 = n.add(1)  // statements: two levels in
-        return(m)
+        %m : U64 = %n.add(1)  // statements: two levels in
+        return(%m)
 ```
 
 - One statement per line.
-- `when:` / `when v:` arms go one level below the terminator.
+- `when:` / `when %v:` arms go one level below the terminator.
 
 ### Line Continuation
 
@@ -122,13 +118,13 @@ A statement can span lines in two ways:
 
    ```tessera
    routine dijkstra(
-       graph:  Ptr<Graph>,
-       source: S64,
-       dist:   Ptr<S64>,
-       alloc:  Ptr<Allocator>
+       %graph:  Ptr<Graph>,
+       %source: S64,
+       %dist:   Ptr<S64>,
+       %alloc:  Ptr<Allocator>
    ) -> Void
 
-   list : Self = Self {
+   %list : Self = Self {
        data: null,
        length: 0
    }
@@ -137,8 +133,8 @@ A statement can span lines in two ways:
 2. **Trailing backslash.** Anywhere else, a line ending in `\` continues on the next line:
 
    ```tessera
-   branch better ? improve(i, v, new_dist) \
-                  : edge_loop(i.add(1))
+   branch %better ? improve(%i, %v, %new_dist) \
+                  : edge_loop(%i.add(1))
    ```
 
 ---

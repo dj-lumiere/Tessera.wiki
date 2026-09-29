@@ -28,10 +28,10 @@ Machine Code
 
 Recognizes:
 
-- 23 keywords
+- 25 keywords
 - No operators (all operations are method calls)
-- `@` for attributes; `%` and `#` are ordinary name characters (no sigils)
-- Punctuation (`->`, `?`, `_`, `.`, `::`, ...)
+- 2 sigils (`%` for values, `@` for attributes)
+- Punctuation (`->`, `?`, `.`, `::`, ...)
 - Line continuation (`\` at end of line; newlines inside `()`, `[]`, `{}`)
 - Literals (integer, float, `b'…'` byte, `'…'` char, string)
 - Identifiers
@@ -58,7 +58,7 @@ Estimated effort: 2 to 3 weeks.
 
 ### Semantic Analysis
 
-- Name resolution (values in scope, modules, imports) and type checking (argument type matching)
+- Name resolution (modules, imports) and type checking (argument type matching)
 - Generic instantiation (monomorphization)
 - Concept checking: `conform` declarations have the required routines; `require` constraints hold at each instantiation
 - Symbol resolution (namespace), method-call resolution by receiver type
@@ -76,9 +76,9 @@ Main transformations:
 
 - Block parameters → LLVM IR `phi` nodes (or direct SSA)
 - `claim` → `alloca` instruction
-- `p.load()` / `p.store(v)` → `load` / `store` (LLVM templates on `Ptr<T>` and `Addr`)
-- Place expressions (`p.f`, `p[i]`) → `getelementptr`
-- `branch`, `when:` → `br`; `when v:` → `switch`
+- `%p.load()` / `%p.store(%v)` → `load` / `store` (LLVM templates on `Ptr<T>` and `Addr`)
+- Place expressions (`%p.f`, `%p[i]`) → `getelementptr`
+- `branch`, `when:` → `br`; `when %v:` → `switch`
 - `@template` routines → template substitution
 - `@llvm("…")` records → the named LLVM type (integers, floats, `Bool`, `Ptr`, `Array`)
 
@@ -295,10 +295,10 @@ List<F64>.push call encountered
 ## LLVM IR Output Example
 
 ```tessera
-routine add(a: S32, b: S32) -> S32
+routine add(%a: S32, %b: S32) -> S32
     block entry():
-        result : S32 = a.add(b)
-        return(result)
+        %result : S32 = %a.add(%b)
+        return(%result)
 ```
 
 →
@@ -314,13 +314,13 @@ entry:
 ---
 
 ```tessera
-routine binary_search(arr: Ptr<S32>, length: U64, target: S32) -> S64
+routine binary_search(%arr: Ptr<S32>, %length: U64, %target: S32) -> S64
     block entry():
-        jump loop(0, length)
+        jump loop(0, %length)
 
-    block loop(lo: U64, hi: U64):
-        done : Bool = lo.ge(hi)
-        branch done ? return(-1) : check(lo, hi)
+    block loop(%lo: U64, %hi: U64):
+        %done : Bool = %lo.ge(%hi)
+        branch %done ? return(-1) : check(%lo, %hi)
 ```
 
 →

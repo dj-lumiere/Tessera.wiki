@@ -16,7 +16,7 @@ pieces of the level below:
 operation → block → routine → module → solution
 ```
 
-- An **operation** is one explicit step: a named method (`a.add(b)`), a load (`p.load()`), a store (`p.store(v)`), a stack slot (`claim`), or
+- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`%p.load()`), a store (`%p.store(%v)`), a stack slot (`claim`), or
   a call. There are no operators, so each operation names what it does.
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
   ends in exactly one terminator (`jump`, `branch`, `when`, `return`).
@@ -62,7 +62,7 @@ the language design.
 | **Block + branch + jump**            | Explicit control flow            |
 | **`load()`, `store()`, claim**      | Explicit memory                  |
 | **All routine calls visible**        | Cost is explicit                 |
-| **Typed bindings** (`x : T = ...`)   | Every value's type at its definition |
+| **Sigil** (`%`)                      | Values stand apart from everything else |
 
 ### Features that don't break IR discipline (zero compile-time / runtime cost)
 
@@ -113,7 +113,7 @@ the language design.
 ## Design Principles
 
 1. **Explicitness first:** all control flow, memory, and conversions are visible.
-2. **Small specification:** 23 keywords, few enough to learn in full.
+2. **Small specification:** 25 keywords, few enough to learn in full.
 3. **Cost visibility:** all routine calls, allocations, and dispatches are explicit.
 4. **Single-threaded v0.1:** multithreading comes in v0.5+.
 5. **Minimal compiler core:** even integers, floats, `Bool`, and `Ptr`, and their operations, are defined in the stdlib (`@llvm` types, `@template` intrinsics).
@@ -127,8 +127,8 @@ Six properties define what Tessera is at a design level:
 **1. Machine visibility + compile-time abstraction are separate layers**
 All runtime operations are visible in the source: there is no hidden dispatch, allocation, or control flow. Compile-time abstractions (generics, concepts, monomorphization) are used freely, but they are erased before runtime. The two layers are strictly separated: what exists at runtime is visible, and what doesn't exist at runtime costs nothing.
 
-**2. Memory is a call, not a symbol**
-Every binding states its type (`x : S64 = ...`), and memory is touched only by a `load` or `store` call; `=` only binds. Reading a line of Tessera tells you whether memory is accessed without any marks on the names: the IR feel comes from explicit operations, blocks, and SSA bindings, not from sigils.
+**2. Values are marked; memory is a call**
+Every value is written `%name`, so a value never shares a name with a routine, type, block, or keyword, and adding a keyword never breaks a program. Every binding states its type, and memory is touched only by a `load` or `store` call; `=` only binds. Reading any line of Tessera tells you which names are values and whether memory is accessed.
 
 **3. Block parameters + explicit terminators**
 Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes: values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `when`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.
@@ -161,7 +161,7 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 |----------------|----------------------------|-------------------------------------------------------|
 | Generics       | **Included**               | Omitting would be outdated in 2026                    |
 | Loop           | **Block parameters only**  | for/while weakens identity                            |
-| Method sugar   | **Included**               | `obj` is already visible, sugar is short and natural |
+| Method sugar   | **Included**               | `%obj` is already visible, sugar is short and natural |
 | Integer types  | **Signed, unsigned** | `S8` to `S256`, `U8` to `U256`, plus `Byte` for memory; overflow panics |
 | Mangling       | **LLVM quoted identifier** | Simple, user-friendly                                 |
 
@@ -170,5 +170,5 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 ## Next Steps
 
 - [Quick Start](Quick-Start): verify syntax with real code
-- [Type System](Type-System): types in detail
+- [Type System](Type-System): types and sigils in detail
 - [Control Flow](Control-Flow): blocks, jumps, and branches

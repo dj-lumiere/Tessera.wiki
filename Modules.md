@@ -26,8 +26,8 @@ module Standard::Format
   modules, then a type, then a member:
 
 ```tessera
-x : F128 = Standard::Core::F128.from_bits(bits)
-Standard::Format::represent_with(out, n, spec)
+%x : F128 = Standard::Core::F128.from_bits(%bits)
+Standard::Format::represent_with(%out, %n, %spec)
 ```
 
 - The stdlib is one module, with submodules below it.
@@ -57,8 +57,8 @@ import Standard::Format
 - An import makes the module's public names usable unqualified in the importing file (in effect since
   2026-09-29). A file also sees its own module's names. An import isn't re-exported, and it doesn't reach
   submodules (`import Standard` doesn't bring in `Standard::Format`'s names).
-- A qualified path reaches any public name without an import: `Standard::Format::write_str(out, "x")`,
-  `l : Standard::Collections::List<S64> = ...`. The built-in types answer to `Standard::Core::S64` as well as `S64`.
+- A qualified path reaches any public name without an import: `Standard::Format::write_str(%out, "x")`,
+  `%l : Standard::Collections::List<S64> = ...`. The built-in types answer to `Standard::Core::S64` as well as `S64`.
 - A name the file can't see is an error that says where it is: "record 'List' is in Standard::Collections; import
   Standard::Collections or write Standard::Collections::...".
 - Names are still unique across the solution for now (the checker's rule is stricter than "unique under its
@@ -69,14 +69,14 @@ import Standard::Format
 Decided 2026-09-29. A routine declared in the type's own module goes wherever the type goes, like Rust's inherent
 methods: `List<T>.push` needs no import beyond whatever names `List`. A routine another module adds to the type needs
 that module imported, like C#'s extension methods: `S64.represent` is declared in `Standard::Format`, so
-`n.represent(out)` needs `import Standard::Format`.
+`%n.represent(%out)` needs `import Standard::Format`.
 
 One exception keeps generic code working: a call on a value whose type came from a type parameter finds the routine
-whatever module declares it. `Option<T>.represent` (in `Standard::Core`) calls `value.diagnose(out)` for its
+whatever module declares it. `Option<T>.represent` (in `Standard::Core`) calls `%value.diagnose(%out)` for its
 payload; with `T = S64`, that's `Standard::Format`'s `S64.diagnose`, which Core doesn't import. The routine's
 constraint (`T: Diagnose<T>`) already vouches for the method, and the conformance was checked where it was declared.
 
-`write(out, "...")` and `print("...")` call `Standard::Format::write_str` through its path, so printing text needs
+`write(%out, "...")` and `print("...")` call `Standard::Format::write_str` through its path, so printing text needs
 no import; a value in braces calls its `represent`, which follows the rule above.
 
 ### Aliases
@@ -138,7 +138,7 @@ handling, zeroing) would be a different attribute if it's ever needed. The compi
 reference from another file is an error ("routine 'u256_limb' is private to stdlib/div256.tess").
 
 ```tessera
-private routine audit(a: Account) -> Bool  // only this file can call it
+private routine audit(%a: Account) -> Bool  // only this file can call it
 
 record Account
     id : U64
@@ -155,7 +155,7 @@ records how to link and call it (symbol, calling convention), the way `@external
 
 ```tessera
 @[symbol("_ZN3Std6Format9write_strENS_4Arch3PtrINS0_8FdWriterEEENS_6StringE"), callconv("c")]
-routine write_str(out: Ptr<FdWriter>, text: String) -> Void
+routine write_str(%out: Ptr<FdWriter>, %text: String) -> Void
 ```
 
 It's written in the same language, with no separate header format, and it controls what other solutions see.
@@ -201,6 +201,7 @@ makes two things part of the ABI:
   symbols follow the Itanium C++ mangling exactly: `Standard::Format::write_str` becomes `_ZN8Standard6Format9write_strE`
   followed by its parameter types. That keeps the ABI close to C++'s. Every type, including `Ptr<T>`, `S128`, and
   `BF16`, is mangled as a named type by its path (`Standard::Core::S128` is `N8Standard4Core4S128E`), not as a C++ built-in.
+  Sigils don't appear in symbols.
 - **Record layout.** The default follows std430. std140 and other layouts are chosen per record with an attribute.
 
 The stdlib's root module is `Standard` (renamed from `Std` on 2026-09-28). It aims to follow the system ABI; where it can't, adapter modules translate
@@ -232,7 +233,7 @@ only on the ones above it:
 | Layer | Modules | Needs | Holds |
 |-------|---------|-------|-------|
 | core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Std::Arch`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Represent`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
-| alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `p.free(alloc)`; allocators that need no OS, such as an arena over a caller's buffer |
+| alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `%p.free(%alloc)`; allocators that need no OS, such as an arena over a caller's buffer |
 | collections | `Standard::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
 | os | `Standard::Os` | alloc, libc / POSIX | `FdWriter`, `StdoutWriter`, the `io` binding, the `malloc` heap allocator, the default panic handler, process exit |
 
@@ -244,7 +245,7 @@ parameter, so moving them costs nothing at the call sites. `Array<T, N>` stays i
 Two things in today's files have to move to keep the layers clean:
 
 - **panic.** `panic` writes a message to stderr and exits, which needs an OS. In the proposal, `Standard::Core` declares
-  the handler as a link-time symbol (an `@external` routine, say `tessera_panic_handler(code: TrapCode, message:
+  the handler as a link-time symbol (an `@external` routine, say `tessera_panic_handler(%code: TrapCode, %message:
   String)`), `Standard::Os` exports the current behavior as the default, and a bare-metal program exports its own (halt,
   blink an LED, reset). A program that uses neither gets a link error that names the missing handler.
 - **memcpy and memset.** `zero` and `copy` call libc today. In core they would use the LLVM intrinsics, which on a

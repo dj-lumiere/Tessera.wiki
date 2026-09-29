@@ -31,12 +31,12 @@ because C needed a "can't be negative" signal. That conflation causes many bugs:
 
 Tessera separates the two meanings:
 
-- A `U` type means "non-negative", not "modular". Overflow panics in both `S` and `U` types, so `len.sub(1)` on an
+- A `U` type means "non-negative", not "modular". Overflow panics in both `S` and `U` types, so `%len.sub(1)` on an
   empty list stops the program instead of producing a huge index.
 - Modular arithmetic is asked for by name: `add_wrap`, `mul_wrap`. Saturation is `_clamp`, and `_checked` returns an
   `Option`.
 - There's no implicit conversion between `S` and `U`. Comparing an `S64` with a `U64` is a type error; convert one
-  side explicitly (`n.to_u64()` panics on a negative value, `to_u64_checked` returns `absent`).
+  side explicitly (`%n.to_u64()` panics on a negative value, `to_u64_checked` returns `absent`).
 - A `Byte` isn't a number at all. `U8.from_byte` / `S8.from_byte` say how to read it.
 
 **CSize and friends.** C ABI aliases like `CSize` exist for FFI boundaries, where they represent the C type at the
@@ -53,9 +53,9 @@ the loop state is always visible.
 // equivalent to for (i = 0; i < n; i++)
 jump loop(0)
 
-block loop(i: U64):
-    done : Bool = i.ge(n)
-    branch done ? exit() : body(i)
+block loop(%i: U64):
+    %done : Bool = %i.ge(%n)
+    branch %done ? exit() : body(%i)
 ```
 
 `for` / `while` hide control flow and weaken Tessera's identity as an IR-style language. Loop sugar (`while` / `again`)
@@ -70,14 +70,14 @@ was tried and dropped: readability comes from decomposing code into well-named b
 shows when deallocation happens.
 
 ```tessera
-heap : Allocator = make_heap_allocator()
-claim alloc : Ptr<Allocator>
-alloc.store(heap)
-data : Ptr<S32> = allocate<S32>(alloc, 100)
+%heap : Allocator = make_heap_allocator()
+claim %alloc : Ptr<Allocator>
+%alloc.store(%heap)
+%data : Ptr<S32> = allocate<S32>(%alloc, 100)
 
 // ... use
 
-data.free(alloc)  // explicit release
+%data.free(%alloc)  // explicit release
 ```
 
 ---
@@ -94,8 +94,8 @@ LLVM IR's phi syntax is awkward:
 Block parameters read like function arguments:
 
 ```tessera
-block loop(i: U64, sum: S64):
-    // i and sum are this block's inputs
+block loop(%i: U64, %sum: S64):
+    // %i and %sum are this block's inputs
 ```
 
 The semantics are identical, and block parameters are lowered to phi nodes during code generation. They also make
@@ -105,8 +105,8 @@ the [visibility rule](Control-Flow#visibility) simple: a block sees only what it
 
 ## Why no operators or operator overloading?
 
-Operators hide what operation happens, and on what types. `a.add(b)` is unambiguously integer addition that
-panics on overflow, and `a.add_wrap(b)` asks for modular arithmetic by name. A hypothetical `a + b` would hide
+Operators hide what operation happens, and on what types. `%a.add(%b)` is unambiguously integer addition that
+panics on overflow, and `%a.add_wrap(%b)` asks for modular arithmetic by name. A hypothetical `%a + %b` would hide
 which of those runs. Named methods make semantics and cost visible at every use site, and every binding states the type that decides
 signedness.
 
@@ -136,11 +136,11 @@ record Div2By1
     quotient  : U64
     remainder : U64
 
-r : Div2By1 = div_2by1(u1, u0, d, v)
-q : U64     = r.quotient
+%r : Div2By1 = div_2by1(%u1, %u0, %d, %v)
+%q : U64     = %r.quotient
 ```
 
-Multiple return values (`-> (U64, U64)`, `return(q, r)`) would be a tuple too, only one that can't be stored, so
+Multiple return values (`-> (U64, U64)`, `return(%q, %r)`) would be a tuple too, only one that can't be stored, so
 the question is whether Tessera needs tuples at all. It doesn't: a record costs nothing a tuple wouldn't (a
 one-field record lowers to its field, a larger one to one LLVM struct), its field names say what each part is where a
 tuple would say `.0`, and a tuple type would need its own rules for generics, `Equal` / `Hash`, mangling, and module
@@ -191,22 +191,22 @@ Exceptions hide control flow. In Tessera, the split is:
 choice ParseError: U32
     NotADigit : 1
 
-routine parse_digit(c: Byte) -> Result<U64, ParseError>
+routine parse_digit(%c: Byte) -> Result<U64, ParseError>
     block entry():
-        is_digit : Bool = c.ge(b'0').bitand(c.le(b'9'))
-        branch is_digit ? ok() : fail()
+        %is_digit : Bool = %c.ge(b'0').bitand(%c.le(b'9'))
+        branch %is_digit ? ok() : fail()
 
     block fail():
-        r : Result<U64, ParseError> = .Failure(ParseError.NotADigit)
-        return(r)
+        %r : Result<U64, ParseError> = .Failure(ParseError.NotADigit)
+        return(%r)
 
     block ok():
-        v : U64                     = c.to_u8().sub(b'0'.to_u8()).to_u64()
-        r : Result<U64, ParseError> = .Success(v)
-        return(r)
+        %v : U64                     = %c.to_u8().sub(b'0'.to_u8()).to_u64()
+        %r : Result<U64, ParseError> = .Success(%v)
+        return(%r)
 ```
 
-Propagation is explicit: a `when` on the `Result` with `.Success(value)` and `.Failure(error)` arms. There's no `?` operator, because it would hide an early
+Propagation is explicit: a `when` on the `Result` with `.Success(%value)` and `.Failure(%error)` arms. There's no `?` operator, because it would hide an early
 return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`, iterators). See
 [Standard Library → Result](Standard-Library#result-typesresulttess).
 

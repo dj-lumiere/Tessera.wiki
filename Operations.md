@@ -9,14 +9,14 @@ use site.
 
 | Absent syntax | Use instead                          |
 |---------------|--------------------------------------|
-| `+` `-` `*`   | `a.add(b)`, `a.sub(b)`, `a.mul(b)` |
-| `/`, `%`      | `a.div(b)`, `a.rem(b)` (signed or unsigned by the operand type) |
-| `&` `\|` `^` `~` | `a.bitand(b)`, `a.bitor(b)`, `a.bitxor(b)`, `a.bitnot()` |
-| `==`, `!=`    | `a.eq(b)`, `a.ne(b)`             |
-| `<`, `>`, …   | `a.lt(b)`, `a.gt(b)`, `a.le(b)`, `a.ge(b)` |
-| `<<`, `>>`    | `a.shl(b)`, `a.shr(b)` (arithmetic on `S`, logical on `U`) |
-| `&&`, `\|\|`  | `a.bitand(b)` on `Bool` (both sides evaluated), or explicit `branch` |
-| `-x`          | `x.neg()`                           |
+| `+` `-` `*`   | `%a.add(%b)`, `%a.sub(%b)`, `%a.mul(%b)` |
+| `/`, `%`      | `%a.div(%b)`, `%a.rem(%b)` (signed or unsigned by the operand type) |
+| `&` `\|` `^` `~` | `%a.bitand(%b)`, `%a.bitor(%b)`, `%a.bitxor(%b)`, `%a.bitnot()` |
+| `==`, `!=`    | `%a.eq(%b)`, `%a.ne(%b)`             |
+| `<`, `>`, …   | `%a.lt(%b)`, `%a.gt(%b)`, `%a.le(%b)`, `%a.ge(%b)` |
+| `<<`, `>>`    | `%a.shl(%b)`, `%a.shr(%b)` (arithmetic on `S`, logical on `U`) |
+| `&&`, `\|\|`  | `%a.bitand(%b)` on `Bool` (both sides evaluated), or explicit `branch` |
+| `-x`          | `%x.neg()`                           |
 
 ---
 
@@ -26,33 +26,33 @@ Operations come in two layers:
 
 | Layer              | Where                    | Form                        | Used by                     |
 |--------------------|--------------------------|-----------------------------|-----------------------------|
-| Type methods       | `stdlib/types/*.tess`    | `a.add(b)`                | user code                   |
-| Prelude intrinsics | `stdlib/prelude.tess` | `add<S64>(a, b)`          | the type methods themselves |
+| Type methods       | `stdlib/types/*.tess`    | `%a.add(%b)`                | user code                   |
+| Prelude intrinsics | `stdlib/prelude.tess` | `add<S64>(%a, %b)`          | the type methods themselves |
 
 The prelude intrinsics are free generic routines that map 1:1 to LLVM instructions through `@template`:
 
 ```tessera
-@[external("llvm"), template("{result} = sdiv {T} {a}, {b}")]
-routine sdiv<T>(a: T, b: T) -> T
+@[external("llvm"), template("{result} = sdiv {T} {%a}, {%b}")]
+routine sdiv<T>(%a: T, %b: T) -> T
 require T: typename
 ```
 
 Each type then exposes them as member routines, adding the checks the language promises:
 
 ```tessera
-routine S64.div(self: Self, other: Self) -> Self
+routine S64.div(%self: Self, %other: Self) -> Self
     block entry():
         // ... panic on a zero divisor or MIN.div(-1) ...
-        r : Self = sdiv<Self>(self, other)
-        return(r)
+        %r : Self = sdiv<Self>(%self, %other)
+        return(%r)
 ```
 
 A method can also be the template itself. The ordered integer comparisons work this way, so the prelude has no
 `slt` / `ult` family: signedness belongs to the type, and `S64.lt` is simply `icmp slt`.
 
 ```tessera
-@[external("llvm"), template("{result} = icmp slt i64 {self}, {other}")]
-routine S64.lt(self: Self, other: Self) -> Bool
+@[external("llvm"), template("{result} = icmp slt i64 {%self}, {%other}")]
+routine S64.lt(%self: Self, %other: Self) -> Bool
 ```
 
 User code calls the method form. Where LLVM has separate signed and unsigned instructions, the intrinsics keep both
@@ -73,7 +73,7 @@ names and the methods pick by type:
 
 Intrinsics without a method wrapper (`ptrtoint`, `inttoptr`) and conversions between types with no named method
 are called in their free form with both types spelled
-out, for example `ptrtoint<Ptr<T>, U64>(p)`.
+out, for example `ptrtoint<Ptr<T>, U64>(%p)`.
 
 ---
 
@@ -86,40 +86,40 @@ overflow panic with `TrapCode.Overflow`; see [Semantics](#semantics) for the `_c
 ### Arithmetic
 
 ```tessera
-c : S32 = a.add(b)  // panics on overflow
-c : S32 = a.sub(b)
-c : S32 = a.mul(b)
-c : S32 = a.neg()  // S only
-c : S32 = a.abs()  // S only; S32.MIN.abs() panics
-c : S32 = a.pow(e)
-c : S32 = a.min(b)
-c : S32 = a.max(b)
-d : U32 = a.abs_diff(b)  // |a - b| as the unsigned type, never overflows
-w : S64 = a.mul_wide(b)  // the full double-width product (up to 128-bit operands)
+%c : S32 = %a.add(%b)  // panics on overflow
+%c : S32 = %a.sub(%b)
+%c : S32 = %a.mul(%b)
+%c : S32 = %a.neg()  // S only
+%c : S32 = %a.abs()  // S only; S32.MIN.abs() panics
+%c : S32 = %a.pow(%e)
+%c : S32 = %a.min(%b)
+%c : S32 = %a.max(%b)
+%d : U32 = %a.abs_diff(%b)  // |a - b| as the unsigned type, never overflows
+%w : S64 = %a.mul_wide(%b)  // the full double-width product (up to 128-bit operands)
 ```
 
 ### Division and Remainder
 
 ```tessera
-q : S32 = a.div(b)  // truncates toward zero; panics on a zero divisor or MIN.div(-1)
-r : S32 = a.rem(b)  // sign follows a
-q : S32 = a.div_euclid(b)
-r : S32 = a.rem_euclid(b)
-q : U32 = u.div_ceil(v)  // U only
+%q : S32 = %a.div(%b)  // truncates toward zero; panics on a zero divisor or MIN.div(-1)
+%r : S32 = %a.rem(%b)  // sign follows %a
+%q : S32 = %a.div_euclid(%b)
+%r : S32 = %a.rem_euclid(%b)
+%q : U32 = %u.div_ceil(%v)  // U only
 ```
 
 ### Bitwise and Shifts
 
 ```tessera
-c : S32 = a.bitand(b)
-c : S32 = a.bitor(b)
-c : S32 = a.bitxor(b)
-c : S32 = a.bitnot()
+%c : S32 = %a.bitand(%b)
+%c : S32 = %a.bitor(%b)
+%c : S32 = %a.bitxor(%b)
+%c : S32 = %a.bitnot()
 
-r : S32 = v.shl(n)  // left shift
-r : S32 = v.shr(n)  // right shift: arithmetic (sign-fills) on S, logical (zero-fills) on U
-r : S32 = v.rotl(n)  // rotate left
-r : S32 = v.rotr(n)  // rotate right
+%r : S32 = %v.shl(%n)  // left shift
+%r : S32 = %v.shr(%n)  // right shift: arithmetic (sign-fills) on S, logical (zero-fills) on U
+%r : S32 = %v.rotl(%n)  // rotate left
+%r : S32 = %v.rotr(%n)  // rotate right
 ```
 
 The shift amount has the same type as the value. A shift by `BITS` or more shifts every bit out: `shl` gives 0,
@@ -132,32 +132,32 @@ the width, as x86 hardware does.
 ### Comparison
 
 ```tessera
-r : Bool = a.eq(b)
-r : Bool = a.ne(b)
-r : Bool = a.lt(b)  // also le, gt, ge
-r : Bool = c.between(b'0', b'9')  // closed [lo, hi]
-r : Bool = i.in_range(0, len)  // half-open [lo, end)
-c : S32  = a.compare(b)  // -1 / 0 / 1 — Compare<T>
-h : U64  = a.hash()  // xxh64 — Hash<T>
+%r : Bool = %a.eq(%b)
+%r : Bool = %a.ne(%b)
+%r : Bool = %a.lt(%b)  // also le, gt, ge
+%r : Bool = %c.between(b'0', b'9')  // closed [lo, hi]
+%r : Bool = %i.in_range(0, %len)  // half-open [lo, end)
+%c : S32  = %a.compare(%b)  // -1 / 0 / 1 — Compare<T>
+%h : U64  = %a.hash()  // xxh64 — Hash<T>
 ```
 
 ### Bit Counting
 
 ```tessera
-n : S32 = x.count_ones()  // popcount
-n : S32 = x.leading_zeros()  // clz, defined for 0 (= bit width)
-n : S32 = x.trailing_zeros()  // ctz, defined for 0 (= bit width)
-y : S32 = x.swap_bytes()  // bswap
+%n : S32 = %x.count_ones()  // popcount
+%n : S32 = %x.leading_zeros()  // clz, defined for 0 (= bit width)
+%n : S32 = %x.trailing_zeros()  // ctz, defined for 0 (= bit width)
+%y : S32 = %x.swap_bytes()  // bswap
 ```
 
-The raw intrinsics `clz<T>(x, is_zero_undef)` and `ctz<T>(…)` take a `Bool`. The methods pass `false`, which
-keeps the result defined for 0. Pass `true` only as an optimizer hint when `x` is known to be non-zero.
+The raw intrinsics `clz<T>(%x, %is_zero_undef)` and `ctz<T>(…)` take a `Bool`. The methods pass `false`, which
+keeps the result defined for 0. Pass `true` only as an optimizer hint when `%x` is known to be non-zero.
 
 ### Byte
 
 `Byte` is memory and has no arithmetic, but it has the methods text processing needs: `eq`, `ne`, `lt`, `le`,
 `gt`, `ge`, `compare` (unsigned order), `hash`, `bitand`, `bitor`, `bitxor`, `bitnot`, `shl`, `shr` (logical), and
-`to_u8`. For arithmetic, convert: `b.to_u8()` or `U8.from_byte(b)`.
+`to_u8`. For arithmetic, convert: `%b.to_u8()` or `U8.from_byte(%b)`.
 
 ---
 
@@ -166,25 +166,25 @@ keeps the result defined for 0. Pass `true` only as an optimizer hint when `x` i
 Available on `F16`, `BF16`, `F32`, `F64`, and `F128`.
 
 ```tessera
-c : F64 = a.add(b)
-c : F64 = a.sub(b)
-c : F64 = a.mul(b)
-c : F64 = a.div(b)
-c : F64 = a.rem(b)
-c : F64 = a.abs()
-c : F64 = a.min(b)
-c : F64 = a.max(b)
+%c : F64 = %a.add(%b)
+%c : F64 = %a.sub(%b)
+%c : F64 = %a.mul(%b)
+%c : F64 = %a.div(%b)
+%c : F64 = %a.rem(%b)
+%c : F64 = %a.abs()
+%c : F64 = %a.min(%b)
+%c : F64 = %a.max(%b)
 
 // ordered comparisons — false if either operand is NaN
-r : Bool = a.eq(b)
-r : Bool = a.ne(b)
-r : Bool = a.lt(b)
-r : Bool = a.le(b)
-r : Bool = a.gt(b)
-r : Bool = a.ge(b)
+%r : Bool = %a.eq(%b)
+%r : Bool = %a.ne(%b)
+%r : Bool = %a.lt(%b)
+%r : Bool = %a.le(%b)
+%r : Bool = %a.gt(%b)
+%r : Bool = %a.ge(%b)
 
-c : S32 = a.compare(b)
-h : U64 = a.hash()  // hash of the bit pattern
+%c : S32 = %a.compare(%b)
+%h : U64 = %a.hash()  // hash of the bit pattern
 ```
 
 ---
@@ -192,13 +192,13 @@ h : U64 = a.hash()  // hash of the bit pattern
 ## Bool Methods
 
 ```tessera
-c : Bool = a.bitand(b)  // logical and (both sides evaluated)
-c : Bool = a.bitor(b)
-c : Bool = a.bitxor(b)
-c : Bool = a.bitnot()  // logical not
-r : Bool = a.eq(b)
-r : Bool = a.ne(b)
-n : U64  = a.to_u64()  // 0 / 1 — also to_s8 … to_s128, to_u8 … to_u128
+%c : Bool = %a.bitand(%b)  // logical and (both sides evaluated)
+%c : Bool = %a.bitor(%b)
+%c : Bool = %a.bitxor(%b)
+%c : Bool = %a.bitnot()  // logical not
+%r : Bool = %a.eq(%b)
+%r : Bool = %a.ne(%b)
+%n : U64  = %a.to_u64()  // 0 / 1 — also to_s8 … to_s128, to_u8 … to_u128
 ```
 
 ---
@@ -217,13 +217,13 @@ n : U64  = a.to_u64()  // 0 / 1 — also to_s8 … to_s128, to_u8 … to_u128
 | `Ptr<T>` | `cast<U>()` → `Ptr<U>` |
 
 ```tessera
-wide  : S64 = x.to_s64()  // from S32: can't fail
-small : U8  = n.to_u8()  // panics unless 0 <= n <= 255
-low   : U8  = n.to_u8_wrap()  // the low 8 bits
-byte  : U8  = .from_byte(b)
-bits  : U64 = .from_bits(f.bits())
-n     : S32 = f.to_s32_clamp()
-addr  : U64 = ptrtoint<Ptr<T>, U64>(p)
+%wide  : S64 = %x.to_s64()  // from S32: can't fail
+%small : U8  = %n.to_u8()  // panics unless 0 <= n <= 255
+%low   : U8  = %n.to_u8_wrap()  // the low 8 bits
+%byte  : U8  = .from_byte(%b)
+%bits  : U64 = .from_bits(%f.bits())
+%n     : S32 = %f.to_s32_clamp()
+%addr  : U64 = ptrtoint<Ptr<T>, U64>(%p)
 ```
 
 ---
@@ -236,7 +236,7 @@ addr  : U64 = ptrtoint<Ptr<T>, U64>(p)
   modular (two's complement), and `_clamp` saturates. Hashes and PRNGs use `_wrap`; `xxh64` is written with
   `mul_wrap` and `add_wrap`.
 - **Eager evaluation.** A call runs where it's written, even if a later `branch` wouldn't use it, and both sides of a
-  value select (`c ? a : b`) are evaluated. Compute an operation that is only valid on one path (`length.sub(1)` when the length may be
+  value select (`%c ? %a : %b`) are evaluated. Compute an operation that is only valid on one path (`%length.sub(1)` when the length may be
   0) in that path's block, or as a `branch` arm argument, which is evaluated only when the arm is taken.
 - **Shifts.** A shift by the bit width or more shifts every bit out (0, or the sign fill for `shr` on `S`); a
   variable amount costs a compare and a select, a constant one nothing. `_checked` / `_wrap` are the alternatives.
@@ -249,10 +249,10 @@ addr  : U64 = ptrtoint<Ptr<T>, U64>(p)
 Operations may be chained, and a single operation may be inlined as an argument or as a store value:
 
 ```tessera
-is_right : Bool = node.bitand(1).ne(0)
-jump loop(i.add(1), acc)
-self.length.store(length.sub(1))
-count.load().add(1).store_into(count)
+%is_right : Bool = %node.bitand(1).ne(0)
+jump loop(%i.add(1), %acc)
+%self.length.store(%length.sub(1))
+%count.load().add(1).store_into(%count)
 ```
 
 A load or store is a method call like any other, so it chains too: `.load()` is written out wherever memory is read,
@@ -265,15 +265,15 @@ and the parts of a line run left to right. For when to chain and when to name an
 ### Absolute Value
 
 ```tessera
-abs : S32 = x.abs()  // panics for S32.MIN
-mag : U32 = x.abs_diff(0)  // the magnitude as U32, defined for every input
+%abs : S32 = %x.abs()  // panics for S32.MIN
+%mag : U32 = %x.abs_diff(0)  // the magnitude as U32, defined for every input
 ```
 
 ### Bounds Check
 
 ```tessera
-ok : Bool = i.lt(len)  // indices and lengths are U64, so this is the whole check
-branch ok ? access(i) : trap()
+%ok : Bool = %i.lt(%len)  // indices and lengths are U64, so this is the whole check
+branch %ok ? access(%i) : trap()
 ```
 
 ### Bit Flags
@@ -283,14 +283,14 @@ preset FLAG_A: U32 = 1
 preset FLAG_B: U32 = 2
 preset FLAG_C: U32 = 4
 
-ac      : U32  = FLAG_A.bitor(FLAG_C)
-has_a   : Bool = flags.bitand(FLAG_A).ne(0)
-cleared : U32  = flags.bitand(FLAG_B.bitnot())
+%ac      : U32  = FLAG_A.bitor(FLAG_C)
+%has_a   : Bool = %flags.bitand(FLAG_A).ne(0)
+%cleared : U32  = %flags.bitand(FLAG_B.bitnot())
 ```
 
 ### Float Epsilon Compare
 
 ```tessera
-diff  : F64  = a.sub(b).abs()
-close : Bool = diff.lt(1e-6)
+%diff  : F64  = %a.sub(%b).abs()
+%close : Bool = %diff.lt(1e-6)
 ```

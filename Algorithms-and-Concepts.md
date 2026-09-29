@@ -19,7 +19,7 @@ require T: typename
 
 A required routine written `routine Self.name` belongs to the concept's **first** parameter, and inside a required
 routine `Self` is its owner. For `record S64 conform Equal<S64>`, `Self` is `S64`. When the routines belong to
-another parameter, they name it: `Iterator<T, Iter>` requires `routine Iter.next(self: Ptr<Self>) -> Option<T>`, so
+another parameter, they name it: `Iterator<T, Iter>` requires `routine Iter.next(%self: Ptr<Self>) -> Option<T>`, so
 for `ListIter<T> conform Iterator<T, ListIter<T>>` the owner and `Self` are `ListIter<T>`.
 
 A concept that constrains several types at once names each routine's owner the same way (from the playground's lazy
@@ -28,9 +28,9 @@ segment tree):
 ```tessera
 concept LazySegmentOps<T, L>
 require T: typename, L: typename
-    routine T.combine(self: Self, right: Self) -> Self
-    routine T.apply(self: Self, lazy: L, length: U64) -> Self
-    routine L.compose(self: Self, older: Self) -> Self
+    routine T.combine(%self: Self, %right: Self) -> Self
+    routine T.apply(%self: Self, %lazy: L, %length: U64) -> Self
+    routine L.compose(%self: Self, %older: Self) -> Self
     routine T.identity() -> Self
     routine L.identity() -> Self
 ```
@@ -74,7 +74,7 @@ Constraints that only some routines need go on those routines (`List<T>.eq` requ
 The routines that implement a conditional conformance repeat the constraint:
 
 ```tessera
-routine Option<T>.eq(self: Self, other: Self) -> Bool
+routine Option<T>.eq(%self: Self, %other: Self) -> Bool
 require T: typename, Equal<T>
     block entry():
         // ...
@@ -134,24 +134,24 @@ List the concept in a generic routine's `require` clause. Inside the body, the c
 `T` values, either as methods or through the explicit namespace:
 
 ```tessera
-routine binary_search<T>(arr: Ptr<T>, len: U64, target: T) -> Option<U64>
+routine binary_search<T>(%arr: Ptr<T>, %len: U64, %target: T) -> Option<U64>
 require T: typename, Compare<T>
     block entry():
-        jump loop(0, len)
+        jump loop(0, %len)
 
-    block loop(lo: U64, hi: U64):
-        done : Bool = lo.ge(hi)
-        branch done ? return(Option<U64>.Absent) : check(lo, hi)
+    block loop(%lo: U64, %hi: U64):
+        %done : Bool = %lo.ge(%hi)
+        branch %done ? return(Option<U64>.Absent) : check(%lo, %hi)
 
-    block check(lo: U64, hi: U64):
-        half : U64 = hi.sub(lo).div(2)
-        mid  : U64 = lo.add(half)
-        v    : T   = arr[mid].load()
-        cmp  : S32 = v.compare(target)  // or: T.compare(v, target)
+    block check(%lo: U64, %hi: U64):
+        %half : U64 = %hi.sub(%lo).div(2)
+        %mid  : U64 = %lo.add(%half)
+        %v    : T   = %arr[%mid].load()
+        %cmp  : S32 = %v.compare(%target)  // or: T.compare(%v, %target)
         when:
-            cmp.eq(0) -> return(Option<U64>.Present(mid))
-            cmp.lt(0) -> loop(mid.add(1), hi)
-            _          -> loop(lo, mid)
+            %cmp.eq(0) -> return(Option<U64>.Present(%mid))
+            %cmp.lt(0) -> loop(%mid.add(1), %hi)
+            else       -> loop(%lo, %mid)
 ```
 
 ---
@@ -165,7 +165,7 @@ Defined in `stdlib/algorithm/concepts.tess`.
 ```tessera
 concept Equal<T>
 require T: typename
-    routine Self.eq(a: Self, b: Self) -> Bool
+    routine Self.eq(%a: Self, %b: Self) -> Bool
 ```
 
 ### `Hash<T>`
@@ -173,7 +173,7 @@ require T: typename
 ```tessera
 concept Hash<T>
 require T: typename
-    routine Self.hash(value: Self) -> U64
+    routine Self.hash(%value: Self) -> U64
 ```
 
 ### `HashEqual<T>`
@@ -194,7 +194,7 @@ A three-way comparison, used by `SortedDict`, `SortedSet`, and `List.sort`.
 concept Compare<T>
 require T: typename
     /// -1 when a < b, 0 when equal, 1 when a > b
-    routine Self.compare(a: Self, b: Self) -> S32
+    routine Self.compare(%a: Self, %b: Self) -> S32
 ```
 
 ### `Priority<T>`
@@ -205,7 +205,7 @@ The heap ordering used by `PriorityQueue`.
 concept Priority<T>
 require T: typename
     /// true when a should be closer to the top than b
-    routine Self.less(a: Self, b: Self) -> Bool
+    routine Self.less(%a: Self, %b: Self) -> Bool
 ```
 
 ### `Destruct<T>`
@@ -216,7 +216,7 @@ collection of collections use `destruct_all`.
 ```tessera
 concept Destruct<T>
 require T: typename
-    routine Self.destruct(self: Ptr<Self>) -> Void
+    routine Self.destruct(%self: Ptr<Self>) -> Void
 ```
 
 ### `Iterator<T, Iter>`
@@ -227,7 +227,7 @@ Traversal. Every collection iterator conforms to this.
 concept Iterator<T, Iter>
 require T: typename, Iter: typename
     /// the next element, or Option<T>.Absent when exhausted
-    routine Iter.next(self: Ptr<Self>) -> Option<T>
+    routine Iter.next(%self: Ptr<Self>) -> Option<T>
 ```
 
 ---
@@ -240,12 +240,12 @@ conform Priority<Task>
     deadline : S64
     id       : S64
 
-routine Task.less(a: Self, b: Self) -> Bool
+routine Task.less(%a: Self, %b: Self) -> Bool
     block entry():
-        da : S64  = a.deadline
-        db : S64  = b.deadline
-        r  : Bool = da.lt(db)
-        return(r)
+        %da : S64  = %a.deadline
+        %db : S64  = %b.deadline
+        %r  : Bool = %da.lt(%db)
+        return(%r)
 
 // Task can now be used in PriorityQueue<Task>
 ```
@@ -253,19 +253,19 @@ routine Task.less(a: Self, b: Self) -> Bool
 How the stdlib implements `Compare` and `Hash` for integers (`stdlib/types/S64.tess`, generated):
 
 ```tessera
-routine S64.compare(self: Self, other: Self) -> S32
+routine S64.compare(%self: Self, %other: Self) -> S32
     block entry():
-        lt : Bool = self.lt(other)
-        branch lt ? return(-1) : maybe_gt(self, other)
+        %lt : Bool = %self.lt(%other)
+        branch %lt ? return(-1) : maybe_gt(%self, %other)
 
-    block maybe_gt(self: Self, other: Self):
-        gt : Bool = self.gt(other)
-        branch gt ? return(1) : return(0)
+    block maybe_gt(%self: Self, %other: Self):
+        %gt : Bool = %self.gt(%other)
+        branch %gt ? return(1) : return(0)
 
-routine S64.hash(self: Self) -> U64
+routine S64.hash(%self: Self) -> U64
     block entry():
-        h : U64 = xxh64_hash_u64(U64.from_bits(self.bits()), 0)
-        return(h)
+        %h : U64 = xxh64_hash_u64(U64.from_bits(%self.bits()), 0)
+        return(%h)
 ```
 
 ---
@@ -285,8 +285,8 @@ routine S64.hash(self: Self) -> U64
 | `PriorityQueue<T>` | `Priority<T>`                           | —                        |
 | iterators          | —                                       | `Iterator<…>`            |
 
-> **Signature mismatch:** `Equal<T>` requires `eq(a: Self, b: Self)` by value. `List.eq` and `Option.eq` match
-> that, but the other collections define `eq(self: Ptr<Self>, other: Ptr<Self>)`. See
+> **Signature mismatch:** `Equal<T>` requires `eq(%a: Self, %b: Self)` by value. `List.eq` and `Option.eq` match
+> that, but the other collections define `eq(%self: Ptr<Self>, %other: Ptr<Self>)`. See
 > [Roadmap](Roadmap#open-questions).
 
 ---
@@ -296,7 +296,7 @@ routine S64.hash(self: Self) -> U64
 `stdlib/algorithm/sort.tess` provides a stable hybrid merge sort for `List<T>`:
 
 ```tessera
-routine List<T>.sort(self: Ptr<Self>) -> Void
+routine List<T>.sort(%self: Ptr<Self>) -> Void
 require T: typename, Compare<T>
 ```
 
@@ -305,5 +305,5 @@ require T: typename, Compare<T>
   allocator. The buffers ping-pong, and the result is copied back if it ends up in the scratch buffer.
 - **Stable:** on ties, the merge takes from the left run.
 
-The building blocks are generic over a raw buffer: `sort_insertion<T>(data, lo, hi)` and
-`sort_merge<T>(src, dst, lo, mid, hi)`.
+The building blocks are generic over a raw buffer: `sort_insertion<T>(%data, %lo, %hi)` and
+`sort_merge<T>(%src, %dst, %lo, %mid, %hi)`.
