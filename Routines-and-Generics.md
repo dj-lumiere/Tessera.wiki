@@ -51,8 +51,8 @@ routine String.eq(%self: Self, %other: Self) -> Bool
     block entry():
         // ...
 
-#list.push(42)                 // #self dispatch
-%same : Bool = %s.eq(%t)        // %self dispatch
+#list.push(42)  // #self dispatch
+%same : Bool = %s.eq(%t)  // %self dispatch
 ```
 
 **Typewise routines** have no receiver. They are factories or constants that belong to the type but don't operate
@@ -83,14 +83,14 @@ statement, or at the head of a chain (`.from_bits(%b).shr(1)`), there's no owner
 In generic code, the type parameter itself is the namespace:
 
 ```tessera
-%id : T = .identity()          // resolved to the concrete type at monomorphization
+%id : T = .identity()  // resolved to the concrete type at monomorphization
 ```
 
 A member routine can also be called in the explicit namespace form, passing the receiver as the first argument.
 The stdlib uses this when the receiver type is a generic parameter:
 
 ```tessera
-%hk : U64 = K.hash(%k)          // same as %k.hash()
+%hk : U64 = K.hash(%k)  // same as %k.hash()
 ```
 
 **Rules:**
@@ -148,8 +148,8 @@ The receiver's sigil must match the kind of `self`. There's no implicit load or 
 `#self: Ptr<Self>` routine on a value, put the value in memory first:
 
 ```tessera
-%list_val : List<S32>      = .construct(#alloc)
-#list     : Ptr<List<S32>> = claim
+%list_val : List<S32> = .construct(#alloc)
+claim #list : Ptr<List<S32>>
 #list.store(%list_val)
 %len : U64 = #list.length()
 ```
@@ -158,7 +158,7 @@ Method calls read left to right (subject, verb, arguments), which follows natura
 the free-routine form:
 
 ```tessera
-%lt : Bool = %self.lt(%other)        // reads: self is-less-than other
+%lt : Bool = %self.lt(%other)  // reads: self is-less-than other
 %lt : Bool = slt<S32>(%self, %other)  // reads: less-than of self and other
 ```
 
@@ -207,8 +207,8 @@ require T: typename, Compare<T>
 ### Monomorphization
 
 ```tessera
-swap<S32>(#x, #y)    // instantiates @"_D.swap<S32>"
-swap<F64>(#p, #q)    // instantiates @"_D.swap<F64>"
+swap<S32>(#x, #y)  // instantiates @"_D.swap<S32>"
+swap<F64>(#p, #q)  // instantiates @"_D.swap<F64>"
 ```
 
 - A concrete version is generated for each instantiation at compile time.
@@ -299,9 +299,9 @@ Template variables:
 ## Calling Convention
 
 ```tessera
-@callconv("c")      // C ABI
-@callconv("fast")   // LLVM fastcc
-@callconv("cold")   // rarely-called routine
+@callconv("c")  // C ABI
+@callconv("fast")  // LLVM fastcc
+@callconv("cold")  // rarely-called routine
 ```
 
 `@external("c")` routines use `"c"` without it. A Tessera routine used as a C callback (for example `heap_alloc_fn` in an
@@ -367,7 +367,7 @@ routine Animal.speak(#self: Ptr<Self>) -> Void
     block entry():
         %speak_fn : Callable<@callconv("c"), (Addr,), Void> = #self.speak_fn.load()
         #state    : Addr                                    = #self.state.load()
-        %speak_fn.call(#state)          // an indirect call
+        %speak_fn.call(#state)  // an indirect call
         return()
 ```
 

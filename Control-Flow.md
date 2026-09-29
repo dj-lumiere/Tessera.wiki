@@ -45,10 +45,10 @@ every cross-block dependency visible in the `jump` / `branch` that carries it:
 routine scale_half(#data: Ptr<S64>, %len: U64, %factor: S64) -> Void
     block entry():
         %limit : U64 = %len.div(2)
-        jump loop(0, %limit)                  // %limit must be passed on
+        jump loop(0, %limit)  // %limit must be passed on
 
     block loop(%i: U64, %limit: U64):
-        %done : Bool = %i.ge(%limit)          // %len, %factor, #data: routine params — visible here
+        %done : Bool = %i.ge(%limit)  // %len, %factor, #data: routine params — visible here
         branch %done ? return() : body(%i, %limit)
 
     block body(%i: U64, %limit: U64):
@@ -84,8 +84,8 @@ A call to a `@noreturn` routine (such as `trap()`) can also end a block.
 An unconditional branch to a block.
 
 ```tessera
-jump loop(0, 100)          // with arguments
-jump exit()                // no arguments
+jump loop(0, 100)  // with arguments
+jump exit()  // no arguments
 ```
 
 ---
@@ -242,9 +242,9 @@ new block and a list of block arguments:
 Exits the routine.
 
 ```tessera
-return(%result)    // return a value
-return(0)          // literals are fine
-return()           // Void
+return(%result)  // return a value
+return(0)  // literals are fine
+return()  // Void
 ```
 
 ---
@@ -376,7 +376,7 @@ cross-block value:
 ```tessera
 routine sum_slot(%n: U64) -> U64
     block entry():
-        #total : Ptr<U64> = claim
+        claim #total : Ptr<U64>
         #total.store(0)
         jump loop(0, #total)
 

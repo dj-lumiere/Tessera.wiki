@@ -108,8 +108,8 @@ routine dijkstra(
     #alloc:  Ptr<Allocator>
 ) -> Void
     block entry():
-        %pq_val : PriorityQueue<DijkstraEntry>      = .construct(#alloc)
-        #pq     : Ptr<PriorityQueue<DijkstraEntry>> = claim
+        %pq_val : PriorityQueue<DijkstraEntry> = .construct(#alloc)
+        claim #pq : Ptr<PriorityQueue<DijkstraEntry>>
         #pq.store(%pq_val)
         jump fill_inf(0, #pq)
 
@@ -253,8 +253,8 @@ record IntResult
 
 routine IntResult.err(%code: S32) -> Self
     block entry():
-        #payload_buf : Ptr<UnionTwo<S64, S32>> = claim
-        #payload_buf.zeroinit(1)   // the S32 view covers only 4 of 8 bytes
+        claim #payload_buf : Ptr<UnionTwo<S64, S32>>
+        #payload_buf.zeroinit(1)  // the S32 view covers only 4 of 8 bytes
         #err_view : Ptr<S32> = #payload_buf.cast<S32>()
         #err_view.store(%code)
         %payload : UnionTwo<S64, S32> = #payload_buf.load()
@@ -270,7 +270,7 @@ routine IntResult.print(#self: Ptr<Self>) -> Void
             _                -> unreachable
 
     block print_ok():
-        #payload : Ptr<UnionTwo<S64, S32>> = #self.payload     // field address
+        #payload : Ptr<UnionTwo<S64, S32>> = #self.payload  // field address
         #ok_view : Ptr<S64>                = #payload.cast<S64>()
         %v       : S64                     = #ok_view.load()
         // ...
@@ -316,8 +316,8 @@ routine create_data(#alloc: Ptr<Allocator>, %n: U64) -> Ptr<S32>
 /// the caller chooses the allocator
 routine main() -> S32
     block entry():
-        %heap  : Allocator      = make_heap_allocator()
-        #alloc : Ptr<Allocator> = claim
+        %heap : Allocator = make_heap_allocator()
+        claim #alloc : Ptr<Allocator>
         #alloc.store(%heap)
 
         #data : Ptr<S32> = create_data(#alloc, 100)

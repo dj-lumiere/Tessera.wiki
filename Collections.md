@@ -10,8 +10,8 @@ These apply to every collection in `stdlib/collection/`:
   (or the heap) first:
 
   ```tessera
-  %list_val : List<S32>      = .construct(#alloc)
-  #list     : Ptr<List<S32>> = claim
+  %list_val : List<S32> = .construct(#alloc)
+  claim #list : Ptr<List<S32>>
   #list.store(%list_val)
   ```
 
@@ -43,8 +43,8 @@ record Option<T>
 conform Equal<Option<T>> when T: typename, Equal<T>
 conform Hash<Option<T>>  when T: typename, Hash<T>
 require T: typename
-    tag   : Bool      // true = Some
-    value : T       // meaningful only when tag is true
+    tag   : Bool  // true = Some
+    value : T  // meaningful only when tag is true
 ```
 
 ```tessera
@@ -53,11 +53,11 @@ require T: typename
 %none : Option<S32> = .none()
 
 // predicates and extraction take a pointer
-#opt : Ptr<Option<S32>> = claim
+claim #opt : Ptr<Option<S32>>
 #opt.store(%some)
 %is_some : Bool = #opt.is_some()
 %is_none : Bool = #opt.is_none()
-%val     : S32  = #opt.unwrap()          // traps on None
+%val     : S32  = #opt.unwrap()  // traps on None
 
 // or read the fields of the value directly
 %tag : Bool = %some.tag
@@ -87,19 +87,19 @@ A fixed-size inline array (LLVM `[N x T]`). N is a compile-time `U64`. Elements 
 be the i-th whole array, since `[]` is plain address arithmetic.
 
 ```tessera
-%init : Array<S32, 8>      = .from([1, 2, 3, 4, 5, 6, 7, 8])
-#arr  : Ptr<Array<S32, 8>> = claim
+%init : Array<S32, 8> = .from([1, 2, 3, 4, 5, 6, 7, 8])
+claim #arr : Ptr<Array<S32, 8>>
 #arr.store(%init)
 
-%len  : U64 = Array<S32, 8>.length()        // = 8 (typewise)
-%elem : S32 = #arr.get(%i)                  // traps if out of bounds
-#arr.set(%i, %val)                         // traps if out of bounds
-#first : Ptr<S32> = #arr.to_ptr()           // pointer to element 0
-%same  : Bool     = #arr.eq(#other)              // element-wise, needs Equal<T>
+%len  : U64 = Array<S32, 8>.length()  // = 8 (typewise)
+%elem : S32 = #arr.get(%i)  // traps if out of bounds
+#arr.set(%i, %val)  // traps if out of bounds
+#first : Ptr<S32> = #arr.to_ptr()  // pointer to element 0
+%same  : Bool     = #arr.eq(#other)  // element-wise, needs Equal<T>
 
 // in-place range helpers — half-open [start, end), no bounds checks
-#arr.shift_right(%start, %end)             // move [start, end) one slot right
-#arr.shift_left(%start, %end)              // move [start, end) one slot left
+#arr.shift_right(%start, %end)  // move [start, end) one slot right
+#arr.shift_left(%start, %end)  // move [start, end) one slot left
 #arr.copy(%dst_start, #src, %src_start, %count)
 ```
 
@@ -120,20 +120,20 @@ record List<T>
 ```
 
 ```tessera
-%list_val : List<S32>      = .construct(#alloc)
-#list     : Ptr<List<S32>> = claim
+%list_val : List<S32> = .construct(#alloc)
+claim #list : Ptr<List<S32>>
 #list.store(%list_val)
 
 #list.push(%val)
-%last : S32 = #list.pop()              // traps if empty
-%elem : S32 = #list.get(%i)            // traps if out of bounds
-#list.set(%i, %val)                   // traps if out of bounds
+%last : S32 = #list.pop()  // traps if empty
+%elem : S32 = #list.get(%i)  // traps if out of bounds
+#list.set(%i, %val)  // traps if out of bounds
 
 %len   : U64  = #list.length()
 %empty : Bool = #list.is_empty()
-#list.reserve(%capacity)              // grow to at least %capacity
-#list.clear()                         // length = 0, keeps capacity
-#list.sort()                          // stable, needs Compare<T>
+#list.reserve(%capacity)  // grow to at least %capacity
+#list.clear()  // length = 0, keeps capacity
+#list.sort()  // stable, needs Compare<T>
 #list.destruct()
 ```
 
@@ -142,8 +142,8 @@ record List<T>
 **Text:** a `List<Byte>` is a `Writer`, so it builds text of unknown length:
 
 ```tessera
-write(#buf, "Hello, {%name}!")        // appends, growing through the list's allocator
-%text : String = #buf.to_string()      // a view: valid until the list grows or is destructed
+write(#buf, "Hello, {%name}!")  // appends, growing through the list's allocator
+%text : String = #buf.to_string()  // a view: valid until the list grows or is destructed
 ```
 
 ---
@@ -153,15 +153,15 @@ write(#buf, "Hello, {%name}!")        // appends, growing through the list's all
 A double-ended queue: a dynamic array with a centered start index, so both ends grow without shifting.
 
 ```tessera
-%dq_val        : CircularList<S32>      = .construct(#alloc)
-#circular_list : Ptr<CircularList<S32>> = claim
+%dq_val : CircularList<S32> = .construct(#alloc)
+claim #circular_list : Ptr<CircularList<S32>>
 #circular_list.store(%dq_val)
 
-#circular_list.push_back(%val)                // also: push
+#circular_list.push_back(%val)  // also: push
 #circular_list.push_front(%val)
-%back  : S32 = #circular_list.pop_back()       // also: pop — traps if empty
-%front : S32 = #circular_list.pop_front()      // traps if empty
-%elem  : S32 = #circular_list.get(%i)          // logical index from the front
+%back  : S32 = #circular_list.pop_back()  // also: pop — traps if empty
+%front : S32 = #circular_list.pop_front()  // traps if empty
+%elem  : S32 = #circular_list.get(%i)  // logical index from the front
 #circular_list.set(%i, %val)
 
 %len   : U64  = #circular_list.length()
@@ -195,17 +195,17 @@ created:
 `eq` ignores order: two maps with the same pairs inserted in different orders are equal but iterate differently.
 
 ```tessera
-%map_val : Dict<S32, S64>      = .construct(#alloc)
-#map     : Ptr<Dict<S32, S64>> = claim
+%map_val : Dict<S32, S64> = .construct(#alloc)
+claim #map : Ptr<Dict<S32, S64>>
 #map.store(%map_val)
 
-#map.put(%key, %val)                  // insert or update in place
+#map.put(%key, %val)  // insert or update in place
 %has     : Bool = #map.contains(%key)
-%v       : S64  = #map.get(%key)           // traps if missing — check contains() first
-%removed : Bool = #map.remove(%key)    // false if absent
+%v       : S64  = #map.get(%key)  // traps if missing — check contains() first
+%removed : Bool = #map.remove(%key)  // false if absent
 
 %len  : U64  = #map.length()
-%same : Bool = #map.eq(#other)         // same key→value pairs, order ignored
+%same : Bool = #map.eq(#other)  // same key→value pairs, order ignored
 #map.destruct()
 ```
 
@@ -220,15 +220,15 @@ An insertion-ordered open-addressing hash set with the same two-layer design as 
 removing and re-adding moves it to the end.
 
 ```tessera
-%set_val : Set<S32>      = .construct(#alloc)
-#set     : Ptr<Set<S32>> = claim
+%set_val : Set<S32> = .construct(#alloc)
+claim #set : Ptr<Set<S32>>
 #set.store(%set_val)
 
-%added   : Bool = #set.add(%key)       // false if already present
+%added   : Bool = #set.add(%key)  // false if already present
 %has     : Bool = #set.contains(%key)
-%removed : Bool = #set.remove(%key)    // false if absent
+%removed : Bool = #set.remove(%key)  // false if absent
 %len     : U64  = #set.length()
-%same    : Bool = #set.eq(#other)      // same elements, order ignored
+%same    : Bool = #set.eq(#other)  // same elements, order ignored
 #set.destruct()
 ```
 
@@ -241,18 +241,18 @@ removing and re-adding moves it to the end.
 A sorted map on an order-statistic B-tree (`NODE_KEYS = 7`, nodes store arrays inline). `K` needs `Compare<K>`.
 
 ```tessera
-%map_val : SortedDict<S32, S64>      = .construct(#alloc)
-#map     : Ptr<SortedDict<S32, S64>> = claim
+%map_val : SortedDict<S32, S64> = .construct(#alloc)
+claim #map : Ptr<SortedDict<S32, S64>>
 #map.store(%map_val)
 
-#map.put(%key, %val)                  // insert or update
+#map.put(%key, %val)  // insert or update
 %has     : Bool = #map.contains(%key)
-%v       : S64  = #map.get(%key)           // traps if missing
+%v       : S64  = #map.get(%key)  // traps if missing
 %removed : Bool = #map.remove(%key)
 
 // order statistics: rank 0 is the smallest key; traps if out of range
-%entry : KVPair<S32, S64> = #map.get_by_rank(%rank)   // a copy: writing a key would break the order
-#value : Ptr<S64>         = #map.value_ptr_by_rank(%rank)   // change the value in place; valid until put / remove
+%entry : KVPair<S32, S64> = #map.get_by_rank(%rank)  // a copy: writing a key would break the order
+#value : Ptr<S64>         = #map.value_ptr_by_rank(%rank)  // change the value in place; valid until put / remove
 
 %len : U64 = #map.length()
 #map.destruct()
@@ -268,14 +268,14 @@ the root on an inline stack of 64 levels, so a full walk is O(n) and the iterato
 A sorted set on its own order-statistic B-tree. `T` needs `Compare<T>`.
 
 ```tessera
-%set_val : SortedSet<S32>      = .construct(#alloc)
-#set     : Ptr<SortedSet<S32>> = claim
+%set_val : SortedSet<S32> = .construct(#alloc)
+claim #set : Ptr<SortedSet<S32>>
 #set.store(%set_val)
 
-%added   : Bool = #set.add(%key)       // false if already present
+%added   : Bool = #set.add(%key)  // false if already present
 %has     : Bool = #set.contains(%key)
 %removed : Bool = #set.remove(%key)
-%k       : S32  = #set.get_by_rank(%rank) // rank-th smallest; traps if out of range
+%k       : S32  = #set.get_by_rank(%rank)  // rank-th smallest; traps if out of range
 %len     : U64  = #set.length()
 #set.destruct()
 ```
@@ -290,15 +290,15 @@ A sequence stored in a B-tree keyed by position (subtree counts, no keys). Inser
 O(log n).
 
 ```tessera
-%list_val : SortedList<S32>      = .construct(#alloc)
-#list     : Ptr<SortedList<S32>> = claim
+%list_val : SortedList<S32> = .construct(#alloc)
+claim #list : Ptr<SortedList<S32>>
 #list.store(%list_val)
 
-#list.push(%val)                      // append
-#list.insert(%i, %val)                // insert before position %i
+#list.push(%val)  // append
+#list.insert(%i, %val)  // insert before position %i
 %v : S32 = #list.get(%i)
 #list.set(%i, %val)
-%old : S32 = #list.remove(%i)          // returns the removed element
+%old : S32 = #list.remove(%i)  // returns the removed element
 %len : U64 = #list.length()
 #list.destruct()
 ```
@@ -312,13 +312,13 @@ O(log n).
 A binary min-heap ordered by `Priority<T>`: `a.less(b)` is `true` when `a` should be closer to the top.
 
 ```tessera
-%pq_val : PriorityQueue<Task>      = .construct(#alloc)
-#pq     : Ptr<PriorityQueue<Task>> = claim
+%pq_val : PriorityQueue<Task> = .construct(#alloc)
+claim #pq : Ptr<PriorityQueue<Task>>
 #pq.store(%pq_val)
 
 #pq.push(%task)
-%top   : Task = #pq.peek()              // traps if empty
-%next  : Task = #pq.pop()               // traps if empty
+%top   : Task = #pq.peek()  // traps if empty
+%next  : Task = #pq.pop()  // traps if empty
 %len   : U64  = #pq.length()
 %empty : Bool = #pq.is_empty()
 #pq.reserve(%capacity)
@@ -343,8 +343,8 @@ require T: typename
 ```tessera
 routine sum_list(#list: Ptr<List<S64>>) -> S64
     block entry():
-        %it_val : ListIter<S64>      = .construct(#list)
-        #it     : Ptr<ListIter<S64>> = claim
+        %it_val : ListIter<S64> = .construct(#list)
+        claim #it : Ptr<ListIter<S64>>
         #it.store(%it_val)
         jump loop(#it, 0)
 

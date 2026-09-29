@@ -61,7 +61,7 @@ the IR text, so it's a compile-time choice value parameter:
 
 ```tessera
 choice Ordering: U32
-    Relaxed : 0      // LLVM monotonic
+    Relaxed : 0  // LLVM monotonic
     Acquire : 1
     Release : 2
     AcqRel  : 3
@@ -134,7 +134,7 @@ routine Thread.join(#self: Ptr<Self>) -> Result<Addr, ThreadError>
 ```tessera
 record WorkerArgs
     queue : Ptr<WorkQueue>
-    alloc : Ptr<Allocator>        // this worker's own allocator
+    alloc : Ptr<Allocator>  // this worker's own allocator
     hits  : Ptr<Atomic<S64>>
 
 @callconv("c")
@@ -209,7 +209,7 @@ choice ConnState: U32
 record Conn
     state    : ConnState
     fd       : CInt
-    body_len : S64            // a value that survives a suspension → explicit frame field
+    body_len : S64  // a value that survives a suspension → explicit frame field
     buf      : List<Byte>
 
 /// called by the event loop each time the fd is ready

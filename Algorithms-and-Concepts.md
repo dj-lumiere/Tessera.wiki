@@ -148,7 +148,7 @@ require T: typename, Compare<T>
         %half : U64 = %hi.sub(%lo).div(2)
         %mid  : U64 = %lo.add(%half)
         %v    : T   = #arr[%mid].load()
-        %cmp  : S32 = %v.compare(%target)          // or: T.compare(%v, %target)
+        %cmp  : S32 = %v.compare(%target)  // or: T.compare(%v, %target)
         when:
             %cmp.eq(0) -> return(Option<U64>.some(%mid))
             %cmp.lt(0) -> loop(%mid.add(1), %hi)

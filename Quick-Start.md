@@ -56,13 +56,13 @@ routine add(%a: S32, %b: S32) -> S32
 ## Types
 
 ```tessera
-%a : S32  = 42          // signed 32-bit integer (S8 to S256; U8 to U256 are unsigned)
-%b : F64  = 3.14        // 64-bit float
+%a : S32  = 42  // signed 32-bit integer (S8 to S256; U8 to U256 are unsigned)
+%b : F64  = 3.14  // 64-bit float
 %c : Bool = true
-%d : Byte = b'A'        // byte literal
-%e : Char = 'A'         // Unicode scalar value
+%d : Byte = b'A'  // byte literal
+%e : Char = 'A'  // Unicode scalar value
 
-#p : Ptr<S32> = claim    // typed pointer
+claim #p : Ptr<S32>  // typed pointer
 ```
 
 See [Type System](Type-System).
@@ -74,16 +74,16 @@ See [Type System](Type-System).
 `=` only binds. Memory is read with `#p.load()` and written with `#p.store(%v)`.
 
 ```tessera
-#x : Ptr<S32> = claim          // stack allocation
-#x.store(42)                             // store
-%v : S32 = #x.load()                       // load
+claim #x : Ptr<S32>  // stack allocation
+#x.store(42)  // store
+%v : S32 = #x.load()  // load
 
-#y : Ptr<S32> = claim     // allocation with an initial value
+claim #y : Ptr<S32>  // allocation with an initial value
 #y.store(7)
 
-#buf : Ptr<S64> = alloc<S64>(#alloc, 8)   // heap allocation via an allocator
-#buf[2].store(99)                        // indexed store
-%elem : S64 = #buf[2].load()               // indexed load
+#buf : Ptr<S64> = alloc<S64>(#alloc, 8)  // heap allocation via an allocator
+#buf[2].store(99)  // indexed store
+%elem : S64 = #buf[2].load()  // indexed load
 #buf.free(#alloc)
 ```
 
@@ -158,8 +158,8 @@ There are no operators; everything is a method:
 
 ```tessera
 %sum  : S64 = %a.add(%b)
-%q    : S64 = %a.div(%b)        // signed, because %a and %b are S64; panics on overflow
-%h    : U64 = %u.mul_wrap(%k)   // modular arithmetic is asked for by name
+%q    : S64 = %a.div(%b)  // signed, because %a and %b are S64; panics on overflow
+%h    : U64 = %u.mul_wrap(%k)  // modular arithmetic is asked for by name
 %fl   : F64 = %x.div(%y)
 %wide : S64 = %small.to_s64()
 
@@ -175,10 +175,10 @@ See [Operations](Operations) and [Style Guide](Style-Guide#chaining-and-inlining
 ## Routine Calls
 
 ```tessera
-%result : S32       = compute(%a, %b)            // free routine
-%r      : S64       = identity<S64>(%x)               // generic routine
-%len    : U64       = #list.length()                // method on a pointer receiver (#self)
-%same   : Bool      = %s.eq(%t)                   // method on a value receiver (%self)
+%result : S32       = compute(%a, %b)  // free routine
+%r      : S64       = identity<S64>(%x)  // generic routine
+%len    : U64       = #list.length()  // method on a pointer receiver (#self)
+%same   : Bool      = %s.eq(%t)  // method on a value receiver (%self)
 %list   : List<S32> = .construct(#alloc)  // typewise (no receiver)
 ```
 
@@ -191,10 +191,10 @@ record Point
     x : F32
     y : F32
 
-%p  : Point = Point { x: 1.0, y: 2.0 }   // construction
-%px : F32   = %p.x                        // field of a value
-%py : F32   = #ptr.y.load()                     // field through a pointer (load)
-#ptr.x.store(3.0)                           // field through a pointer (store)
+%p  : Point = Point { x: 1.0, y: 2.0 }  // construction
+%px : F32   = %p.x  // field of a value
+%py : F32   = #ptr.y.load()  // field through a pointer (load)
+#ptr.x.store(3.0)  // field through a pointer (store)
 ```
 
 ---
@@ -222,12 +222,12 @@ when %kind:
 Collections store their allocator; you pass it once, to `new`.
 
 ```tessera
-%heap  : Allocator      = make_heap_allocator()
-#alloc : Ptr<Allocator> = claim
+%heap : Allocator = make_heap_allocator()
+claim #alloc : Ptr<Allocator>
 #alloc.store(%heap)
 
-%list_val : List<S64>      = .construct(#alloc)
-#list     : Ptr<List<S64>> = claim
+%list_val : List<S64> = .construct(#alloc)
+claim #list : Ptr<List<S64>>
 #list.store(%list_val)
 #list.push(10)
 #list.push(20)
@@ -245,7 +245,7 @@ See [Collections](Collections).
 @[external("c"), symbol("printf"), variadic]
 routine c_printf(#fmt: Ptr<Byte>) -> S32
 
-c_printf("value: %lld\n", %val)      // extra arguments get C's default promotions
+c_printf("value: %lld\n", %val)  // extra arguments get C's default promotions
 ```
 
 ---

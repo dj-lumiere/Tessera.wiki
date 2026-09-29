@@ -5,11 +5,11 @@
 ## Integer
 
 ```tessera
-42           // decimal
--5           // negative
-0xFF         // hexadecimal
-0b1010       // binary
-0o17         // octal
+42  // decimal
+-5  // negative
+0xFF  // hexadecimal
+0b1010  // binary
+0o17  // octal
 ```
 
 - Integer literals are untyped. They take their type from context: the annotated binding, the parameter they're
@@ -44,13 +44,13 @@ false
 ## Byte Literal (`b'...'`)
 
 ```tessera
-b'A'         // ASCII byte
-b'\n'        // newline
-b'\t'        // tab
-b'\0'        // null
-b'\\'        // backslash
-b'\''        // single quote
-b'\xFF'      // hex escape
+b'A'  // ASCII byte
+b'\n'  // newline
+b'\t'  // tab
+b'\0'  // null
+b'\\'  // backslash
+b'\''  // single quote
+b'\xFF'  // hex escape
 ```
 
 - The `b` prefix gives a `Byte`. For its number, use `%b.to_u8()`.
@@ -61,9 +61,9 @@ b'\xFF'      // hex escape
 ## Character Literal (`'...'`)
 
 ```tessera
-'A'          // Unicode scalar value (U+0041)
-'한'          // U+D55C
-'\n'         // newline
+'A'  // Unicode scalar value (U+0041)
+'한'  // U+D55C
+'\n'  // newline
 '\u{1F600}'  // emoji codepoint
 ```
 
@@ -75,7 +75,7 @@ b'\xFF'      // hex escape
 
 ```tessera
 "hello"
-"한글"        // UTF-8 byte sequence
+"한글"  // UTF-8 byte sequence
 "line1\nline2"
 ```
 
@@ -109,15 +109,15 @@ An array literal becomes a value through `Array<T, N>.from`, which is built into
 preset array directly:
 
 ```tessera
-%nums : Array<S32, 5>      = .from([1, 2, %x, 4, 5])
-#arr  : Ptr<Array<S32, 5>> = claim
+%nums : Array<S32, 5> = .from([1, 2, %x, 4, 5])
+claim #arr : Ptr<Array<S32, 5>>
 #arr.store(%nums)
 preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
 - A bare literal (`%a: Array<S32, 2> = [1, 2]`) is an error: write `Array<S32, 2>.from([1, 2])`.
-- A stack slot is filled with a store: `#arr: Ptr<Array<S32, 5>> = claim`, then `#arr.store(%nums)`. See
+- A stack slot is filled with a store: `claim #arr : Ptr<Array<S32, 5>>`, then `#arr.store(%nums)`. See
   [Memory Model](Memory-Model#stack-slots-claim).
 
 ---
@@ -127,7 +127,7 @@ preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```tessera
 Vector3D { x: 1.0, y: 2.0, z: 3.0 }
 Pair<S32, Bool> { first: 42, second: true }
-Self { data: null, length: 0 }          // inside a type-associated routine
+Self { data: null, length: 0 }  // inside a type-associated routine
 ```
 
 Record literals may span lines inside the braces. See [Lexical Structure](Lexical-Structure#line-continuation).
@@ -158,7 +158,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 ## Null
 
 ```tessera
-#p : Ptr<S32> = null     // typed null — Ptr<T> taken from context
+#p : Ptr<S32> = null  // typed null — Ptr<T> taken from context
 ```
 
 ---

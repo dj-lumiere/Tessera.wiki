@@ -145,8 +145,9 @@ change. It works line by line, so it keeps comments and line breaks, and formatt
   the declaration.
 - **Section comments** (a top-level comment group with a `// --`, `// ==`, or `// ──` divider) have a blank line
   before and after. A plain `//` comment directly above a declaration stays on it.
-- **`:`, `=`, and `->`** have one space on each side. Consecutive lines of one kind align them: bindings, record and
-  choice fields, and `when` arms. A line of another kind ends the run.
+- **Inline comments** sit exactly two spaces after their code. They are never aligned with each other.
+- **`:`, `=`, and `->`** have one space on each side. Consecutive lines of one kind align them: bindings, claims
+  (`claim #p : Ptr<T>`), record and choice fields, and `when` arms. A line of another kind ends the run.
 
   ```tessera
   #self.tail.store(#node)

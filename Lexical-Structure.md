@@ -11,7 +11,7 @@ comments. (Until 2026-09-28 comments started with `;`; the compiler now rejects 
 
 ```tessera
 // full-line comment
-%x : S64 = 42   // trailing comment
+%x : S64 = 42  // trailing comment
 
 /// Divides with remainder. The divisor must be nonzero.
 ///
@@ -96,13 +96,13 @@ Identifiers are ASCII letters, digits, and `_`, not starting with a digit. The s
 Layout uses indentation, 4 spaces per level:
 
 ```tessera
-record Point                      // declaration header
-require T: typename               // require / conform clauses: column 0, right after the header
-    x : F32                        // members: one level in
+record Point  // declaration header
+require T: typename  // require / conform clauses: column 0, right after the header
+    x : F32  // members: one level in
 
-routine f(%n: U64) -> U64         // routine header
-    block entry():                // blocks: one level in
-        %m : U64 = %n.add(1)       // statements: two levels in
+routine f(%n: U64) -> U64  // routine header
+    block entry():  // blocks: one level in
+        %m : U64 = %n.add(1)  // statements: two levels in
         return(%m)
 ```
 

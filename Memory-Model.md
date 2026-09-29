@@ -14,6 +14,8 @@ Places compute addresses; only `load` and `store` touch memory.
 | `#p.f`, `#p[%i]` | address of a field / of the i-th element | `getelementptr` |
 | `#p.load()` | load the `T` at `#p` | `load` |
 | `#p.store(%v)` | store `%v` at `#p` | `store` |
+| `%v.store_into(#p)` | the same store, read from the value's side (`%a.add(%b).store_into(#sum)`) | `store` |
+| `claim #p : Ptr<T>` | an uninitialized stack slot for one `T` | `alloca` |
 | `#a.load<U32>()`, `#a.store<U32>(%v)` | load / store through an `Addr`, naming the type | `load` / `store` |
 | `#p.volatile_load()`, `#p.volatile_store(%v)` | a volatile access (memory-mapped registers) | `load volatile` / `store volatile` |
 
@@ -23,26 +25,26 @@ Places compute addresses; only `load` and `store` touch memory.
   (Until 2026-09-28 a load was `%v: T := #p` and a store `#p = %v`; the compiler rejects both with a hint.)
 
 ```tessera
-%v : S32 = 42                 // binding
-#p.store(%v)                 // store
-%w : S32 = #p.load()          // load
-#pt.x.store(1.5)             // store into a field
-%e : U64 = #data[%i].load()   // load the i-th element
+%v : S32 = 42  // binding
+#p.store(%v)  // store
+%w : S32 = #p.load()  // load
+#pt.x.store(1.5)  // store into a field
+%e : U64 = #data[%i].load()  // load the i-th element
 ```
 
 A place expression (`#p.field`, `#p[%i]`, `#p.field[%i]`) is an **address**. Binding it takes no memory access:
 
 ```tessera
-#from : Ptr<Byte>    = #base[%start]           // pointer to element %start (GEP only)
-#pay  : Ptr<Payload> = #self.payload           // pointer to a record field (GEP only)
-%byte : Byte         = #base[%start].load()    // the byte itself (GEP + load)
+#from : Ptr<Byte>    = #base[%start]  // pointer to element %start (GEP only)
+#pay  : Ptr<Payload> = #self.payload  // pointer to a record field (GEP only)
+%byte : Byte         = #base[%start].load()  // the byte itself (GEP + load)
 ```
 
 On a **value** record, `%s.field` extracts the field. That touches no memory, so it uses `=`:
 
 ```tessera
 %len  : U64    = %self.length
-#data : Ptr<T> = %self.data           // pointer-typed field of a value record
+#data : Ptr<T> = %self.data  // pointer-typed field of a value record
 ```
 
 ---
@@ -50,22 +52,22 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 ## Stack Slots (claim)
 
 ```tessera
-#x : Ptr<T> = claim        // an uninitialized slot for one T
-#x.store(%initial)         // the value goes in with a store
+claim #x : Ptr<T>  // an uninitialized slot for one T
+#x.store(%initial)  // the value goes in with a store
 ```
 
-`claim` takes a stack slot and gives its address; it lowers to an LLVM `alloca`. It takes no type argument: the
-slot's type comes from the binding's `Ptr<T>`, so `claim` needs a typed pointer (`#a: Addr = claim` is an error). It
-takes no initializer either; a slot starts uninitialized and is filled with `store`, arrays included. An array value
-comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a load:
+`claim` is a statement: it takes a stack slot and binds its address to a pointer name; it lowers to an LLVM
+`alloca`. Only a `#` name can be claimed, and the slot's type comes from its `Ptr<T>`, so `claim` needs a typed
+pointer (`claim #a : Addr` is an error). It takes no initializer; a slot starts uninitialized and is filled with
+`store`, arrays included. An array value comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)` (N values in memory), or a load:
 
 ```tessera
-%heap  : Allocator      = make_heap_allocator()
-#alloc : Ptr<Allocator> = claim
+%heap : Allocator = make_heap_allocator()
+claim #alloc : Ptr<Allocator>
 #alloc.store(%heap)
 
-%grid   : Array<Array<S32, 3>, 2>      = .from([[1, 2, 3], [4, 5, 6]])
-#matrix : Ptr<Array<Array<S32, 3>, 2>> = claim
+%grid : Array<Array<S32, 3>, 2> = .from([[1, 2, 3], [4, 5, 6]])
+claim #matrix : Ptr<Array<Array<S32, 3>, 2>>
 #matrix.store(%grid)
 ```
 
@@ -75,8 +77,8 @@ comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(#first)`
 - A common idiom is to materialize a record value on the stack to call `#self` methods on it:
 
   ```tessera
-  %list_val : List<S32>      = .construct(#alloc)
-  #list     : Ptr<List<S32>> = claim
+  %list_val : List<S32> = .construct(#alloc)
+  claim #list : Ptr<List<S32>>
   #list.store(%list_val)
   #list.push(1)
   ```
@@ -90,9 +92,9 @@ These lower to LLVM `getelementptr`; `.load()` / `.store(...)` on the result the
 ### Record Fields
 
 ```tessera
-%px : F32 = %point.x         // value record: extract
-%px : F32 = #ptr.x.load()          // pointer: GEP + load
-#ptr.x.store(3.14)               // pointer: GEP + store
+%px : F32 = %point.x  // value record: extract
+%px : F32 = #ptr.x.load()  // pointer: GEP + load
+#ptr.x.store(3.14)  // pointer: GEP + store
 #px_ptr : Ptr<F32> = #ptr.x  // pointer: GEP only (field address)
 ```
 
@@ -101,18 +103,18 @@ These lower to LLVM `getelementptr`; `.load()` / `.store(...)` on the result the
 `#p[i]` addresses the `i`-th `T` from `#p: Ptr<T>`.
 
 ```tessera
-%elem : S32 = #data[%i].load()     // load
-#data[%i].store(%val)            // store
-%first    : S32      = #data[0].load()     // constant index
-#elem_ptr : Ptr<S32> = #data[%i]   // element address
+%elem : S32 = #data[%i].load()  // load
+#data[%i].store(%val)  // store
+%first    : S32      = #data[0].load()  // constant index
+#elem_ptr : Ptr<S32> = #data[%i]  // element address
 ```
 
 ### Nested Access
 
 ```tessera
-%value : S32 = #node.inner.value.load()      // record inside record
-%key   : K   = #node.keys.get(%i)            // Array<K, N> field: get / set, bounds-checked
-%x     : F32 = #points[%i].x.load()          // record inside a pointer-indexed buffer
+%value : S32 = #node.inner.value.load()  // record inside record
+%key   : K   = #node.keys.get(%i)  // Array<K, N> field: get / set, bounds-checked
+%x     : F32 = #points[%i].x.load()  // record inside a pointer-indexed buffer
 #points[%i].x.store(1.0)
 ```
 
@@ -123,10 +125,10 @@ that means the i-th whole array (for arrays laid out one after another), so elem
 `Array` helpers, or through an element pointer when the check isn't wanted (decided 2026-09-28, Roadmap #4):
 
 ```tessera
-%e : S32 = #arr.get(2)                      // Array<S32, 5>.get: panics if out of bounds
+%e : S32 = #arr.get(2)  // Array<S32, 5>.get: panics if out of bounds
 #arr.set(2, %v)
-#elems : Ptr<S32> = #arr.to_ptr()           // Ptr<Array<S32, 5>> → Ptr<S32>, element 0
-%e2    : S32      = #elems[2].load()                // unchecked
+#elems : Ptr<S32> = #arr.to_ptr()  // Ptr<Array<S32, 5>> → Ptr<S32>, element 0
+%e2    : S32      = #elems[2].load()  // unchecked
 ```
 
 ---
@@ -151,19 +153,19 @@ the helpers.
 
 ```tessera
 // backed by libc malloc / realloc / free
-%heap  : Allocator      = make_heap_allocator()
-#alloc : Ptr<Allocator> = claim
+%heap : Allocator = make_heap_allocator()
+claim #alloc : Ptr<Allocator>
 #alloc.store(%heap)
 ```
 
 ### Generic Helpers
 
 ```tessera
-#p : Ptr<T> = alloc<T>(#alloc, %count)          // sizeof<T>() * count bytes (null on failure)
+#p : Ptr<T> = alloc<T>(#alloc, %count)  // sizeof<T>() * count bytes (null on failure)
 #p : Ptr<T> = realloc<T>(#alloc, #old, %count)  // resize
-#p.free(#alloc)                            // release
-#p.zeroinit(%count)                            // memset 0
-copy<T>(#dst, #src, %count)                    // memcpy (non-overlapping)
+#p.free(#alloc)  // release
+#p.zeroinit(%count)  // memset 0
+copy<T>(#dst, #src, %count)  // memcpy (non-overlapping)
 ```
 
 ### Who Holds the Allocator
@@ -176,11 +178,11 @@ visibility.
   Nothing is passed to `push`, `put`, `free`, and so on:
 
   ```tessera
-  %list_val : List<S32>      = .construct(#alloc)   // the allocator is recorded here
-  #list     : Ptr<List<S32>> = claim
+  %list_val : List<S32> = .construct(#alloc)  // the allocator is recorded here
+  claim #list : Ptr<List<S32>>
   #list.store(%list_val)
-  #list.push(42)                                  // may grow via the stored allocator
-  #list.destruct()                                    // releases via the stored allocator
+  #list.push(42)  // may grow via the stored allocator
+  #list.destruct()  // releases via the stored allocator
   ```
 
 ---
@@ -232,7 +234,7 @@ pointer along:
 
 ```tessera
 block entry():
-    #counter : Ptr<S64> = claim
+    claim #counter : Ptr<S64>
     #counter.store(0)
     jump update(#counter)
 
