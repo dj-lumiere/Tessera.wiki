@@ -184,8 +184,6 @@ routine Queue.push_locked(%self: Ptr<Self>, %job: Job) -> Result<Unit, QueueErro
         return(%r)
 ```
 
-(This example assumes block-call arguments may be pure expressions. See [Roadmap](Roadmap#open-questions) #12.)
-
 ---
 
 ## I/O Concurrency

@@ -20,6 +20,8 @@ Places compute addresses; only `load` and `store` touch memory.
 | `%p.volatile_load()`, `%p.volatile_store(%v)` | a volatile access (memory-mapped registers) | `load volatile` / `store volatile` |
 
 - **`=` only binds.** It never reads or writes memory.
+- **Volatility is per access, not per type.** There's no `Volatile<T>`: the code that touches a memory-mapped register
+  says which of its loads and stores are volatile.
 - **Memory is read and written by name.** `load` and `store` are ordinary routines on `Ptr<T>` and `Addr`, LLVM
   templates in `stdlib/types/Ptr.tess` and `Addr.tess`; atomics will join them as `atomic_*` (Roadmap #26).
   (Until 2026-09-28 a load was `%v: T := %p` and a store `%p = %v`; the compiler rejects both with a hint.)
@@ -39,6 +41,9 @@ A place expression (`%p.field`, `%p[%i]`, `%p.field[%i]`) is an **address**. Bin
 %pay  : Ptr<Payload> = %self.payload  // pointer to a record field (GEP only)
 %byte : Byte         = %base[%start].load()  // the byte itself (GEP + load)
 ```
+
+A place is an address everywhere, call arguments included: memory is never read implicitly. Passing `%p[%i]` where a
+value is expected is an error that says to `.load()` it.
 
 On a **value** record, `%s.field` extracts the field. That touches no memory, so it uses `=`:
 
@@ -124,7 +129,7 @@ These lower to LLVM `getelementptr`; `.load()` / `.store(...)` on the result the
 
 `[]` is address arithmetic: `Ptr<X>[%i]` is the address of the i-th `X`, whatever `X` is. On `%arr: Ptr<Array<T, N>>`
 that means the i-th whole array (for arrays laid out one after another), so elements go through the bounds-checked
-`Array` helpers, or through an element pointer when the check isn't wanted (decided 2026-09-28, Roadmap #4):
+`Array` helpers, or through an element pointer when the check isn't wanted:
 
 ```tessera
 %e : S32 = %arr.get(2)  // Array<S32, 5>.get: panics if out of bounds
@@ -259,8 +264,7 @@ overlay-union pattern (a record over `Array<Byte, N>` storage read through casts
 [Examples and Patterns](Examples-and-Patterns)) relies on this. The sizes don't have to match: reading a `U32` out of a
 `Byte` buffer is ordinary.
 
-The compiler never emits type-based alias information (LLVM TBAA), which is what makes this sound. Decided
-2026-09-28 ([Roadmap](Roadmap#open-questions) #11).
+The compiler never emits type-based alias information (LLVM TBAA), which is what makes this sound.
 
 Punning is an explicit escape hatch, and whoever writes the cast takes on its contract. Breaking it is undefined
 behavior:

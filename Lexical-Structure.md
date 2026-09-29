@@ -57,7 +57,13 @@ Contextual names that are not keywords:
 Every value is written with `%`, whatever its type: the type at its binding says whether it's a pointer. Types,
 routines, blocks, fields, and presets carry no sigil, so a value never collides with any of them (`%round` and the
 routine `round` are different names), and a new keyword never breaks a program. `#` has no meaning; it's an ordinary
-character that may start a name. (Until 2026-09-29, `#` marked pointers; see Roadmap #52.)
+character that may start a name.
+
+There's one value sigil, not two and not none. A separate pointer sigil (`#`, until 2026-09-29) repeated what the
+binding's type already says, since memory is touched only through `load` / `store`. No sigil at all was tried and
+reverted: a value could then collide with a routine, preset, or keyword, the prelude's names (`exp`, `round`, `add`)
+crowded out common value names, every new keyword broke existing programs, and a code generator had to track all of
+it. Other languages settle that with shadowing rules; one sigil settles it with none.
 
 ---
 

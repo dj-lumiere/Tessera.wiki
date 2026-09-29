@@ -72,8 +72,9 @@ binary128 implemented in software: an `@llvm("i128")` record whose stdlib code r
 routines and gives the same bits on every target. It has `add`,
 `sub`, `mul`, `div`, `sqrt` (all correctly rounded), comparisons, and conversions to and from the other float types and
 the integers, rounding functions, formatting and parsing, and the same math functions as `F64` (`exp`, `ln`, `sin`, `atan2`,
-`powf`, `hypot`, …), plus `mul_add` (fused multiply-add), `erf`, `erfc`, `gamma`, and `ln_gamma`; see
-[Roadmap](Roadmap#open-questions) #29.
+`powf`, `hypot`, …), plus `mul_add` (fused multiply-add), `erf`, `erfc`, `gamma`, and `ln_gamma`. The math functions
+are faithful (within 1 ulp) and work in a 192-bit-mantissa intermediate; `mul_add` rounds once. C's `long double` is
+not `F128`: its format differs by target.
 
 Associated constants: `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `MIN_POSITIVE`, `EPSILON`, and the math
 constants `PI`, `TAU`, `E`, `FRAC_PI_2`, `FRAC_PI_4`, `FRAC_1_PI`, `SQRT_2`, `FRAC_1_SQRT_2`, `LN_2`, `LN_10`,
@@ -124,6 +125,8 @@ Each is a one-field record over the pointer, so it costs nothing, and the type s
 | `%s.to_cstr(%alloc)`, `%s.to_cwstr(%alloc)` on a `String` | a copy through the allocator; free it with `.to_ptr().free(%alloc)` |
 | `%buf.to_cstr()` on a `List<Byte>` | none: writes a NUL after the length; valid until the list changes |
 | `CStr.from_ptr(%p)`, `CWStr.from_ptr(%p)` | none: the caller promises the terminator |
+
+A `String` never becomes a `CStr` implicitly: it has no terminator, so crossing into C is a visible copy.
 
 `%c.length()` counts up to the terminator (like `strlen` / `wcslen`), and `%c.to_string()` views a `CStr` as a
 `String` without copying, for text a C function returned.
@@ -378,6 +381,8 @@ choice Color: U8
 
 - Access members through the choice's namespace: `TokenKind.NUMBER`.
 - Converting to or from the underlying integer requires an explicit `bitcast`.
+- Every choice has `eq` / `ne`, comparing members; it borrows no other method of its underlying integer.
+  `Equal`, `Hash`, `Compare`, and text output come from [`@derive`](Attributes#derive), which a map key needs.
 - A `when %v:` can match a choice's members. A choice carries no payload; for one, use a [variant](#variant).
 
 ```tessera
@@ -408,8 +413,11 @@ variant Expr
 ```
 
 A case takes one payload type, not a list: there are no tuples, so several values go in a record (`BinaryExpr`), which
-is then a type of its own that routines can take. Cases have names, so two cases can carry the same type
-(`Result<String, String>`'s `Success` and `Failure`).
+is then a type of its own that routines can take.
+
+Cases have names, as in Rust, rather than being their payload types (a union of types, as in RazorForge). Named cases
+let two cases carry the same type (`Result<String, String>`'s `Success` and `Failure`), keep `Option<Option<T>>`
+unambiguous, and don't need a wrapper record for each meaning of a type.
 
 **Building** names the case through the variant's namespace, or with a leading `.` where the type is known:
 
@@ -588,7 +596,9 @@ preset S64.MAX: S64 = 9223372036854775807
 
 - Presets are declared at file scope, optionally in a type's namespace (`Type.NAME`).
 - The RHS must be computable at compile time.
-  - Allowed: integer, boolean, and float arithmetic; other presets; `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`.
+  - Allowed: integer, boolean, and float arithmetic; other presets; `sizeof<T>()`, `alignof<T>()`, `max()`, `min()`;
+    and a float from its bit pattern, `F64.from_bits(0x7FF8000000000000)` (the argument an unsigned literal of the
+    float's width), which is how `NAN` and the other float constants are written.
   - Rejected: regular routine calls and runtime-dependent expressions.
 - Presets can be used as `N` in `Array<T, N>`, in `@aligned(N)`, as generic arguments, as choice values, in other presets,
   and in ordinary value positions, where the value is substituted at the use site.

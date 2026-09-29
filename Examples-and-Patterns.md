@@ -222,8 +222,12 @@ routine S64.is_identity_lazy(%self: Self) -> Bool
 %tree_val : LazySegmentTree<S64, S64> = .construct(%n, %alloc)
 ```
 
-> A multi-type concept like this has no single `record … conform` site. How its conformance is declared is still open.
-> See [Roadmap](Roadmap#open-questions).
+A multi-type concept like this has no single `record … conform` site, so its conformance is a top-level declaration,
+checked like any other (see [Algorithms and Concepts](Algorithms-and-Concepts#declaring-conformance)):
+
+```tessera
+conform LazySegmentOps<RangeSum, RangeAdd>
+```
 
 ---
 
@@ -291,8 +295,8 @@ routine IntResult.print(%self: Ptr<Self>) -> Void
 - A choice tag records which view is active. Checking it is the caller's job.
 - Zero the storage before writing a view smaller than the union, so that loading the whole overlay never reads
   uninitialized bytes.
-- Reading an overlay held as a value needs a stack slot (`claim` → cast → load). This is why the stdlib `Result`
-  uses separate fields instead.
+- Reading an overlay held as a value needs a stack slot (`claim` → cast → load). A variant makes the same trip, but
+  only in a `when` arm, and at `-O` it disappears.
 
 ---
 

@@ -133,6 +133,11 @@ the body.
 %r : S64 = identity(%x)
 ```
 
+A literal takes its type from what expects it, so a bare literal can't bind a type parameter:
+`represent_with(%out, 42, %spec)` is an error ("type parameter 'T' could not be inferred"). Bind it first
+(`%n: S64 = 42`) and pass `%n`. Literals have no default type (Rust would pick `i32`), because a literal's type always
+comes from something written.
+
 ### Method Call Resolution
 
 A method call is resolved from the receiver's static type. There's no overloading; the lookup is purely
@@ -174,6 +179,42 @@ c_write(1, %newline, u64_to_csize(1))
 
 Loads never appear inside an expression. For readability guidance, see
 [Style Guide](Style-Guide#chaining-and-inlining).
+
+### Recursion
+
+A routine may call itself, directly or through other routines and `Callable`s. Each call has its own parameters and
+its own `claim` slots: a slot is defined by its lifetime, the routine call, not by where it lives (see
+[Memory Model → Slots](Memory-Model#slots-claim)).
+
+Tail recursion, where the routine returns the recursive call's result unchanged, is written as a loop in the first
+place: a block with parameters that jumps back to itself.
+
+```tessera
+routine gcd(%x: S64, %y: S64) -> S64
+    block entry():
+        jump loop(%x, %y)
+
+    block loop(%a: S64, %b: S64):
+        branch %b.eq(0) ? return(%a) : loop(%b, %a.rem(%b))
+```
+
+Recursion whose pending work folds into one value becomes a loop too, with that value as an accumulator parameter.
+`fact(n)` is `n * fact(n - 1)`: the multiplications waiting on the recursive calls collapse into one running product.
+
+```tessera
+routine factorial(%n: U64) -> U64
+    block entry():
+        jump loop(%n, 1)
+
+    block loop(%i: U64, %acc: U64):
+        branch %i.le(1) ? return(%acc) : loop(%i.sub(1), %acc.mul(%i))
+```
+
+Other recursion can't be turned into blocks and jumps, by hand or by inlining: Fibonacci's two calls, tree walks,
+recursive-descent parsing. Each pending call has to remember where to return and its own values, and how many are
+pending depends on the input, so that memory is a stack: the call stack, or one the routine keeps itself. The sorted
+collections' iterators do the second: they hold the path from the root in an inline array instead of recursing
+(`stdlib/collection/SortedDictIter.tess`).
 
 ---
 

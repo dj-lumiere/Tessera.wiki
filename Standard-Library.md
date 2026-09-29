@@ -169,6 +169,12 @@ options: pad or print hex with `represent_with` / `represent_hex` outside the st
 `print(...)` and `eprint(...)` are `write` on `StdoutWriter.shared()` and `StderrWriter.shared()`, writers with
 no state that stand for fd 1 and 2 (a null pointer, so nothing needs a slot).
 
+This is sugar in a language that rejects operators, and the line between them is this: sugar may remove bookkeeping,
+never the name of an operation. A run of `write_str` / `.represent` calls carries nothing but its order, so writing
+it as one string loses nothing. `add` vs `add_wrap`, or `shr` on `S` vs `U`, is information an operator would erase.
+Each value must conform to `Represent`, checked at compile time; a mismatched printf format is undefined behavior
+instead.
+
 Values are written into a `Writer`, any type with `write_bytes(%self, %data: Ptr<Byte>, %length: U64)`. There's no
 format string: each value is one visible call, nothing allocates unless the Writer does, and a type that can't be
 formatted is a compile error instead of printf's undefined behavior.
@@ -206,7 +212,8 @@ Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.tes
 `ryu_tables.tess`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
 power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up
 to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
-`represent_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
+Precision is a float method rather than a `FormatSpec` field, because a generic `represent_with` has no way to hand a
+precision to the type it pads. `represent_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
 prints every digit (an `F128` subnormal at full precision is 16,496 digits).
 
 ### Width, fill, and alignment
@@ -245,11 +252,16 @@ is a literal for it: `%v.diagnose(%out)`. A `String` diagnoses in quotes with es
 `'A'`, a `Byte` as `b'A'` (`b'\x7f'` when it isn't printable ASCII), an `Option` as `.Present(3)` / `.Absent`, a `Result`
 as `.Success(3)` / `.Failure("no")`, and an `Array` as `[1, 2, 3]`. Numbers, `Bool`, and pointers write what `represent` writes.
 
+They are two concepts, not one routine with a style argument: a pair that means nothing (a `String` as hex) is then a
+compile error rather than a run-time one, only the styles a program uses are linked in, and a new style doesn't break
+every exhaustive `when` over a style choice.
+
 ### Deriving
 
 A record or choice gets `represent` and `diagnose` written for it with
 [`@derive(Represent, Diagnose)`](Attributes#derive): `Point { x: 1, name: "a" }` either way, and a choice member as
-`Red` / `Color.Red`. A type without it gets nothing and must declare the routine.
+`Red` / `Color.Red`. A type without it gets nothing and must declare the routine. A conformance never generates code
+by itself: if it did, a misspelled routine would be silently replaced by a derived one.
 
 Inside an aggregate (a derived record, a collection, an `Array`, `Option`, `Result`), `represent` writes the parts with
 `diagnose`, so a string keeps its quotes, as Python's `str` of a list uses `repr`: `["a", "b"]`, `Present("a")`.
@@ -432,9 +444,13 @@ routine parse_request(%s: String) -> Result<Request, ParseError>
         // ...
 ```
 
-Whether an inline terminator may take a pure expression, such as
-`return(Result<Request, ParseError>.Failure(%r.error))`, to shorten this is an open question. See
-[Roadmap](Roadmap#open-questions).
+An arm may return an expression, so passing a failure on doesn't need a block of its own:
+
+```tessera
+        when %r:
+            .Success(%len)   -> got_len(%len)
+            .Failure(%error) -> return(.Failure(%error))
+```
 
 ---
 

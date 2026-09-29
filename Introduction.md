@@ -96,7 +96,7 @@ the language design.
 **Fit:**
 
 - Compiler backends, and a target for code generators to emit (see `Mini/`)
-- Embedded and systems code, from the Arduino Uno to Linux boards
+- Embedded and systems code, from the Arduino Uno to Linux boards (below)
 - Libraries where cost matters: the stdlib itself is about 37,000 lines of Tessera
 - IR learning and research
 
@@ -107,6 +107,13 @@ the language design.
 - There are no built-in closures, async, or virtual dispatch. Patterns cover them (a manual vtable like `Allocator`,
   a record holding a callback's state), and a framework can package those patterns.
 - High-level application code is often easier to write in a language that lowers to Tessera.
+
+**Embedded** is a supported domain: explicit control flow, explicit allocation, and no unwinding fit it. The targets
+run from an 8-bit AVR (Arduino Uno: 16-bit pointers, 2 KB of RAM, 32 KB of flash, separate program and data memory)
+through Cortex-M (M0+ to M33), the Raspberry Pi Pico (RP2040, RP2350) and bare-metal RISC-V, up to hosted 64-bit
+Linux boards (Raspberry Pi 4 and 5, rv64). So the stdlib has to work without libc and link only the code a program
+reaches, and golden tests can run under emulators (simavr, QEMU). What that still needs, such as mutable globals and
+interrupt routines, is in [Roadmap](Roadmap#open-questions).
 
 ---
 

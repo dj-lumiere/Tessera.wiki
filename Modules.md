@@ -1,9 +1,8 @@
 # Modules
 
-> **Status: Draft, partly implemented.** The compiler parses `module` and `import` lines, records each declaration's
-> module, and checks that an import names a module some file declares; every stdlib file declares its module
-> (the layout below). Names are still one solution-wide namespace, so an import doesn't change lookup yet, and
-> qualified paths (`Standard::Format::represent_with`) and aliases don't exist yet. `private` is implemented. See
+> **Status: partly implemented.** Name lookup follows modules: a file sees its own module, `Standard::Core`, and
+> what it imports; qualified paths (`Standard::Format::represent_with`), `private`, and `internal` work. Names are
+> still unique across the solution, and aliases, interface modules, and the solution manifest don't exist yet. See
 > [Roadmap](Roadmap#open-questions) #6. The syntax in the examples is illustrative where it isn't implemented.
 
 ---
@@ -211,9 +210,10 @@ between the two.
 
 ## Proposal: Layout for Embedded Targets
 
-> **Status: Proposal (2026-09-28), not decided.** It assumes Tessera aims at embedded work as well as hosted programs
-> (Roadmap #19), and answers #25 (stdlib layering) and M10 (the stdlib's submodules) under that assumption. Only the
-> interface marker below changes something already decided (M1: emptied modules aren't marked).
+> **Status: Proposal (2026-09-28), not decided.** Embedded is a supported domain (see
+> [Introduction](Introduction#good-fit)), and this answers Roadmap #25 (stdlib layering) and M10 (the stdlib's
+> submodules) for it. Only the interface marker below changes something already decided (M1: emptied modules aren't
+> marked).
 
 A module is a compile-time namespace and nothing more, and everything about which code exists is
 settled at build time. Firmware cares about the things a module system can hide: code that runs before
@@ -303,7 +303,8 @@ reverses M1's "an emptied module is not marked".
 
 ### What this leaves to other questions
 
-Hardware access itself is outside the module system: volatile loads and stores (Roadmap #20), mutable globals for
+Hardware access itself is outside the module system: volatile loads and stores
+([Memory Model](Memory-Model#the-rule)), mutable globals for
 interrupt state (#21), and placement (`@section`, vector tables, #22) are what `Standard::CortexM` would be written
 with. The index type on 32-bit targets (#24) decides whether `Standard::Collections` is cheap on an MCU.
 

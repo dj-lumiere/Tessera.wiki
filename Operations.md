@@ -125,9 +125,13 @@ overflow panic with `TrapCode.Overflow`; see [Semantics](#semantics) for the `_c
 The shift amount has the same type as the value. A shift by `BITS` or more shifts every bit out: `shl` gives 0,
 `shr` gives 0 on `U` types and the sign fill (0 or -1) on `S` types. A negative amount counts as out of range. This
 is the arithmetic meaning (`x · 2ⁿ mod 2^w` is 0 for n ≥ w), and it keeps multi-word code simple:
-`hi.shl(s).bitor(lo.shr(64.sub(s)))` is right at `s = 0` too ([Roadmap #8](Roadmap#open-questions)).
-`shl_checked` / `shr_checked` return `absent` for an out-of-range amount, and `shl_wrap` / `shr_wrap` take it modulo
-the width, as x86 hardware does.
+`hi.shl(s).bitor(lo.shr(64.sub(s)))` is right at `s = 0` too, and `x.shr(a).shr(b)` is always `x.shr(a.add(b))`.
+Masking the amount (Java, C#, x86) is a hardware artifact that differs between architectures and breaks both.
+Trapping was the other candidate, since an oversized shift is often a bug, but the result is well defined
+arithmetic, and code that wants the check has `shl_checked`. A variable amount costs a compare and a select; a
+constant one costs nothing.
+`shl_checked` / `shr_checked` return `.Absent` for an out-of-range amount, and `shl_wrap` / `shr_wrap` take it modulo
+the width, as x86 hardware does. Rotation, where modulo the width is right, is `rotl` / `rotr`.
 
 ### Comparison
 

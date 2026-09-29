@@ -163,6 +163,8 @@ taken:
 branch %found ? return(%index.to_s32()) : search(%i.add(1))
 ```
 
+An arm can't be an ordinary routine call by itself; only a `@noreturn` call such as `trap()` ends an arm.
+
 ### One value: `when %v:`
 
 Compares one value with constants: integer literals, presets, `Byte` or `Char` literals, or choice members. It
@@ -304,7 +306,9 @@ when:
 ## panic
 
 `panic(%code: TrapCode)` and `panic_msg(%code: TrapCode, %message: String)` (`stdlib/panic.tess`) are `@noreturn`
-routines. They write one line to stderr and exit with status 101:
+routines. They write one line to stderr and exit with status 101, as Rust does, so a panic is told apart from a
+program that returns 1 (POSIX keeps only the low 8 bits, and 64 to 78, 126, 127, and 128 and up already mean
+something):
 
 ```
 tessera: runtime error: index out of bounds
