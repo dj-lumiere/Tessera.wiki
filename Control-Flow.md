@@ -212,6 +212,24 @@ when %kind:
     _                -> trap()
 ```
 
+### Variants
+
+A `when` on a [variant](Type-System#variant) matches its cases. `Case(%name)` binds the case's payload, and the name is
+visible in that arm's target only; `Case` alone matches without reading the payload. Payload-less matches may share an
+arm; an arm that binds matches one case. Without `_`, every case must be listed.
+
+```tessera
+    block next(#iter: Ptr<ListIter<S64>>, %total: S64):
+        %item : Option<S64> = #iter.next()
+        when %item:
+            .Present(%value) -> next(#iter, %total.add(%value))
+            .Absent          -> return(%total)
+```
+
+The cases can be written with the variant's name (`Option.Present(%value)`) or, as above, with a leading `.`. The
+switch reads the tag with `extractvalue`; an arm that binds reads the payload from a stack copy of the value (see
+[Type System → Variant](Type-System#variant) for the cost).
+
 ---
 
 ## continue
@@ -223,7 +241,7 @@ new block and a list of block arguments:
 ```tessera
     block narrow(%lo: U64, %hi: U64):
         %empty : Bool = %lo.ge(%hi)
-        branch %empty ? return(.absent()) : continue
+        branch %empty ? return(.Absent) : continue
         %mid   : U64 = %lo.add(%hi.sub(%lo).div(2))
         %value : S64 = #data[%mid].load()
         ...

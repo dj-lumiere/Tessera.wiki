@@ -65,7 +65,7 @@ require T: typename
         // ...
 
 %list : List<S32>   = List<S32>.construct(#alloc)
-%none : Option<S64> = Option<S64>.absent()
+%none : Option<S64> = Option<S64>.Absent
 ```
 
 Where the type is already known from where the value goes, a leading `.` leaves it out: the owner is the binding's
@@ -73,8 +73,8 @@ type, the parameter's, the block parameter's, or the routine's return type.
 
 ```tessera
 %list : List<S32>   = .construct(#alloc)
-%none : Option<S64> = .absent()
-branch %hit ? return(.present(%index)) : return(.absent())
+%none : Option<S64> = .Absent
+branch %hit ? return(.Present(%index)) : return(.Absent)
 ```
 
 Only typewise routines can be called this way (`.is_present()` is an error), and only where a type is expected: as a

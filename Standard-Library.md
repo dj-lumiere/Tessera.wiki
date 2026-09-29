@@ -15,7 +15,7 @@ stdlib/
 ├── io.tess                   ; the write(2) binding; printing is print / eprint (format.tess)
 ├── panic.tess                ; TrapCode, panic, panic_msg
 ├── format.tess               ; Writer, Represent, FdWriter, BufWriter, represent_fixed, FormatSpec / represent_with
-├── diagnose.tess             ; Diagnose: values written as Tessera source ("a\n", b'A', .present(3))
+├── diagnose.tess             ; Diagnose: values written as Tessera source ("a\n", b'A', .Present(3))
 ├── ryu.tess                  ; shortest float-to-decimal (Ryu)
 ├── ryu_tables.tess           ; Ryu's 5^k tables (generated)
 ├── float_parse.tess          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
@@ -242,8 +242,8 @@ represent_with(#out, %h, FormatSpec.zero_padded(8))  // "0000beef"
 
 `Represent` is the program's output; `Diagnose` writes a value as a programmer reads it, as Tessera source where there
 is a literal for it: `%v.diagnose(#out)`. A `String` diagnoses in quotes with escapes (`"tab\there\n"`), a `Char` as
-`'A'`, a `Byte` as `b'A'` (`b'\x7f'` when it isn't printable ASCII), an `Option` as `.present(3)` / `.absent`, a `Result`
-as `.success(3)` / `.failure("no")`, and an `Array` as `[1, 2, 3]`. Numbers, `Bool`, and pointers write what `represent` writes.
+`'A'`, a `Byte` as `b'A'` (`b'\x7f'` when it isn't printable ASCII), an `Option` as `.Present(3)` / `.Absent`, a `Result`
+as `.Success(3)` / `.Failure("no")`, and an `Array` as `[1, 2, 3]`. Numbers, `Bool`, and pointers write what `represent` writes.
 
 ### Deriving
 
@@ -384,65 +384,56 @@ routine String.chars(#self: Ptr<Self>) -> StringCharsIter  // Iterator<Char, Str
 
 ---
 
-## Option and KVPair (`types/option.tess`)
+## Option and KVPair (`types/Option.tess`)
 
-`Option<T>` is the stdlib's "maybe" value, returned by iterators and `String.find`. `KVPair<K, V>` is what map
+`Option<T>` is the stdlib's "maybe" value, a variant (`Absent`, `Present : T`), returned by iterators and `String.find`. `KVPair<K, V>` is what map
 iterators yield. See [Collections](Collections#optiont).
 
 ---
 
-## Result (`types/result.tess`)
+## Result (`types/Result.tess`)
 
 `Result<T, E>` is either a success value or an error. It's for expected failures: malformed input, I/O errors,
 allocation failure. Bugs (contract violations) still `trap()`.
 
 ```tessera
-record Result<T, E>
-conform Equal<Result<T, E>> when T: typename, E: typename, Equal<T>, Equal<E>
-conform Hash<Result<T, E>>  when T: typename, E: typename, Hash<T>, Hash<E>
+@derive(Represent, Diagnose, Equal, Hash, Compare)
+variant Result<T, E>
 require T: typename, E: typename
-    tag   : Bool  // true = Success
-    value : T  // meaningful only when tag is true
-    error : E  // meaningful only when tag is false
+    Failure : E
+    Success : T
 
-routine Result<T, E>.success(%value: T) -> Self
-
-routine Result<T, E>.failure(%error: E) -> Self
-
-routine Result<T, E>.is_success(#self: Ptr<Self>) -> Bool
-
-routine Result<T, E>.is_failure(#self: Ptr<Self>) -> Bool
-
-routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T  // traps on a Failure
-
-routine Result<T, E>.unwrap_failure(#self: Ptr<Self>) -> E  // traps on a Success
+routine Result<T, E>.is_success(%self: Self) -> Bool
+routine Result<T, E>.is_failure(%self: Self) -> Bool
+routine Result<T, E>.unwrap(%self: Self) -> T  // traps on a Failure
+routine Result<T, E>.unwrap_failure(%self: Self) -> E  // traps on a Success
 ```
 
-- The value and the error are separate fields, not an overlay. A `Result` held as a value is read with plain field extraction (`%r.tag`,
-  `%r.value`), with no stack slot, cast, or load, at every propagation site. The cost is `sizeof<T>() + sizeof<E>()`
-  instead of the max, which is negligible for the usual small error choices. The overlay pattern is for C unions (see
-  [Examples → Manual Union](Examples-and-Patterns#manual-union-pattern)).
-- The constructors zero the whole record, so the inactive field never holds uninitialized bytes.
+- A [variant](Type-System#variant), so the value and the error share storage: a `Result` costs the larger of the two
+  plus a tag. `Failure` is the first case, so `Failure` orders before every `Success`.
 - `Void` can't be `T` because it has no values. Use `Result<Unit, E>` for operations that only succeed or fail.
-  `Unit` (`types/unit.tess`) is the zero-size type with exactly one value.
+  `Unit` (`types/Unit.tess`) is the zero-size type with exactly one value.
 
-**Propagation.** There's no `?` operator, which would be a hidden early return. Propagation is spelled out:
+**Propagation.** There's no `?` operator, which would be a hidden early return. Propagation is spelled out with `when`:
 
 ```tessera
 routine parse_request(%s: String) -> Result<Request, ParseError>
     block entry():
-        %r    : Result<S64, ParseError>     = parse_int(%s)
-        %ok   : Bool                        = %r.tag
-        %e    : ParseError                  = %r.error
-        %fail : Result<Request, ParseError> = .failure(%e)
-        branch %ok ? got_len(%r.value) : return(%fail)
+        %r : Result<S64, ParseError> = parse_int(%s)
+        when %r:
+            .Success(%len)   -> got_len(%len)
+            .Failure(%error) -> failed(%error)
 
-    block got_len(%len: U64):
+    block failed(%error: ParseError):
+        %fail : Result<Request, ParseError> = .Failure(%error)
+        return(%fail)
+
+    block got_len(%len: S64):
         // ...
 ```
 
 Whether an inline terminator may take a pure expression, such as
-`return(Result<Request, ParseError>.failure(%r.error))`, to shorten this is an open question. See
+`return(Result<Request, ParseError>.Failure(%r.error))`, to shorten this is an open question. See
 [Roadmap](Roadmap#open-questions).
 
 ---

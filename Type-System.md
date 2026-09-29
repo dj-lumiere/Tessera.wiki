@@ -370,7 +370,7 @@ choice TokenKind: U32
     MINUS  : 3
 ```
 
-The underlying type is always written, and it's an `S` or `U` integer type; there's no default. A variant without a
+The underlying type is always written, and it's an `S` or `U` integer type; there's no default. A member without a
 value takes the previous value + 1, starting from 0:
 
 ```tessera
@@ -382,9 +382,9 @@ choice Color: U8
 
 **Rules:**
 
-- Access variants through the choice's namespace: `TokenKind.NUMBER`.
+- Access members through the choice's namespace: `TokenKind.NUMBER`.
 - Converting to or from the underlying integer requires an explicit `bitcast`.
-- A `when %v:` can match a choice's variants.
+- A `when %v:` can match a choice's members. A choice carries no payload; for one, use a [variant](#variant).
 
 ```tessera
 %kind : TokenKind = TokenKind.NUMBER
@@ -394,6 +394,67 @@ when %kind:
     TokenKind.NUMBER -> handle_num()
     _                -> unreachable
 ```
+
+---
+
+## Variant
+
+A variant is a sum type: a value is exactly one of its cases, and a case carries at most one payload of a named type.
+
+```tessera
+record BinaryExpr
+    left  : S64
+    right : S64
+
+variant Expr
+    Number : S64
+    Add    : BinaryExpr
+    Name   : String
+    Empty
+```
+
+A case takes one payload type, not a list: there are no tuples, so several values go in a record (`BinaryExpr`), which
+is then a type of its own that routines can take. Cases have names, so two cases can carry the same type
+(`Result<String, String>`'s `Success` and `Failure`).
+
+**Building** names the case through the variant's namespace, or with a leading `.` where the type is known:
+
+```tessera
+%a : Expr = Expr.Number(40)
+%b : Expr = .Add(BinaryExpr { left: 1, right: 2 })
+%c : Expr = Expr.Empty
+%d : Expr = .Empty
+```
+
+**Reading** is a `when` on the value; a case with a payload binds it to a name for that arm's target (see
+[Control Flow](Control-Flow#variants)):
+
+```tessera
+    block entry():
+        when %e:
+            Expr.Number(%n) -> return(%n)
+            Expr.Add(%b)    -> add(%b)
+            Expr.Name       -> return(1)
+            Expr.Empty      -> return(0)
+
+    block add(%b: BinaryExpr):
+        ...
+```
+
+**Generic** variants take type parameters like records: `Option<T>` (`Absent`, `Present : T`) and `Result<T, E>`
+(`Failure : E`, `Success : T`) are variants.
+
+**Representation.** The payloads overlap. A variant lowers to `{ tag, [0 x A], [N x iW] }`: the tag is a `U8` (a
+`U32` past 256 cases), `A` is the most aligned payload type, which aligns the storage without taking space, and `N`
+words of `W` bits (the storage's alignment) hold the largest payload. `Expr` above is 24 bytes: a tag, padding to 8, and
+16 bytes of storage. A case without a payload is built with `insertvalue`; building one with a payload, and reading a
+payload in a `when` arm, go through a stack slot, because LLVM has no union type to hold the overlap in a register.
+That slot is the one memory access the compiler writes for you, and only there; at `-O` SROA turns it into word
+extracts, so an optimized `when` reads the payload straight from the value. A variant can hold itself only through a
+`Ptr` ("Tree contains itself").
+
+`@derive(Represent, Diagnose, Equal, Hash, Compare)` works on variants: `Number(40)` / `Expr.Number(40)`, equal when
+the case and payload are, hashed by case and payload, and ordered by case, then payload.
 
 ---
 

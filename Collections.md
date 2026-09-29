@@ -36,33 +36,33 @@ These apply to every collection in `stdlib/collection/`:
 
 ## Option\<T>
 
-A tagged "maybe" value, returned by iterators and `String.find` (`stdlib/types/option.tess`).
+A value that may be absent, returned by iterators and `String.find` (`stdlib/types/Option.tess`). It's a
+[variant](Type-System#variant):
 
 ```tessera
-record Option<T>
-conform Equal<Option<T>> when T: typename, Equal<T>
-conform Hash<Option<T>>  when T: typename, Hash<T>
+@derive(Represent, Diagnose, Equal, Hash, Compare)
+variant Option<T>
 require T: typename
-    tag   : Bool  // true = Present
-    value : T  // meaningful only when tag is true
+    Absent
+    Present : T
 ```
 
 ```tessera
-// construction
-%some : Option<S32> = .present(42)
-%none : Option<S32> = .absent()
+%some : Option<S32> = .Present(42)
+%none : Option<S32> = .Absent
 
-// predicates and extraction take a pointer
-claim #opt : Ptr<Option<S32>>
-#opt.store(%some)
-%is_present : Bool = #opt.is_present()
-%is_absent : Bool = #opt.is_absent()
-%val     : S32  = #opt.unwrap()  // traps on Absent
+// read it with when
+when %some:
+    .Present(%value) -> use(%value)
+    .Absent          -> skip()
 
-// or read the fields of the value directly
-%tag : Bool = %some.tag
-%v   : S32  = %some.value
+// or through its routines, which take the value
+%is_present : Bool = %some.is_present()
+%val        : S32  = %some.unwrap()  // traps on Absent
+%or_zero    : S32  = %none.unwrap_or(0)
 ```
+
+`Absent` is the first case: a zeroed `Option` is `Absent`, and `Absent` orders before every `Present`.
 
 ---
 
@@ -355,12 +355,9 @@ routine sum_list(#list: Ptr<List<S64>>) -> S64
 
     block loop(#it: Ptr<ListIter<S64>>, %acc: S64):
         %opt : Option<S64> = #it.next()
-        %has : Bool        = %opt.tag
-        branch %has ? body(#it, %acc, %opt) : return(%acc)
-
-    block body(#it: Ptr<ListIter<S64>>, %acc: S64, %opt: Option<S64>):
-        %v : S64 = %opt.value
-        jump loop(#it, %acc.add(%v))
+        when %opt:
+            .Present(%v) -> loop(#it, %acc.add(%v))
+            .Absent      -> return(%acc)
 ```
 
 For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct. See

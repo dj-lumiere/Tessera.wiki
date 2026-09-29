@@ -197,16 +197,16 @@ routine parse_digit(%c: Byte) -> Result<U64, ParseError>
         branch %is_digit ? ok() : fail()
 
     block fail():
-        %r : Result<U64, ParseError> = .failure(ParseError.NotADigit)
+        %r : Result<U64, ParseError> = .Failure(ParseError.NotADigit)
         return(%r)
 
     block ok():
         %v : U64                     = %c.to_u8().sub(b'0'.to_u8()).to_u64()
-        %r : Result<U64, ParseError> = .success(%v)
+        %r : Result<U64, ParseError> = .Success(%v)
         return(%r)
 ```
 
-Propagation is explicit: check `%r.tag` and `branch`. There's no `?` operator, because it would hide an early
+Propagation is explicit: a `when` on the `Result` with `.Success(%value)` and `.Failure(%error)` arms. There's no `?` operator, because it would hide an early
 return. For "maybe a value" with no error detail, use `Option<T>` (`String.find`, iterators). See
 [Standard Library → Result](Standard-Library#result-typesresulttess).
 

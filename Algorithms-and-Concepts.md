@@ -58,17 +58,17 @@ conform Equal<String>, Compare<String>, Hash<String>
 same form as `require`:
 
 ```tessera
-record Option<T>
-conform Equal<Option<T>> when T: typename, Equal<T>
-conform Hash<Option<T>>  when T: typename, Hash<T>
+record Pair<T>
+conform Equal<Pair<T>> when T: typename, Equal<T>
+conform Hash<Pair<T>>  when T: typename, Hash<T>
 require T: typename
-    tag   : Bool
-    value : T
+    first  : T
+    second : T
 ```
 
 `require` and `when` mean different things. A record's `require` holds for **every** instantiation: `record
 PriorityQueue<T> require T: typename, Priority<T>` rejects `PriorityQueue<Job>` unless `Job` is a `Priority`. A
-`when` only limits the conformance: `Option<Job>` is fine for any `Job`, and it's `Equal` exactly when `Job` is.
+`when` only limits the conformance: `Pair<Job>` is fine for any `Job`, and it's `Equal` exactly when `Job` is.
 Constraints that only some routines need go on those routines (`List<T>.eq` requires `Equal<T>`; the record doesn't).
 
 The routines that implement a conditional conformance repeat the constraint:
@@ -142,7 +142,7 @@ require T: typename, Compare<T>
 
     block loop(%lo: U64, %hi: U64):
         %done : Bool = %lo.ge(%hi)
-        branch %done ? return(Option<U64>.absent()) : check(%lo, %hi)
+        branch %done ? return(Option<U64>.Absent) : check(%lo, %hi)
 
     block check(%lo: U64, %hi: U64):
         %half : U64 = %hi.sub(%lo).div(2)
@@ -150,7 +150,7 @@ require T: typename, Compare<T>
         %v    : T   = #arr[%mid].load()
         %cmp  : S32 = %v.compare(%target)  // or: T.compare(%v, %target)
         when:
-            %cmp.eq(0) -> return(Option<U64>.present(%mid))
+            %cmp.eq(0) -> return(Option<U64>.Present(%mid))
             %cmp.lt(0) -> loop(%mid.add(1), %hi)
             _          -> loop(%lo, %mid)
 ```
@@ -227,7 +227,7 @@ Traversal. Every collection iterator conforms to this.
 ```tessera
 concept Iterator<T, Iter>
 require T: typename, Iter: typename
-    /// the next element, or Option<T>.absent() when exhausted
+    /// the next element, or Option<T>.Absent when exhausted
     routine Iter.next(#self: Ptr<Self>) -> Option<T>
 ```
 

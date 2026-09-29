@@ -81,8 +81,8 @@ Limits:
 - **One level of argument nesting.** An operation inside an operation inside an argument should be written out.
 - **Keep lines under about 100 characters.**
 
-A typewise call whose type is written on the same line drops the repeat: `%none: Option<T> = .absent()`, not
-`Option<T>.absent()`. Keep the type when it isn't visible nearby, as at the head of a chain.
+A typewise call whose type is written on the same line drops the repeat: `%none: Option<T> = .Absent`, not
+`Option<T>.Absent`. Keep the type when it isn't visible nearby, as at the head of a chain.
 
 ---
 

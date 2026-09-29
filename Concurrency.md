@@ -172,11 +172,11 @@ routine Queue.push_locked(#self: Ptr<Self>, %job: Job) -> Result<Unit, QueueErro
         #m : Ptr<Mutex> = #self.lock
         #m.lock()
         %full : Bool = #self.is_full()
-        branch %full ? unlock_with(Result<Unit, QueueError>.failure(QueueError.Full)) : push()
+        branch %full ? unlock_with(Result<Unit, QueueError>.Failure(QueueError.Full)) : push()
 
     block push():
         #self.push_unchecked(%job)
-        jump unlock_with(Result<Unit, QueueError>.success(Unit.value()))
+        jump unlock_with(Result<Unit, QueueError>.Success(Unit.value()))
 
     block unlock_with(%r: Result<Unit, QueueError>):
         #m2 : Ptr<Mutex> = #self.lock
