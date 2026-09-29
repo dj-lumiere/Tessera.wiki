@@ -16,9 +16,8 @@
   passed to, or the other operand of an operation.
 - A literal must lie in its type's value range, whatever base it's written in: `0xFFFFFFFFFFFFFFFF` is a fine `U64`
   but out of range for an `S64`, and `-1` is out of range for any `U` type. Write `S64.MIN` or `U64.MAX` for the
-  extremes, or a bit pattern for raw bits (below). The lexer accepts magnitudes up to 256 bits, for `S256` / `U256`.
-- A `Byte` or `BitsN` literal is a bit pattern: hex only, with exactly one digit per four bits (`0x0A`,
-  `0x7FF8000000000000` as a `Bits64`).
+  extremes, or a bit pattern for a `Byte` (below). The lexer accepts magnitudes up to 256 bits, for `S256` / `U256`.
+- A `Byte` literal is a bit pattern: hex only, with exactly two digits (`0x0A`), or a byte literal (`b'A'`).
 
 ---
 

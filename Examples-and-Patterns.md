@@ -14,14 +14,14 @@ routine binary_search(#arr: Ptr<S32>, %length: U64, %target: S32) -> Option<U64>
 
     block loop(%lo: U64, %hi: U64):
         %done : Bool = %lo.ge(%hi)
-        branch %done ? return(Option<U64>.none()) : check(%lo, %hi)
+        branch %done ? return(Option<U64>.absent()) : check(%lo, %hi)
 
     block check(%lo: U64, %hi: U64):
         %half : U64 = %hi.sub(%lo).div(2)
         %mid  : U64 = %lo.add(%half)
         %v    : S32 = #arr[%mid].load()
         when:
-            %v.eq(%target) -> return(Option<U64>.some(%mid))
+            %v.eq(%target) -> return(Option<U64>.present(%mid))
             %v.lt(%target) -> loop(%mid.add(1), %hi)
             _              -> loop(%lo, %mid)
 ```
@@ -251,7 +251,7 @@ record IntResult
     tag     : IntResultTag
     payload : UnionTwo<S64, S32>
 
-routine IntResult.err(%code: S32) -> Self
+routine IntResult.failure(%code: S32) -> Self
     block entry():
         claim #payload_buf : Ptr<UnionTwo<S64, S32>>
         #payload_buf.zeroinit(1)  // the S32 view covers only 4 of 8 bytes

@@ -116,6 +116,8 @@ record Array<T, N>
 require T: typename, N: U64, Equal<T>
 ```
 
+A stdlib record whose name the compiler doesn't know (`F128`, `@llvm("i128")`) lowers to that integer type, with no fields; its code reads it through `bitcast`.
+
 `@llvm` is for the stdlib's core type definitions; user code has no reason to use it.
 
 ---
@@ -338,6 +340,51 @@ builds need them.
 
 ---
 
+## Generated Routines
+
+### `@derive`
+
+Asks the compiler to write a record's or choice's routines for a concept and to declare the conformance. It derives
+`Represent`, `Diagnose`, `Equal`, `Hash`, and `Compare`.
+
+```tessera
+@derive(Equal, Hash, Compare, Diagnose)
+record Version
+    major : U32
+    minor : U32
+
+@derive(Equal, Diagnose)
+record Pair<T>
+require T: typename
+    first  : T
+    second : T
+
+@derive(Represent, Diagnose, Equal)
+choice Level: U8
+    Low
+    High
+```
+
+What a record gets, field by field in declaration order:
+
+| Concept | Routine | Derived as |
+|---------|---------|------------|
+| `Represent` | `represent` | `Pair { first: "x", second: "y" }`, each field diagnosed, so strings keep their quotes |
+| `Diagnose` | `diagnose` | the same |
+| `Equal` | `eq` | every field `eq` |
+| `Hash` | `hash` | the fields' hashes combined in order with `xxh64_combine2` |
+| `Compare` | `compare` | the first field whose `compare` isn't 0 decides |
+
+A choice represents as its member (`Low`), diagnoses as `Level.Low`, and compares and hashes as its underlying integer.
+A generic record conforms when its type parameters do: `Pair<T>` above is `Equal` when `T` is. The routines are written
+in the type's file, so private fields take part, and like any generic routine they're checked where they're used.
+
+`@derive` is the only way to get a generated routine: `conform Equal<Version>` without an `eq` is an error, as for any
+concept. It's also an error to derive a concept and declare its routine, to derive `Equal`, `Hash`, or `Compare` for a
+record with a pointer field (a pointer compares only through `ptr_eq`), or to derive anything for an `@llvm` record.
+
+---
+
 ## Combining Attributes
 
 ```tessera
@@ -358,3 +405,4 @@ routine trap() -> Void
 | Behavior | `@noreturn`, `@nounwind`, `@pure`, `@readonly`, `@inline`               |
 | External | `@external`, `@symbol`, `@template`, `@export`                          |
 | Target   | `@target`, `@feature`                                                   |
+| Generated | `@derive`                                                              |

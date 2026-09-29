@@ -14,7 +14,8 @@ stdlib/
 ├── memory.tess               ; Allocator, alloc/realloc/free/zero/copy, CSize bridging
 ├── io.tess                   ; the write(2) binding; printing is print / eprint (format.tess)
 ├── panic.tess                ; TrapCode, panic, panic_msg
-├── format.tess               ; Writer, Format, FdWriter, BufWriter, format_fixed, FormatSpec / format_with
+├── format.tess               ; Writer, Represent, FdWriter, BufWriter, represent_fixed, FormatSpec / represent_with
+├── diagnose.tess             ; Diagnose: values written as Tessera source ("a\n", b'A', .present(3))
 ├── ryu.tess                  ; shortest float-to-decimal (Ryu)
 ├── ryu_tables.tess           ; Ryu's 5^k tables (generated)
 ├── float_parse.tess          ; F64 / F32 / F16 / BF16 / F128 .parse (correctly rounded)
@@ -46,13 +47,13 @@ stdlib/
 │   ├── SortedDictIter.tess
 │   ├── SortedSet.tess         ; SortedSet<T> (order statistics)
 │   ├── SortedSetIter.tess
-│   ├── SortedList.tess        ; SortedList<T> (indexed sequence)
+│   ├── SortedList.tess        ; SortedList<T> (sorted, duplicates kept)
 │   ├── SortedListIter.tess
 │   └── PriorityQueue.tess    ; PriorityQueue<T>
 └── types/
     ├── S8.tess  S16.tess  S32.tess  S64.tess  S128.tess  S256.tess
     ├── U8.tess  U16.tess  U32.tess  U64.tess  U128.tess  U256.tess
-    ├── Bits.tess             ; Byte, Bits16 … Bits256
+    ├── Byte.tess             ; Byte
     ├── Char.tess             ; Char, a Unicode scalar value
     ├── F16.tess  BF16.tess  F32.tess  F64.tess  F128.tess (software binary128)
     ├── Bool.tess  Void.tess  Unit.tess  Ptr.tess
@@ -100,7 +101,6 @@ aren't declared in the prelude.
 |-----------------------|-------------------------------------------------------------|
 | `S8` … `S256`, `U8` … `U256` | arithmetic that panics on overflow, with `_checked` / `_wrap` / `_clamp` forms; `div`/`rem`/`div_euclid`, bitwise, shifts, `rotl`/`rotr`, comparisons, `min`/`max`/`clamp`, `abs`/`neg` (S), `abs_diff`, `mul_wide`, bit counting, `pow`, `ilog`/`isqrt`, `eq`/`ne`/`compare`/`hash`, conversions; constants `MIN`, `MAX`, `BITS` |
 | `Byte`                | comparisons, `hash`, `bitand`/`bitor`/`bitxor`/`bitnot`, `shl`/`shr`, `to_u8` (no arithmetic) |
-| `Bits16` … `Bits256`  | none: raw bits, read with `U64.from_bits` and friends |
 | `Char`                | comparisons, `hash`, `is_ascii`, `to_u32` |
 | `F16` `BF16` `F32` `F64` `F128` | `add`/`sub`/`mul`/`div`/`rem`, `lt`/`le`/`gt`/`ge`, `abs`/`min`/`max`/`clamp`, rounding, `sqrt` and the libm functions, `eq`/`ne`/`compare`/`hash`, conversions; constants `INFINITY`, `NEG_INFINITY`, `NAN`, `MAX`, `MIN`, `EPSILON`, `PI`, … |
 | `Bool`                | `bitand`/`bitor`/`bitxor`/`bitnot`, `eq`/`ne`/`hash`, `to_s8` … `to_s128`, `to_u8` … `to_u128` |
@@ -163,9 +163,9 @@ eprint("error: {%code}\n")
 ## Formatting (`format.tess`)
 
 `write(#out, "x = {%x}, y = {%y}\n")` writes to any writer. The string is split at compile time and expands in
-place, in order, into `write_str(#out, "x = ")`, `%x.format(#out)`, and so on; nothing is allocated. A brace holds one
+place, in order, into `write_str(#out, "x = ")`, `%x.represent(#out)`, and so on; nothing is allocated. A brace holds one
 expression (`{%total.div(%count)}`, `{#node.value.load()}`), `{{` and `}}` are literal braces, and there are no format
-options: pad or print hex with `format_with` / `format_hex` outside the string. The writer must be a named value.
+options: pad or print hex with `represent_with` / `represent_hex` outside the string. The writer must be a named value.
 `print(...)` and `eprint(...)` are `write` on `StdoutWriter.shared()` and `StderrWriter.shared()`, writers with
 no state that stand for fd 1 and 2 (a null pointer, so nothing needs a slot).
 
@@ -178,20 +178,22 @@ formatted is a compile error instead of printf's undefined behavior.
 claim #out : Ptr<FdWriter>
 #out.store(%out_val)
 write_str(#out, "x = ")
-%x.format(#out)
+%x.represent(#out)
 write_line(#out)
 ```
 
 | Routine | Writes |
 |---------|--------|
-| `%n.format(#out)` | `S8` … `S256` and `U8` … `U256` in decimal |
-| `%n.format_hex(#out)` | the value in lowercase hex, no prefix (a negative `S` value prints its two's-complement bits) |
-| `%c.format(#out)` | a `Char` as UTF-8 |
-| `%f.format(#out)` | `F16`, `BF16`, `F32`, `F64`, `F128`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
-| `%f.format_fixed(#out, %digits)` | the same floats with exactly `%digits` digits after the point, like C's `%.*f`, rounded from the exact value, ties to even (`0.125` at 2 is `0.12`) |
-| `%b.format(#out)` | `true` / `false` |
-| `%s.format(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
-| `#p.format(#out)` | a `Ptr<T>` or `Addr` as its address in hex after `0x`, no leading zeros (`0x7ffd5e8c1a40`, null is `0x0`); never what it points to |
+| `%n.represent(#out)` | `S8` … `S256` and `U8` … `U256` in decimal |
+| `%n.represent_hex(#out)` | the value in lowercase hex, no prefix (a negative `S` value prints its two's-complement bits) |
+| `%c.represent(#out)` | a `Char` as UTF-8 |
+| `%f.represent(#out)` | `F16`, `BF16`, `F32`, `F64`, `F128`: the shortest decimal that reads back to the same value, laid out like Python's `repr` (`0.1`, `1.0`, `1e+16`, `5e-324`, `inf`, `NaN`, `-0.0`) |
+| `%f.represent_fixed(#out, %digits)` | the same floats with exactly `%digits` digits after the point, like C's `%.*f`, rounded from the exact value, ties to even (`0.125` at 2 is `0.12`) |
+| `%b.represent(#out)` | `true` / `false` |
+| `%s.represent(#out)`, `write_str(#out, %s)` | a `String`'s bytes |
+| `#p.represent(#out)` | a `Ptr<T>` or `Addr` as its address in hex after `0x`, no leading zeros (`0x7ffd5e8c1a40`, null is `0x0`); never what it points to |
+| `%a.represent(#out)` | an `Array<T, N>` as `[1, 2, 3]`, each element diagnosed (`["a", "b"]`) |
+| `%o.represent(#out)` | an `Option` as `Present(3)` / `Absent`, a `Result` as `Success(3)` / `Failure("no")`, the payload diagnosed |
 | `write_line(#out)` | `"\n"` |
 
 `FdWriter.stdout()` / `.stderr()` write straight to the file descriptor with no buffer. A failed write sets a flag
@@ -204,37 +206,53 @@ Float digits come from a port of [Ryu](https://github.com/ulfjack/ryu) (`ryu.tes
 `ryu_tables.tess`). One deviation: digit removal stops at a single digit, so a value whose rounding interval spans a
 power of ten prints the nearer one-digit number (BF16's smallest subnormal is `9e-41`, not `1e-40`). `F128` needs up
 to 36 digits, past Ryu's tables, so it uses Burger and Dybvig's exact method on `BigNat`s.
-`format_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
+`represent_fixed` works on `BigNat`s for every float type: it scales by a power of ten, shifts with round-half-even, and
 prints every digit (an `F128` subnormal at full precision is 16,496 digits).
 
 ### Width, fill, and alignment
 
-`format_with(#out, %value, %spec)` pads any `Format` value to `%spec.width` characters. It formats the value twice:
+`represent_with(#out, %value, %spec)` pads any `Represent` value to `%spec.width` characters. It formats the value twice:
 once into a `CountWriter` (which counts UTF-8 code points and writes nothing), then for real. So it needs no buffer,
-and user types that conform to `Format` get padding too. Width counts code points, not terminal columns (see
+and user types that conform to `Represent` get padding too. Width counts code points, not terminal columns (see
 [Roadmap](Roadmap#open-questions) #33).
 
 ```tessera
 %n : S64 = -42
-format_with(#out, %n, FormatSpec.construct(6))  // "   -42"
-format_with(#out, %n, FormatSpec.zero_padded(6))  // "-00042"
-format_with(#out, %n, FormatSpec.construct(6).with_align(Align.Left))  // "-42   "
+represent_with(#out, %n, FormatSpec.construct(6))  // "   -42"
+represent_with(#out, %n, FormatSpec.zero_padded(6))  // "-00042"
+represent_with(#out, %n, FormatSpec.construct(6).with_align(Align.Left))  // "-42   "
 %s : String = "hé"
-format_with(#out, %s, FormatSpec.construct(6).with_align(Align.Center).with_fill("*"))  // "**hé**"
+represent_with(#out, %s, FormatSpec.construct(6).with_align(Align.Center).with_fill("*"))  // "**hé**"
 ```
 
 `Align.AfterSign` right-aligns but puts the padding after a leading `-` or `+`; `FormatSpec.zero_padded` uses it
-with `"0"`. The value's other forms are views, small records that conform to `Format`:
+with `"0"`. The value's other forms are views, small records that conform to `Represent`:
 
 | View | Formats as |
 |------|------------|
-| `Hex<T> { value: %n }` | `%n.format_hex(#out)` |
-| `Fixed<T> { value: %f, digits: 2 }` | `%f.format_fixed(#out, 2)` |
+| `Hex<T> { value: %n }` | `%n.represent_hex(#out)` |
+| `Fixed<T> { value: %f, digits: 2 }` | `%f.represent_fixed(#out, 2)` |
 
 ```tessera
 %h : Hex<S32> = Hex<S32> { value: 48879 }
-format_with(#out, %h, FormatSpec.zero_padded(8))  // "0000beef"
+represent_with(#out, %h, FormatSpec.zero_padded(8))  // "0000beef"
 ```
+
+### Diagnose (`diagnose.tess`)
+
+`Represent` is the program's output; `Diagnose` writes a value as a programmer reads it, as Tessera source where there
+is a literal for it: `%v.diagnose(#out)`. A `String` diagnoses in quotes with escapes (`"tab\there\n"`), a `Char` as
+`'A'`, a `Byte` as `b'A'` (`b'\x7f'` when it isn't printable ASCII), an `Option` as `.present(3)` / `.absent`, a `Result`
+as `.success(3)` / `.failure("no")`, and an `Array` as `[1, 2, 3]`. Numbers, `Bool`, and pointers write what `represent` writes.
+
+### Deriving
+
+A record or choice gets `represent` and `diagnose` written for it with
+[`@derive(Represent, Diagnose)`](Attributes#derive): `Point { x: 1, name: "a" }` either way, and a choice member as
+`Red` / `Color.Red`. A type without it gets nothing and must declare the routine.
+
+Inside an aggregate (a derived record, a collection, an `Array`, `Option`, `Result`), `represent` writes the parts with
+`diagnose`, so a string keeps its quotes, as Python's `str` of a list uses `repr`: `["a", "b"]`, `Present("a")`.
 
 ### Buffering
 
@@ -245,7 +263,7 @@ flushes and goes straight through.
 ```tessera
 claim #out : Ptr<BufWriter<FdWriter>>
 #out.construct(#fd)
-%x.format(#out)
+%x.represent(#out)
 #out.flush()
 ```
 
@@ -383,21 +401,21 @@ record Result<T, E>
 conform Equal<Result<T, E>> when T: typename, E: typename, Equal<T>, Equal<E>
 conform Hash<Result<T, E>>  when T: typename, E: typename, Hash<T>, Hash<E>
 require T: typename, E: typename
-    tag   : Bool  // true = Ok
+    tag   : Bool  // true = Success
     value : T  // meaningful only when tag is true
     error : E  // meaningful only when tag is false
 
-routine Result<T, E>.ok(%value: T) -> Self
+routine Result<T, E>.success(%value: T) -> Self
 
-routine Result<T, E>.err(%error: E) -> Self
+routine Result<T, E>.failure(%error: E) -> Self
 
-routine Result<T, E>.is_ok(#self: Ptr<Self>) -> Bool
+routine Result<T, E>.is_success(#self: Ptr<Self>) -> Bool
 
-routine Result<T, E>.is_err(#self: Ptr<Self>) -> Bool
+routine Result<T, E>.is_failure(#self: Ptr<Self>) -> Bool
 
-routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T  // traps on Err
+routine Result<T, E>.unwrap(#self: Ptr<Self>) -> T  // traps on a Failure
 
-routine Result<T, E>.unwrap_err(#self: Ptr<Self>) -> E  // traps on Ok
+routine Result<T, E>.unwrap_failure(#self: Ptr<Self>) -> E  // traps on a Success
 ```
 
 - The value and the error are separate fields, not an overlay. A `Result` held as a value is read with plain field extraction (`%r.tag`,
@@ -416,7 +434,7 @@ routine parse_request(%s: String) -> Result<Request, ParseError>
         %r    : Result<S64, ParseError>     = parse_int(%s)
         %ok   : Bool                        = %r.tag
         %e    : ParseError                  = %r.error
-        %fail : Result<Request, ParseError> = .err(%e)
+        %fail : Result<Request, ParseError> = .failure(%e)
         branch %ok ? got_len(%r.value) : return(%fail)
 
     block got_len(%len: U64):
@@ -424,7 +442,7 @@ routine parse_request(%s: String) -> Result<Request, ParseError>
 ```
 
 Whether an inline terminator may take a pure expression, such as
-`return(Result<Request, ParseError>.err(%r.error))`, to shorten this is an open question. See
+`return(Result<Request, ParseError>.failure(%r.error))`, to shorten this is an open question. See
 [Roadmap](Roadmap#open-questions).
 
 ---
@@ -442,7 +460,7 @@ See [Collections](Collections) for the full API.
 | `Set<T>`       | Hash set, iterates in insertion order         |
 | `SortedDict<K, V>`   | Sorted map with order statistics              |
 | `SortedSet<T>`      | Sorted set with order statistics              |
-| `SortedList<T>`     | Sequence with O(log n) insert/remove at index |
+| `SortedList<T>`     | Sorted sequence with duplicates; get/remove by position |
 | `PriorityQueue<T>` | Binary min-heap                               |
 
 ---

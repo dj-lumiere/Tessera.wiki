@@ -2,7 +2,7 @@
 
 ---
 
-## Why are signed, unsigned, and raw bits separate types?
+## Why are signed and unsigned separate types?
 
 Earlier versions followed the LLVM IR model: integers were bit patterns (`I8` … `I256`), and signedness lived on the
 operation (`slt` / `ult`, `sdiv` / `udiv`). That made every call site spell out its signedness, but it also meant the
@@ -10,13 +10,13 @@ type said nothing about what a value *is*: an index, a hash, and a signed offset
 `s` / `u` form was a silent bug.
 
 Since every binding already states its type, the type is the natural place for that information. Tessera now has
-three families:
+two families of numbers, plus a memory type:
 
 | Family | Types | Meaning |
 |--------|-------|---------|
 | Signed | `S8` … `S256` | two's-complement numbers |
 | Unsigned | `U8` … `U256` | non-negative numbers |
-| Raw bits | `Byte`, `Bits16` … `Bits256` | bit patterns with no arithmetic |
+| Memory | `Byte` | 8 bits of memory and text, with no arithmetic |
 
 The operation names are unified (`div`, `lt`, `shr`), and their meaning follows the operand type.
 
@@ -36,9 +36,8 @@ Tessera separates the two meanings:
 - Modular arithmetic is asked for by name: `add_wrap`, `mul_wrap`. Saturation is `_clamp`, and `_checked` returns an
   `Option`.
 - There's no implicit conversion between `S` and `U`. Comparing an `S64` with a `U64` is a type error; convert one
-  side explicitly (`%n.to_u64()` panics on a negative value, `to_u64_checked` returns `none`).
-- Raw bits (`Byte`, `BitsN`, what `F64.bits()` returns) aren't numbers at all. `U64.from_bits` / `S64.from_bits`
-  say how to read them.
+  side explicitly (`%n.to_u64()` panics on a negative value, `to_u64_checked` returns `absent`).
+- A `Byte` isn't a number at all. `U8.from_byte` / `S8.from_byte` say how to read it.
 
 **CSize and friends.** C ABI aliases like `CSize` exist for FFI boundaries, where they represent the C type at the
 ABI level. The stdlib converts them to `U64` right at the boundary (`csize_to_u64` / `u64_to_csize`).
@@ -185,7 +184,7 @@ Both are nominal: a type conforms only when it says so. Tessera concepts are pur
 
 Exceptions hide control flow. In Tessera, the split is:
 
-- **Bugs** (contract violations such as out-of-bounds access or unwrapping `None`) call `trap()`.
+- **Bugs** (contract violations such as out-of-bounds access or unwrapping `Absent`) call `trap()`.
 - **Expected failures** (bad input, I/O errors, allocation failure) are returned as `Result<T, E>`.
 
 ```tessera
@@ -198,12 +197,12 @@ routine parse_digit(%c: Byte) -> Result<U64, ParseError>
         branch %is_digit ? ok() : fail()
 
     block fail():
-        %r : Result<U64, ParseError> = .err(ParseError.NotADigit)
+        %r : Result<U64, ParseError> = .failure(ParseError.NotADigit)
         return(%r)
 
     block ok():
         %v : U64                     = %c.to_u8().sub(b'0'.to_u8()).to_u64()
-        %r : Result<U64, ParseError> = .ok(%v)
+        %r : Result<U64, ParseError> = .success(%v)
         return(%r)
 ```
 

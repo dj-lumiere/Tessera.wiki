@@ -3,7 +3,7 @@
 > **Status: Draft, partly implemented.** The compiler parses `module` and `import` lines, records each declaration's
 > module, and checks that an import names a module some file declares; every stdlib file declares its module
 > (the layout below). Names are still one solution-wide namespace, so an import doesn't change lookup yet, and
-> qualified paths (`Standard::Format::format_with`) and aliases don't exist yet. `private` is implemented. See
+> qualified paths (`Standard::Format::represent_with`) and aliases don't exist yet. `private` is implemented. See
 > [Roadmap](Roadmap#open-questions) #6. The syntax in the examples is illustrative where it isn't implemented.
 
 ---
@@ -27,7 +27,7 @@ module Standard::Format
 
 ```tessera
 %x : F128 = Standard::Core::F128.from_bits(%bits)
-Standard::Format::format_with(#out, %n, %spec)
+Standard::Format::represent_with(#out, %n, %spec)
 ```
 
 - The stdlib is one module, with submodules below it.
@@ -204,7 +204,7 @@ only on the ones above it:
 
 | Layer | Modules | Needs | Holds |
 |-------|---------|-------|-------|
-| core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Std::Arch`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Format`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
+| core | `Standard::Core`, `Standard::Format` | nothing (freestanding) | the numeric types, `Bool`, `Char`, `Byte`, `Ptr` (in `Standard::Core` since 2026-09-28; M6 had put them in `Std::Arch`); `Option`, `Result`, `Unit`, `String` (a view), `Array<T, N>`, the concepts, `sort`, hashing, UTF-8, `panic`; `Writer`, `Represent`, `SliceWriter`, `CountWriter`, `BufWriter<W>`, integer and float formatting and parsing |
 | alloc | `Standard::Alloc` | core | the `Allocator` record and `alloc` / `realloc` / `#p.free(#alloc)`; allocators that need no OS, such as an arena over a caller's buffer |
 | collections | `Standard::Collections` | alloc | `List`, `CircularList`, `Dict`, `Set`, `SortedDict`, `SortedSet`, `SortedList`, `PriorityQueue`, and their iterators |
 | os | `Standard::Os` | alloc, libc / POSIX | `FdWriter`, `StdoutWriter`, the `io` binding, the `malloc` heap allocator, the default panic handler, process exit |
@@ -231,7 +231,7 @@ Current files map roughly as follows (this is the M10 answer):
 
 | Module | Files today |
 |--------|-------------|
-| `Standard::Core` | `types/S*.tess`, `U*.tess`, `Bits.tess`, `Char.tess`, `Bool.tess`, `Ptr.tess`, `F16` … `F128.tess`, `div256.tess`, `wide_div.tess`, `f128_core/`, `f128_math.tess`, `f128_extra.tess`, `conversions.tess`, `types/Option.tess`, `Result.tess`, `Unit.tess`, `Void.tess`, `String.tess` and its iterators, `collection/Array*.tess`, `algorithm/`, `hash.tess`, `utf8.tess`, the core half of `panic.tess`, `zero` / `copy` from `memory.tess` |
+| `Standard::Core` | `types/S*.tess`, `U*.tess`, `Byte.tess`, `Char.tess`, `Bool.tess`, `Ptr.tess`, `F16` … `F128.tess`, `div256.tess`, `wide_div.tess`, `f128_core/`, `f128_math.tess`, `f128_extra.tess`, `conversions.tess`, `types/Option.tess`, `Result.tess`, `Unit.tess`, `Void.tess`, `String.tess` and its iterators, `collection/Array*.tess`, `algorithm/`, `hash.tess`, `utf8.tess`, the core half of `panic.tess`, `zero` / `copy` from `memory.tess` |
 | `Standard::Format` | `format.tess` without `FdWriter`, `ryu.tess`, `ryu_tables.tess`, `float_parse.tess`, `bignat.tess` |
 | `Standard::Alloc` | `Allocator`, `alloc`, `realloc`, `free` from `memory.tess` |
 | `Standard::Collections` | `collection/` except `Array*` |

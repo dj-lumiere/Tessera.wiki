@@ -43,21 +43,21 @@ record Option<T>
 conform Equal<Option<T>> when T: typename, Equal<T>
 conform Hash<Option<T>>  when T: typename, Hash<T>
 require T: typename
-    tag   : Bool  // true = Some
+    tag   : Bool  // true = Present
     value : T  // meaningful only when tag is true
 ```
 
 ```tessera
 // construction
-%some : Option<S32> = .some(42)
-%none : Option<S32> = .none()
+%some : Option<S32> = .present(42)
+%none : Option<S32> = .absent()
 
 // predicates and extraction take a pointer
 claim #opt : Ptr<Option<S32>>
 #opt.store(%some)
-%is_some : Bool = #opt.is_some()
-%is_none : Bool = #opt.is_none()
-%val     : S32  = #opt.unwrap()  // traps on None
+%is_present : Bool = #opt.is_present()
+%is_absent : Bool = #opt.is_absent()
+%val     : S32  = #opt.unwrap()  // traps on Absent
 
 // or read the fields of the value directly
 %tag : Bool = %some.tag
@@ -286,24 +286,29 @@ claim #set : Ptr<SortedSet<S32>>
 
 ## SortedList\<T>
 
-A sequence stored in a B-tree keyed by position (subtree counts, no keys). Insert and remove at any index cost
-O(log n).
+A sorted sequence that keeps duplicates (`T: Compare<T>`). `push` puts a value after every equal one, so equal values
+stay in the order they came; positions count in sorted order. The elements live in a B-tree keyed by position
+(subtree counts, no keys), so `get` and `remove` at a position cost O(log n); `push`, `rank`, and `contains` binary
+search over `get`, O(log² n).
 
 ```tessera
 %list_val : SortedList<S32> = .construct(#alloc)
 claim #list : Ptr<SortedList<S32>>
 #list.store(%list_val)
 
-#list.push(%val)  // append
-#list.insert(%i, %val)  // insert before position %i
-%v : S32 = #list.get(%i)
-#list.set(%i, %val)
+#list.push(%val)  // in sorted order, after equal values
+%v : S32 = #list.get(%i)  // the %i-th smallest; get_by_rank is the same
+%r : U64 = #list.rank(%val)  // how many elements are less than %val
+%has : Bool = #list.contains(%val)
 %old : S32 = #list.remove(%i)  // returns the removed element
 %len : U64 = #list.length()
 #list.destruct()
 ```
 
-**Iterator:** `SortedListIter<T>.construct(#list)` → index order, O(n) for a full walk, like `SortedDictIter`.
+There's no positional `insert` or `set`: either could break the order. To change a value, `remove` it and `push` the
+new one.
+
+**Iterator:** `SortedListIter<T>.construct(#list)` → ascending order, O(n) for a full walk, like `SortedDictIter`.
 
 ---
 
@@ -363,6 +368,16 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 
 ---
 
+## Collections as Text
+
+Every collection conforms to `Represent` and `Diagnose` when its elements conform to `Diagnose`, writing them in iteration order: lists
+(`List`, `SortedList`, `CircularList`, `PriorityQueue`) as `[1, 2, 3]`, sets as `{1, 2, 3}`, and maps as
+`{"a": 1, "b": 2}`. Both write the elements with `diagnose`, so strings keep their quotes: a `List<String>` is
+`["a", "b"]` either way. A `PriorityQueue` writes its heap array, the
+top first. In `write(#out, "{...}")` a pointer writes its address, so load the collection: `{#list.load()}`.
+
+---
+
 ## Complexity Summary
 
 | Collection    | Lookup            | Insert           | Delete            | Iteration order |
@@ -374,5 +389,5 @@ For plain index-based traversal of a `List`, a `get(%i)` loop is just as direct.
 | Set       | O(1) avg          | O(1) avg         | O(1) avg          | insertion       |
 | SortedDict      | O(log n)          | O(log n)         | O(log n)          | sorted          |
 | SortedSet      | O(log n)          | O(log n)         | O(log n)          | sorted          |
-| SortedList     | O(log n) index    | O(log n) any index | O(log n) any index | index       |
+| SortedList     | O(log n) index    | O(log² n) push   | O(log n) at index | sorted          |
 | PriorityQueue | O(1) peek         | O(log n)         | O(log n) pop      | none            |

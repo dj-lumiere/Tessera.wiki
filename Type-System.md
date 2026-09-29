@@ -10,14 +10,16 @@ separate category of built-in types.
 
 ### Integers
 
-| Signed | Unsigned | Raw bits | LLVM | Size |
-|--------|----------|----------|------|------|
-| `S8`   | `U8`     | `Byte`    | `i8`   | 1 byte   |
-| `S16`  | `U16`    | `Bits16`  | `i16`  | 2 bytes  |
-| `S32`  | `U32`    | `Bits32`  | `i32`  | 4 bytes  |
-| `S64`  | `U64`    | `Bits64`  | `i64`  | 8 bytes  |
-| `S128` | `U128`   | `Bits128` | `i128` | 16 bytes |
-| `S256` | `U256`   | `Bits256` | `i256` | 32 bytes |
+| Signed | Unsigned | LLVM | Size |
+|--------|----------|------|------|
+| `S8`   | `U8`     | `i8`   | 1 byte   |
+| `S16`  | `U16`    | `i16`  | 2 bytes  |
+| `S32`  | `U32`    | `i32`  | 4 bytes  |
+| `S64`  | `U64`    | `i64`  | 8 bytes  |
+| `S128` | `U128`   | `i128` | 16 bytes |
+| `S256` | `U256`   | `i256` | 32 bytes |
+
+`Byte` (`i8`) is the memory type beside them, below.
 
 Signedness lives on the type. `S` types are two's complement, `U` types are unsigned, and the methods have plain
 names: `add`, `div`, `rem`, `lt`, `ge`, `shr` (arithmetic on `S`, logical on `U`), and so on. Operands have the same
@@ -29,7 +31,7 @@ operation that can overflow also has three explicit forms:
 
 | Form | Result | Example |
 |------|--------|---------|
-| `_checked` | `Option<T>`: `none` on overflow | `%a.add_checked(%b)` |
+| `_checked` | `Option<T>`: `absent` on overflow | `%a.add_checked(%b)` |
 | `_wrap` | modular (two's complement) | `%h.mul_wrap(PRIME)` |
 | `_clamp` | saturates at `MIN` / `MAX` | `%n.to_u8_clamp()` |
 
@@ -41,11 +43,11 @@ Each integer type has the associated constants `MIN`, `MAX`, and `BITS`. `S128` 
 lower to compiler-rt calls on 64-bit targets. `S256` / `U256` division is software: Knuth's algorithm D over 64-bit
 limbs in `stdlib/div256.tess`, about 14 times faster than LLVM's bit-at-a-time loop.
 
-**Raw bits.** `Byte` and `Bits16` .. `Bits256` are bit patterns with no arithmetic. `%x.bits()` turns a number into
-its bits and `U64.from_bits(%b)` / `S64.from_bits(%b)` turn bits back into a number (`U8.from_byte` / `S8.from_byte`
-for 8 bits). Floats do the same: `%f.bits()` is a `Bits64` for an `F64`. `Byte` is the one exception with methods,
-because it's the unit of memory and text: comparisons, `hash`, `bitand` / `bitor` / `bitxor` / `bitnot`, `shl` / `shr`
-(logical), and `to_u8`. A `when %v:` can match a `Byte`. The wider `Bits` types have no methods.
+**Byte.** `Byte` is 8 bits of memory with no arithmetic: the unit of memory and text. It has comparisons (unsigned
+order), `hash`, `bitand` / `bitor` / `bitxor` / `bitnot`, `shl` / `shr` (logical), and `to_u8`; a `when %v:` can match
+it. `U8.from_byte` / `S8.from_byte` read a byte as a number and `%x.bits()` on a `U8` / `S8` goes back. There are no
+wider raw-bits types: a float's bits are the unsigned integer of its width (`%f.bits()` is a `U64` for an `F64`, and
+`F64.from_bits(%u)` goes back), and reading an `S64` as a `U64` is `%x.to_u64_wrap()`.
 
 **Text.** Memory and strings are `Ptr<Byte>`; a byte literal `b'A'` is a `Byte`. `Char` is a Unicode scalar value
 (`'A'`, 0 .. 0x10FFFF without the surrogates), stored as an `i32`. It compares and hashes but has no arithmetic:
@@ -65,9 +67,9 @@ Lengths, indices, counts, and sizes are `U64`, including `sizeof` and `alignof`.
 | `F128` | (`i128` bits) | 16 bytes |
 
 `F16` is IEEE half precision; `BF16` is bfloat16 (an `F32` with the low 16 mantissa bits dropped). `F128` is IEEE
-binary128 implemented in software: a one-field record holding its bits in a `U128` (so it lowers to an `i128`; see
-[Representation](#representation)), with arithmetic written as integer
-code, so it needs no `fp128` support or compiler-rt routines and gives the same bits on every target. It has `add`,
+binary128 implemented in software: an `@llvm("i128")` record whose stdlib code reads the bits as a `U128`
+(`f128_bits`, `f128_of`), with arithmetic written as integer code, so it needs no `fp128` support or compiler-rt
+routines and gives the same bits on every target. It has `add`,
 `sub`, `mul`, `div`, `sqrt` (all correctly rounded), comparisons, and conversions to and from the other float types and
 the integers, rounding functions, formatting and parsing, and the same math functions as `F64` (`exp`, `ln`, `sin`, `atan2`,
 `powf`, `hypot`, …), plus `mul_add` (fused multiply-add), `erf`, `erfc`, `gamma`, and `ln_gamma`; see
@@ -289,8 +291,8 @@ implicit conversion between it and its field. So newtypes are free:
 record Meters  // an LLVM double, passed in a float register like F64
     value : F64
 
-record F128  // an LLVM i128
-    bits : Bits128
+record Celsius  // an LLVM i32
+    degrees : S32
 ```
 
 The rule applies per instance and nests: `record Box<T> / value: T` is a `double` for `Box<F64>`, and a one-field
@@ -581,7 +583,7 @@ Type conversions are always explicit. There are two layers:
    %wide   : S64      = sext<S32, S64>(%narrow)
    %wideu  : U64      = zext<U32, U64>(%narrow)
    %narrow : U32      = trunc<U64, U32>(%wide)
-   %f      : F32      = bitcast<Bits32, F32>(%bits)
+   %f      : F32      = bitcast<U32, F32>(%bits)
    #typed  : Ptr<S32> = bitcast<Addr, Ptr<S32>>(#raw)
    %d      : F64      = sitofp<S64, F64>(%n)
    ```
@@ -597,10 +599,9 @@ Type conversions are always explicit. There are two layers:
    %sat    : S32         = %wide.to_s32_clamp()  // saturates
    %maybe  : Option<S32> = %wide.to_s32_checked()
 
-   // raw bits
-   %bits   : Bits64 = %x.bits()
-   %back   : F64    = .from_bits(%bits)
-   %number : U64    = .from_bits(%bits)
+   // float bits
+   %bits   : U64 = %x.bits()
+   %back   : F64 = .from_bits(%bits)
 
    // any type — generic method form of the intrinsics
    %narrow : S32 = %wide.trunc<S32>()

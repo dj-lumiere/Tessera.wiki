@@ -223,7 +223,7 @@ new block and a list of block arguments:
 ```tessera
     block narrow(%lo: U64, %hi: U64):
         %empty : Bool = %lo.ge(%hi)
-        branch %empty ? return(.none()) : continue
+        branch %empty ? return(.absent()) : continue
         %mid   : U64 = %lo.add(%hi.sub(%lo).div(2))
         %value : S64 = #data[%mid].load()
         ...
@@ -297,8 +297,8 @@ tessera: runtime error: index out of bounds: row 7 of 5        ; panic_msg
 branch %in_bounds ? load(%index) : panic(TrapCode.Bounds)
 ```
 
-`TrapCode` is a `U8` choice. Codes 0 through 63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapNone`,
-`UnwrapErr`, `UnwrapOk`, `AllocFailed`, `InvalidArgument`, `Unreachable`, `AssertFailed`, `Overflow`, `DivByZero`);
+`TrapCode` is a `U8` choice. Codes 0 through 63 belong to the stdlib (`Bounds`, `Empty`, `MissingKey`, `UnwrapAbsent`,
+`UnwrapFailure`, `UnwrapSuccess`, `AllocFailed`, `InvalidArgument`, `Unreachable`, `AssertFailed`, `Overflow`, `DivByZero`);
 programs can use 64 and up through `bitcast<U8, TrapCode>(…)`. There's no unwinding: a panic always ends the
 program. Failures a caller should handle return `Result` or `Option` instead.
 

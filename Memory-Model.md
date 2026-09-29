@@ -265,7 +265,7 @@ behavior:
 
 - **Bounds.** The bytes read must lie inside memory the program owns, as for any pointer access. Reading a `U64`
   from a 4-byte object is out of bounds.
-- **Valid values.** The bytes must form a valid value of the type read. Integers, `Byte` / `BitsN`, floats, and
+- **Valid values.** The bytes must form a valid value of the type read. Integers, `Byte`, floats, and
   `Ptr<T>` / `Addr` accept every pattern; `Bool` (0 or 1), `Char` (a Unicode scalar value), a choice (a declared
   member), and records containing them don't. To turn raw numbers into those types, use a checked conversion such as
   `U32.to_char()`.

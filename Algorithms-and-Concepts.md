@@ -81,12 +81,12 @@ require T: typename, Equal<T>
 ```
 
 **Top-level**: a conformance no record can carry is its own declaration: a multi-type concept, or a concept for a
-type declared in another file. `stdlib/format.tess` declares `Format` for the built-in types this way, next to their
-`format` routines.
+type declared in another file. `stdlib/format.tess` declares `Represent` for the built-in types this way, next to their
+`represent` routines.
 
 ```tessera
 conform LazySegmentOps<RangeSum, RangeAdd>
-conform Format<S8>, Format<S16>, Format<S32>, Format<S64>, Format<S128>, Format<S256>
+conform Represent<S8>, Represent<S16>, Represent<S32>, Represent<S64>, Represent<S128>, Represent<S256>
 conform Equal<Pair<A, B>> when A: typename, B: typename, Equal<A>, Equal<B>
 ```
 
@@ -117,7 +117,7 @@ conform Sendable<U64>
   when the program is compiled, whether or not anything uses it. Every required routine must exist on its owner with
   the same number of parameters, the same sigils, and the same types, and the same return type. The sigil follows
   the type, so where the concept writes `%self: Self`, a pointer type (`Ptr<T>`, `Addr`) declares `#self: Self`. Routine type
-  parameters (`Self.format<W>`) are matched by count. A generic conformance (`Equal<Option<T>>`) is checked for each
+  parameters (`Self.represent<W>`) are matched by count. A generic conformance (`Equal<Option<T>>`) is checked for each
   concrete type the first time it's used.
 - **At use.** A generic routine's `require` concepts are checked when a call instantiates it, and a record's when its
   type is formed. The error says which constraint failed and why:
@@ -142,7 +142,7 @@ require T: typename, Compare<T>
 
     block loop(%lo: U64, %hi: U64):
         %done : Bool = %lo.ge(%hi)
-        branch %done ? return(Option<U64>.none()) : check(%lo, %hi)
+        branch %done ? return(Option<U64>.absent()) : check(%lo, %hi)
 
     block check(%lo: U64, %hi: U64):
         %half : U64 = %hi.sub(%lo).div(2)
@@ -150,7 +150,7 @@ require T: typename, Compare<T>
         %v    : T   = #arr[%mid].load()
         %cmp  : S32 = %v.compare(%target)  // or: T.compare(%v, %target)
         when:
-            %cmp.eq(0) -> return(Option<U64>.some(%mid))
+            %cmp.eq(0) -> return(Option<U64>.present(%mid))
             %cmp.lt(0) -> loop(%mid.add(1), %hi)
             _          -> loop(%lo, %mid)
 ```
@@ -227,7 +227,7 @@ Traversal. Every collection iterator conforms to this.
 ```tessera
 concept Iterator<T, Iter>
 require T: typename, Iter: typename
-    /// the next element, or Option<T>.none() when exhausted
+    /// the next element, or Option<T>.absent() when exhausted
     routine Iter.next(#self: Ptr<Self>) -> Option<T>
 ```
 
@@ -279,7 +279,7 @@ routine S64.hash(%self: Self) -> U64
 | `Set<T>`       | `HashEqual<T>`                          | `Equal<Set<T>>`      |
 | `SortedDict<K, V>`   | `Compare<K>`, `Equal<V>`                | `Equal<SortedDict<K, V>>`  |
 | `SortedSet<T>`      | `Compare<T>`                            | `Equal<SortedSet<T>>`     |
-| `SortedList<T>`     | `Equal<T>`                              | `Equal<SortedList<T>>`    |
+| `SortedList<T>`     | `Compare<T>`; `Equal<T>` for `eq`       | `Equal<SortedList<T>>`    |
 | `List<T>`          | `Equal<T>`; `Compare<T>` for `sort()`   | `Equal<List<T>>`         |
 | `CircularList<T>`         | `Equal<T>`                              | `Equal<CircularList<T>>`        |
 | `Array<T, N>`      | `Equal<T>`                              | `Equal<Array<T, N>>`     |

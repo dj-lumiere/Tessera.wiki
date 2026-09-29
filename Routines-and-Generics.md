@@ -65,7 +65,7 @@ require T: typename
         // ...
 
 %list : List<S32>   = List<S32>.construct(#alloc)
-%none : Option<S64> = Option<S64>.none()
+%none : Option<S64> = Option<S64>.absent()
 ```
 
 Where the type is already known from where the value goes, a leading `.` leaves it out: the owner is the binding's
@@ -73,11 +73,11 @@ type, the parameter's, the block parameter's, or the routine's return type.
 
 ```tessera
 %list : List<S32>   = .construct(#alloc)
-%none : Option<S64> = .none()
-branch %hit ? return(.some(%index)) : return(.none())
+%none : Option<S64> = .absent()
+branch %hit ? return(.present(%index)) : return(.absent())
 ```
 
-Only typewise routines can be called this way (`.is_some()` is an error), and only where a type is expected: as a
+Only typewise routines can be called this way (`.is_present()` is an error), and only where a type is expected: as a
 statement, or at the head of a chain (`.from_bits(%b).shr(1)`), there's no owner, so write the type.
 
 In generic code, the type parameter itself is the namespace:

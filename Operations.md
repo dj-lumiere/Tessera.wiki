@@ -126,7 +126,7 @@ The shift amount has the same type as the value. A shift by `BITS` or more shift
 `shr` gives 0 on `U` types and the sign fill (0 or -1) on `S` types. A negative amount counts as out of range. This
 is the arithmetic meaning (`x · 2ⁿ mod 2^w` is 0 for n ≥ w), and it keeps multi-word code simple:
 `hi.shl(s).bitor(lo.shr(64.sub(s)))` is right at `s = 0` too ([Roadmap #8](Roadmap#open-questions)).
-`shl_checked` / `shr_checked` return `none` for an out-of-range amount, and `shl_wrap` / `shr_wrap` take it modulo
+`shl_checked` / `shr_checked` return `absent` for an out-of-range amount, and `shl_wrap` / `shr_wrap` take it modulo
 the width, as x86 hardware does.
 
 ### Comparison
@@ -155,9 +155,9 @@ keeps the result defined for 0. Pass `true` only as an optimizer hint when `%x` 
 
 ### Byte
 
-`Byte` holds raw bits and has no arithmetic, but it has the methods text processing needs: `eq`, `ne`, `lt`, `le`,
+`Byte` is memory and has no arithmetic, but it has the methods text processing needs: `eq`, `ne`, `lt`, `le`,
 `gt`, `ge`, `compare` (unsigned order), `hash`, `bitand`, `bitor`, `bitxor`, `bitnot`, `shl`, `shr` (logical), and
-`to_u8`. For arithmetic, convert: `%b.to_u8()` or `U8.from_byte(%b)`. The wider `Bits16` … `Bits256` have no methods.
+`to_u8`. For arithmetic, convert: `%b.to_u8()` or `U8.from_byte(%b)`.
 
 ---
 

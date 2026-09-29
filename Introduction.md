@@ -162,7 +162,7 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 | Generics       | **Included**               | Omitting would be outdated in 2026                    |
 | Loop           | **Block parameters only**  | for/while weakens identity                            |
 | Method sugar   | **Included**               | `#obj` is already visible, sugar is short and natural |
-| Integer types  | **Signed, unsigned, raw bits** | `S8` to `S256`, `U8` to `U256`, `Byte` / `BitsN`; overflow panics |
+| Integer types  | **Signed, unsigned** | `S8` to `S256`, `U8` to `U256`, plus `Byte` for memory; overflow panics |
 | Mangling       | **LLVM quoted identifier** | Simple, user-friendly                                 |
 
 ---
