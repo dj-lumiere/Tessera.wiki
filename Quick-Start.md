@@ -26,9 +26,9 @@ Hello, world!
 
 ## Token Set Summary
 
-**Keywords (19):**
-`routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `require`, `typename`,
-`jump`, `branch`, `when`, `return`, `unreachable`, `claim`,
+**Keywords (23):**
+`routine`, `block`, `record`, `choice`, `variant`, `preset`, `concept`, `conform`, `when`, `require`, `typename`,
+`private`, `module`, `import`, `jump`, `branch`, `return`, `unreachable`, `continue`, `claim`,
 `true`, `false`, `null`
 
 **Sigils:** `%` SSA value · `#` pointer · `@` attribute

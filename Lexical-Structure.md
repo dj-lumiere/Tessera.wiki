@@ -28,11 +28,11 @@ their sigiled names. File headers, section rules (`// -- limbs ---`), and commen
 
 ---
 
-## Keywords (22)
+## Keywords (23)
 
 | Group        | Keywords                                                                                |
 |--------------|-----------------------------------------------------------------------------------------|
-| Declarations | `routine`, `block`, `record`, `choice`, `preset`, `concept`, `conform`, `when`, `require`, `typename`, `private` |
+| Declarations | `routine`, `block`, `record`, `choice`, `variant`, `preset`, `concept`, `conform`, `when`, `require`, `typename`, `private` |
 | Modules      | `module`, `import`                                                                      |
 | Terminators  | `jump`, `branch`, `when`, `return`, `unreachable`, `continue`                           |
 | Memory       | `claim`                                                                                 |
