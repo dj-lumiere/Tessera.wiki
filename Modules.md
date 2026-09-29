@@ -32,11 +32,13 @@ Standard::Format::represent_with(#out, %n, %spec)
 
 - The stdlib is one module, with submodules below it.
 
-### Nothing is imported automatically
+### Only Standard::Core is imported automatically
 
-There's no prelude of names. A program names what it uses by its path, imports a module, or shortens a name with an
-alias. That includes the built-in types the compiler provides (`S64`, `Bool`, `Ptr<T>`): they live in
-`Standard::Core` (decided 2026-09-28; before that `Std::Arch`), so a program imports it or aliases what it needs.
+A program names what it uses by its path, imports a module, or shortens a name with an alias. The one exception is
+`Standard::Core` (decided 2026-09-29): every file imports it without saying so. It holds the built-in types the
+compiler provides (`S64`, `Bool`, `Ptr<T>`), `Option`, `Result`, `String`, the concepts `Equal` / `Hash` /
+`Compare`, and the prelude's intrinsics. Everything else takes an import: `print` of a number needs
+`import Standard::Format`, a `List` needs `import Standard::Collections`.
 
 ### The module line and imports
 
@@ -52,10 +54,30 @@ import Standard::Format
 - At most one `module` line, before everything else; a file without one belongs to the solution's unnamed root.
 - `import` lines come right after it, before any other declaration. Each names a module some file declares (a
   parent such as `Standard` counts), or it's an error.
-- **Intended meaning** (not in effect until lookup is scoped): an import makes the module's non-`private` names
-  usable unqualified in the importing file. When two imports provide the same name, using it unqualified is an
-  error, and the qualified path or an alias picks one. An import isn't re-exported, and it doesn't reach
+- An import makes the module's public names usable unqualified in the importing file (in effect since
+  2026-09-29). A file also sees its own module's names. An import isn't re-exported, and it doesn't reach
   submodules (`import Standard` doesn't bring in `Standard::Format`'s names).
+- A qualified path reaches any public name without an import: `Standard::Format::write_str(#out, "x")`,
+  `%l : Standard::Collections::List<S64> = ...`. The built-in types answer to `Standard::Core::S64` as well as `S64`.
+- A name the file can't see is an error that says where it is: "record 'List' is in Standard::Collections; import
+  Standard::Collections or write Standard::Collections::...".
+- Names are still unique across the solution for now (the checker's rule is stricter than "unique under its
+  parent"), so two imports can't both offer a name yet.
+
+### Routines on a type follow the type or an import
+
+Decided 2026-09-29. A routine declared in the type's own module goes wherever the type goes, like Rust's inherent
+methods: `List<T>.push` needs no import beyond whatever names `List`. A routine another module adds to the type needs
+that module imported, like C#'s extension methods: `S64.represent` is declared in `Standard::Format`, so
+`%n.represent(#out)` needs `import Standard::Format`.
+
+One exception keeps generic code working: a call on a value whose type came from a type parameter finds the routine
+whatever module declares it. `Option<T>.represent` (in `Standard::Core`) calls `%value.diagnose(#out)` for its
+payload; with `T = S64`, that's `Standard::Format`'s `S64.diagnose`, which Core doesn't import. The routine's
+constraint (`T: Diagnose<T>`) already vouches for the method, and the conformance was checked where it was declared.
+
+`write(#out, "...")` and `print("...")` call `Standard::Format::write_str` through its path, so printing text needs
+no import; a value in braces calls its `represent`, which follows the rule above.
 
 ### Aliases
 
@@ -96,8 +118,14 @@ The compiler implements both today, with files standing in for modules.
 | Level | Visible to | How |
 |-------|------------|-----|
 | file | the declaring file | `private` |
-| solution | everything compiled with it | the default |
+| module | files that declare the same module | `internal` (decided 2026-09-29, M12) |
+| solution | every file that imports the module, or names it by path | the default |
 | outside the solution | other solutions | listed in the solution's interface source |
+
+`internal` hides stdlib helpers that several files of one module share but users shouldn't call (`F128Extended`,
+`div_3by2`, the CORE-MATH `cm_*` routines). It applies to declarations and record fields, like `private`, and a
+qualified path doesn't get around it. A submodule is a different module, so it doesn't see its parent's internal
+names.
 
 Everything that isn't `private` is visible by default. Because a module is only a namespace, helpers can be
 shared between files and directories freely: the F128 helpers split across `types/F128.tess`, `f128_math.tess`, and
@@ -285,7 +313,5 @@ with. The index type on 32-bit targets (#24) decides whether `Standard::Collecti
 
 | # | Question |
 |---|----------|
-| M3 | **The rest of an interface.** Record fields and preset values are settled. Still open: a generic routine's body (importers instantiate it, so emptying it makes the routine unusable from outside; is that an error at the instantiation?), `concept` declarations and `conform` clauses, and which attributes stay (`@target`, `@nounwind`). |
 | M10 | **The stdlib's submodules.** The root is `Standard`. How do the current `stdlib/` files map onto submodules (`Standard::Core` for the numeric types, and the rest)? The mapping in [Proposal: Layout for Embedded Targets](#proposal-layout-for-embedded-targets) is now declared in every stdlib file (2026-09-28): `Standard::Core`, `Standard::Format`, `Standard::Alloc`, `Standard::Collections`, `Standard::Os`. `memory.tess` (in `Standard::Alloc`) and `panic.tess` (in `Standard::Core`) still hold the libc parts that belong in `Standard::Os`, until they're split. |
 | M11 | **Body-less declarations and the entry rule.** Since 2026-09-28 the compiler rejects a routine with no body unless it is `@external`, and a body must start with `block entry():`. An emptied interface module (above) is exactly a set of body-less declarations, so interface sources will need an exemption: a marker on the module or file, or a rule that a solution's interface source may declare without implementing. Undecided; nothing is affected until modules exist. The embedded proposal below suggests a marker (`module Foo interface`). |
-| M12 | **Module-level visibility.** `private` hides a name from other files. Some stdlib helpers are shared by several files of one module but aren't for users: `F128Extended` (used by `f128_math.tess` and `f128_extra.tess`), `div_3by2`, the CORE-MATH `cm_*` routines. Is a third level, visible within the declaring module only, worth adding (a keyword such as `internal`, or `private` taking a scope)? |
