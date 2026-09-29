@@ -31,27 +31,27 @@ operation that can overflow also has three explicit forms:
 
 | Form | Result | Example |
 |------|--------|---------|
-| `_checked` | `Option<T>`: `absent` on overflow | `%a.add_checked(%b)` |
-| `_wrap` | modular (two's complement) | `%h.mul_wrap(PRIME)` |
-| `_clamp` | saturates at `MIN` / `MAX` | `%n.to_u8_clamp()` |
+| `_checked` | `Option<T>`: `absent` on overflow | `a.add_checked(b)` |
+| `_wrap` | modular (two's complement) | `h.mul_wrap(PRIME)` |
+| `_clamp` | saturates at `MIN` / `MAX` | `n.to_u8_clamp()` |
 
 Hashes, PRNGs, and fixed-width bit algorithms use `_wrap`. Other results: `compare` returns `S32` (-1, 0, 1), `hash`
 returns `U64`, `abs_diff` returns the unsigned type of the same width, and `mul_wide` (up to 128 bits) returns the
-double-width product. Widening conversions (`%x.to_s64()` from `S32`, `%u.to_u128()`) can't fail.
+double-width product. Widening conversions (`x.to_s64()` from `S32`, `u.to_u128()`) can't fail.
 
 Each integer type has the associated constants `MIN`, `MAX`, and `BITS`. `S128` / `U128` division and some conversions
 lower to compiler-rt calls on 64-bit targets. `S256` / `U256` division is software: Knuth's algorithm D over 64-bit
 limbs in `stdlib/div256.tess`, about 14 times faster than LLVM's bit-at-a-time loop.
 
 **Byte.** `Byte` is 8 bits of memory with no arithmetic: the unit of memory and text. It has comparisons (unsigned
-order), `hash`, `bitand` / `bitor` / `bitxor` / `bitnot`, `shl` / `shr` (logical), and `to_u8`; a `when %v:` can match
-it. `U8.from_byte` / `S8.from_byte` read a byte as a number and `%x.bits()` on a `U8` / `S8` goes back. There are no
-wider raw-bits types: a float's bits are the unsigned integer of its width (`%f.bits()` is a `U64` for an `F64`, and
-`F64.from_bits(%u)` goes back), and reading an `S64` as a `U64` is `%x.to_u64_wrap()`.
+order), `hash`, `bitand` / `bitor` / `bitxor` / `bitnot`, `shl` / `shr` (logical), and `to_u8`; a `when v:` can match
+it. `U8.from_byte` / `S8.from_byte` read a byte as a number and `x.bits()` on a `U8` / `S8` goes back. There are no
+wider raw-bits types: a float's bits are the unsigned integer of its width (`f.bits()` is a `U64` for an `F64`, and
+`F64.from_bits(u)` goes back), and reading an `S64` as a `U64` is `x.to_u64_wrap()`.
 
 **Text.** Memory and strings are `Ptr<Byte>`; a byte literal `b'A'` is a `Byte`. `Char` is a Unicode scalar value
 (`'A'`, 0 .. 0x10FFFF without the surrogates), stored as an `i32`. It compares and hashes but has no arithmetic:
-`%c.to_u32()` gives its number, and `%n.to_char()` checks a `U32` (`to_char_checked` returns an `Option`).
+`c.to_u32()` gives its number, and `n.to_char()` checks a `U32` (`to_char_checked` returns an `Option`).
 
 Lengths, indices, counts, and sizes are `U64`, including `sizeof` and `alignof`. On a 32-bit target they're still
 `U64` for now; see [Roadmap](Roadmap#open-questions).
@@ -121,11 +121,11 @@ Each is a one-field record over the pointer, so it costs nothing, and the type s
 | Way to get one | Cost |
 |----------------|------|
 | A string literal where a `CStr` / `CWStr` is expected | none: static data, built at compile time |
-| `%s.to_cstr(#alloc)`, `%s.to_cwstr(#alloc)` on a `String` | a copy through the allocator; free it with `.to_ptr().free(#alloc)` |
-| `#buf.to_cstr()` on a `List<Byte>` | none: writes a NUL after the length; valid until the list changes |
-| `CStr.from_ptr(#p)`, `CWStr.from_ptr(#p)` | none: the caller promises the terminator |
+| `s.to_cstr(alloc)`, `s.to_cwstr(alloc)` on a `String` | a copy through the allocator; free it with `.to_ptr().free(alloc)` |
+| `buf.to_cstr()` on a `List<Byte>` | none: writes a NUL after the length; valid until the list changes |
+| `CStr.from_ptr(p)`, `CWStr.from_ptr(p)` | none: the caller promises the terminator |
 
-`%c.length()` counts up to the terminator (like `strlen` / `wcslen`), and `%c.to_string()` views a `CStr` as a
+`c.length()` counts up to the terminator (like `strlen` / `wcslen`), and `c.to_string()` views a `CStr` as a
 `String` without copying, for text a C function returned.
 
 ### Operation Restrictions
@@ -152,26 +152,21 @@ The stdlib keeps the conversion in one place, per target (`stdlib/memory.tess`):
 
 ```tessera
 @[external("c"), symbol("strlen")]
-routine c_strlen(#s: Ptr<Byte>) -> CSize
+routine c_strlen(s: Ptr<Byte>) -> CSize
 
-%raw : CSize = c_strlen(#my_str)
-%len : U64   = csize_to_u64(%raw)  // identity on 64-bit, zext on 32-bit
+raw : CSize = c_strlen(my_str)
+len : U64   = csize_to_u64(raw)  // identity on 64-bit, zext on 32-bit
 // ... work in U64 from here ...
 ```
 
 ---
 
-## Sigils
+## Values and Names
 
-The type determines the sigil.
-
-| Sigil | Applies to                     | Example                      |
-|-------|--------------------------------|------------------------------|
-| `%`   | non-pointer SSA value          | `%x: S32 = 42`               |
-| `#`   | pointer (`Ptr<T>` or `Addr`)   | `claim #p : Ptr<S32>` |
-
-A `Ptr<T>` or `Addr` value must use `#`, and every other value must use `%`. A mismatch is a compile error. This applies
-to parameters too: a C `char*` parameter is `#fmt: Ptr<Byte>`, not `%fmt: Ptr<Byte>`.
+A value's name carries no mark of its type: `x : S32 = 42` and `p : Ptr<S32>` are both plain names, and the
+annotation at the binding says which is a pointer. Memory is still explicit at every use, because a pointer is only
+read or written through `load` / `store` (see [Memory Model](Memory-Model)). How a bare name is resolved is in
+[Lexical Structure → Names](Lexical-Structure#names).
 
 ---
 
@@ -188,10 +183,10 @@ Both map to LLVM's opaque `ptr`; the type parameter exists only for the type che
 an error that points to `Addr`.
 
 ```tessera
-claim #p : Ptr<S32>
-#raw : Addr     = #p  // Ptr<T> → Addr: implicit
-#q   : Ptr<S32> = #raw.cast<S32>()  // Addr → Ptr<T>: explicit
-#r   : Ptr<S64> = #p.cast<S64>()  // reinterpret (see Memory Model → type punning)
+claim p : Ptr<S32>
+raw : Addr     = p  // Ptr<T> → Addr: implicit
+q   : Ptr<S32> = raw.cast<S32>()  // Addr → Ptr<T>: explicit
+r   : Ptr<S64> = p.cast<S64>()  // reinterpret (see Memory Model → type punning)
 ```
 
 Pointer helpers: `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`, and `cast<U>()`, on both `Ptr<T>`
@@ -200,12 +195,12 @@ Pointer helpers: `ptr_eq`, `ptr_ne`, `is_null`, `is_not_null`, `offset(bytes)`, 
 
 ### `Ptr<T>` and T's API
 
-Methods dispatch through a pointer. Calling a method on `#p: Ptr<T>` dispatches to T's routine whose first parameter
-is `#self: Ptr<Self>`:
+Methods dispatch through a pointer. Calling a method on `p: Ptr<T>` dispatches to T's routine whose first parameter
+is `self: Ptr<Self>`:
 
 ```tessera
-#list : Ptr<List<S32>> = ...
-%len  : U64            = #list.length()  // List<S32>.length(#list)
+list : Ptr<List<S32>> = ...
+len  : U64            = list.length()  // List<S32>.length(list)
 ```
 
 Concept conformance doesn't carry over: `Ptr<T>` doesn't automatically conform to `Equal`, `Hash`, or any other
@@ -214,12 +209,12 @@ same location, whether or not their referents are equal.
 
 ```tessera
 // address equality — are these the same allocation?
-%same : Bool = #a.ptr_eq(#b)
+same : Bool = a.ptr_eq(b)
 
 // value equality — do they point to equal content? (explicit loads required)
-%va : T    = #a.load()
-%vb : T    = #b.load()
-%eq : Bool = %va.eq(%vb)
+va : T    = a.load()
+vb : T    = b.load()
+eq : Bool = va.eq(vb)
 ```
 
 Aliasing detection needs address equality, and so does a hash map keyed by pointer identity, or any other code that
@@ -236,26 +231,26 @@ Array<T, N>  // fixed-size inline array (LLVM [N x T]); N is a compile-time U64
 
 ```tessera
 // declaration and initialization
-%init : Array<S32, 5> = .from([1, 2, 3, 4, 5])
-claim #arr : Ptr<Array<S32, 5>>
-#arr.store(%init)
+init : Array<S32, 5> = .from([1, 2, 3, 4, 5])
+claim arr : Ptr<Array<S32, 5>>
+arr.store(init)
 
 // multi-dimensional
-claim #matrix : Ptr<Array<Array<S32, 3>, 3>>
+claim matrix : Ptr<Array<Array<S32, 3>, 3>>
 
 /// size via a preset
 preset SIZE: U64 = 8
-claim #buf : Ptr<Array<Byte, SIZE>>
+claim buf : Ptr<Array<Byte, SIZE>>
 
 // as a record field
 record Node
     keys : Array<S64, 7>
 
-%k : S64 = #node.keys.get(%i)
+k : S64 = node.keys.get(i)
 ```
 
-Elements are read and written with `get` / `set`, which check bounds, or through `#arr.to_ptr()[%i]`, which doesn't.
-`#arr[%i]` itself is the address of the i-th whole array: `[]` always steps over values of the pointee type. See
+Elements are read and written with `get` / `set`, which check bounds, or through `arr.to_ptr()[i]`, which doesn't.
+`arr[i]` itself is the address of the i-th whole array: `[]` always steps over values of the pointee type. See
 [Collections → Array](Collections#arrayt-n).
 
 ---
@@ -325,24 +320,24 @@ See [require](#require-generic-parameter-declaration) below.
 ### Record Literals
 
 ```tessera
-%p    : Vector3D        = Vector3D { x: 1.0, y: 2.0, z: 3.0 }
-%pair : Pair<S32, Bool> = Pair<S32, Bool> { first: 42, second: true }
+p    : Vector3D        = Vector3D { x: 1.0, y: 2.0, z: 3.0 }
+pair : Pair<S32, Bool> = Pair<S32, Bool> { first: 42, second: true }
 ```
 
 ### Field Access
 
 ```tessera
 // value record — extract a field (no memory access)
-%px : F32 = %p.x
+px : F32 = p.x
 
 // through a pointer — load a field
-%px2 : F32 = #ptr.x.load()
+px2 : F32 = ptr.x.load()
 
 // through a pointer — store a field
-#ptr.x.store(3.0)
+ptr.x.store(3.0)
 
 // through a pointer — address of a field (no memory access)
-#px_ptr : Ptr<F32> = #ptr.x
+px_ptr : Ptr<F32> = ptr.x
 ```
 
 See [Memory Model](Memory-Model#the-rule) for `load` / `store`.
@@ -384,12 +379,12 @@ choice Color: U8
 
 - Access members through the choice's namespace: `TokenKind.NUMBER`.
 - Converting to or from the underlying integer requires an explicit `bitcast`.
-- A `when %v:` can match a choice's members. A choice carries no payload; for one, use a [variant](#variant).
+- A `when v:` can match a choice's members. A choice carries no payload; for one, use a [variant](#variant).
 
 ```tessera
-%kind : TokenKind = TokenKind.NUMBER
+kind : TokenKind = TokenKind.NUMBER
 
-when %kind:
+when kind:
     TokenKind.EOF    -> handle_eof()
     TokenKind.NUMBER -> handle_num()
     _                -> unreachable
@@ -420,10 +415,10 @@ is then a type of its own that routines can take. Cases have names, so two cases
 **Building** names the case through the variant's namespace, or with a leading `.` where the type is known:
 
 ```tessera
-%a : Expr = Expr.Number(40)
-%b : Expr = .Add(BinaryExpr { left: 1, right: 2 })
-%c : Expr = Expr.Empty
-%d : Expr = .Empty
+a : Expr = Expr.Number(40)
+b : Expr = .Add(BinaryExpr { left: 1, right: 2 })
+c : Expr = Expr.Empty
+d : Expr = .Empty
 ```
 
 **Reading** is a `when` on the value; a case with a payload binds it to a name for that arm's target (see
@@ -431,13 +426,13 @@ is then a type of its own that routines can take. Cases have names, so two cases
 
 ```tessera
     block entry():
-        when %e:
-            Expr.Number(%n) -> return(%n)
-            Expr.Add(%b)    -> add(%b)
+        when e:
+            Expr.Number(n) -> return(n)
+            Expr.Add(b)    -> add(b)
             Expr.Name       -> return(1)
             Expr.Empty      -> return(0)
 
-    block add(%b: BinaryExpr):
+    block add(b: BinaryExpr):
         ...
 ```
 
@@ -477,10 +472,10 @@ record Allocator
     free_fn    : Callable<@callconv("c"), (Addr, Addr), Void>
     state      : Addr
 
-%a : Allocator = Allocator { alloc_fn: heap_alloc_fn, ... }
+a : Allocator = Allocator { alloc_fn: heap_alloc_fn, ... }
 ```
 
-A `Callable` value is called with `%f.call(args)`; one in memory is loaded first (`%f: Callable<…> = #p.f.load()`).
+A `Callable` value is called with `f.call(args)`; one in memory is loaded first (`f: Callable<…> = p.f.load()`).
 See [Routines and Generics → Manual Vtable](Routines-and-Generics#pattern-manual-vtable).
 
 Tuples exist only inside `Callable`. There's no tuple value type and no multiple return; to return several values,
@@ -495,11 +490,11 @@ record Container<T>
 require T: typename
     value : T
 
-routine Container<T>.get(%self: Self) -> T
+routine Container<T>.get(self: Self) -> T
 require T: typename
     block entry():
-        %v : T = %self.value
-        return(%v)
+        v : T = self.value
+        return(v)
 ```
 
 - Generic types are monomorphized: each instantiation is compiled separately at compile time, with zero runtime cost.
@@ -510,18 +505,18 @@ Inside a type-associated routine, `Self` is a compile-time alias for the owning 
 filled in. It desugars to the concrete type and costs nothing.
 
 ```tessera
-routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
+routine List<T>.push(self: Ptr<Self>, value: T) -> Void
 
-routine List<T>.construct(#alloc: Ptr<Allocator>) -> Self
+routine List<T>.construct(alloc: Ptr<Allocator>) -> Self
 require T: typename
     block entry():
-        %list : Self = Self { data: null, length: 0, capacity: 0, alloc: #alloc }
-        return(%list)
+        list : Self = Self { data: null, length: 0, capacity: 0, alloc: alloc }
+        return(list)
 ```
 
 `Self` is valid in return types, parameter types, and bindings or record literals in the body.
 
-- For `Ptr<T>`'s own routines, `Self` is `Ptr<T>`, so the receiver is written `#self: Self`.
+- For `Ptr<T>`'s own routines, `Self` is `Ptr<T>`, so the receiver is written `self: Self`.
 - Inside a `concept`, `Self` is the conforming type. See
   [Algorithms and Concepts](Algorithms-and-Concepts#what-is-a-concept).
 
@@ -554,19 +549,19 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
 
 ```tessera
 /// free routine
-routine alloc<T>(#alloc: Ptr<Allocator>, %count: U64) -> Ptr<T>
+routine alloc<T>(alloc: Ptr<Allocator>, count: U64) -> Ptr<T>
 require T: typename
     block entry():
         // ...
 
 /// type-associated — only needs T to be a type
-routine List<T>.push(#self: Ptr<Self>, %value: T) -> Void
+routine List<T>.push(self: Ptr<Self>, value: T) -> Void
 require T: typename
     block entry():
         // ...
 
 /// type-associated — needs Equal<T> for element comparison
-routine List<T>.eq(%self: Self, %other: Self) -> Bool
+routine List<T>.eq(self: Self, other: Self) -> Bool
 require T: typename, Equal<T>
     block entry():
         // ...
@@ -606,9 +601,9 @@ A preset of `Array` type is read-only static data: a constant global in the bina
 ```tessera
 preset K: Array<S32, 4> = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5]
 
-%k_t   : S32                = K.get(%t)  // an element, bounds-checked
-#table : Ptr<Array<S32, 4>> = K  // the name alone is the address
-%k2    : S32                = K.get(2)  // Array methods work through that address
+k_t   : S32                = K.get(t)  // an element, bounds-checked
+table : Ptr<Array<S32, 4>> = K  // the name alone is the address
+k2    : S32                = K.get(2)  // Array methods work through that address
 ```
 
 - Elements are integer, float, or `Bool` literals (or integer presets), or nested array literals. Each must be in
@@ -641,39 +636,39 @@ Type conversions are always explicit. There are two layers:
 1. **Prelude intrinsics**: free generic routines that map 1:1 to LLVM casts, with both types spelled out.
 
    ```tessera
-   %wide   : S64      = sext<S32, S64>(%narrow)
-   %wideu  : U64      = zext<U32, U64>(%narrow)
-   %narrow : U32      = trunc<U64, U32>(%wide)
-   %f      : F32      = bitcast<U32, F32>(%bits)
-   #typed  : Ptr<S32> = bitcast<Addr, Ptr<S32>>(#raw)
-   %d      : F64      = sitofp<S64, F64>(%n)
+   wide   : S64      = sext<S32, S64>(narrow)
+   wideu  : U64      = zext<U32, U64>(narrow)
+   narrow : U32      = trunc<U64, U32>(wide)
+   f      : F32      = bitcast<U32, F32>(bits)
+   typed  : Ptr<S32> = bitcast<Addr, Ptr<S32>>(raw)
+   d      : F64      = sitofp<S64, F64>(n)
    ```
 
 2. **Type methods**: named conversions defined per type.
 
    ```tessera
    // integer widening / narrowing: exact, or it panics
-   %wide   : S64         = %narrow.to_s64()  // S32 → S64 always fits
-   %wideu  : U64         = %narrow.to_u64()  // S32 → U64 panics on a negative value
-   %narrow : S32         = %wide.to_s32()  // panics outside S32's range
-   %low    : S32         = %wide.to_s32_wrap()  // keeps the low 32 bits
-   %sat    : S32         = %wide.to_s32_clamp()  // saturates
-   %maybe  : Option<S32> = %wide.to_s32_checked()
+   wide   : S64         = narrow.to_s64()  // S32 → S64 always fits
+   wideu  : U64         = narrow.to_u64()  // S32 → U64 panics on a negative value
+   narrow : S32         = wide.to_s32()  // panics outside S32's range
+   low    : S32         = wide.to_s32_wrap()  // keeps the low 32 bits
+   sat    : S32         = wide.to_s32_clamp()  // saturates
+   maybe  : Option<S32> = wide.to_s32_checked()
 
    // float bits
-   %bits   : U64 = %x.bits()
-   %back   : F64 = .from_bits(%bits)
+   bits   : U64 = x.bits()
+   back   : F64 = .from_bits(bits)
 
    // any type — generic method form of the intrinsics
-   %narrow : S32 = %wide.trunc<S32>()
+   narrow : S32 = wide.trunc<S32>()
 
    // float ↔ integer (float → integer truncates toward zero)
-   %n : S32 = %f.to_s32()  // panics on NaN or out of range; also _checked, _clamp
-   %f : F64 = %n.to_f64()
+   n : S32 = f.to_s32()  // panics on NaN or out of range; also _checked, _clamp
+   f : F64 = n.to_f64()
 
    // float size
-   %d : F64 = %f.to_f64()
-   %f : F32 = %d.to_f32()
+   d : F64 = f.to_f64()
+   f : F32 = d.to_f32()
    ```
 
 The full method list per type is in [Operations → Conversions](Operations#type-conversions).
@@ -683,9 +678,9 @@ The full method list per type is in [Operations → Conversions](Operations#type
 ## Type Information
 
 ```tessera
-%size  : U64 = sizeof<S32>()  // = 4
-%size2 : U64 = sizeof<List<S32>>()
-%align : U64 = alignof<F64>()  // = 8
+size  : U64 = sizeof<S32>()  // = 4
+size2 : U64 = sizeof<List<S32>>()
+align : U64 = alignof<F64>()  // = 8
 ```
 
 `sizeof` and `alignof` are compile-time intrinsics provided by the compiler and folded to constants. They are also

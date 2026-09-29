@@ -14,7 +14,7 @@ operation → block → routine → module → solution
 
 | Level | What it is |
 |-------|------------|
-| **operation** | One explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), a stack slot (`claim`), a call |
+| **operation** | One explicit step: a named method (`a.add(b)`), a load (`p.load()`), a store (`p.store(v)`), a stack slot (`claim`), a call |
 | **block** | Operations in a straight line, with values in as block parameters and exactly one terminator at the end |
 | **routine** | Blocks with one entry; control moves between them only through terminators |
 | **module** | A namespace for routines, types, and constants, declared in the source *(draft, see [Modules](Modules))* |
@@ -29,7 +29,7 @@ operation → block → routine → module → solution
 | **23 keywords**     | Few enough to learn the whole spec             |
 | **SSA-based**       | Block parameters replace phi nodes             |
 | **Explicit memory** | `load()`, `store()`, `claim`                   |
-| **No operators**    | Every operation is a named method: `%a.add(%b)` |
+| **No operators**    | Every operation is a named method: `a.add(b)` |
 | **Generics + concepts** | Monomorphization, zero runtime cost        |
 | **C FFI**           | `@external("c")` for direct binding            |
 | **LLVM backend**    | 1:1 structural mapping to IR                   |
@@ -39,13 +39,13 @@ operation → block → routine → module → solution
 ## Quick Example
 
 ```tessera
-routine sum(%n: U64) -> U64
+routine sum(n: U64) -> U64
     block entry():
         jump loop(0, 0)
 
-    block loop(%i: U64, %acc: U64):
-        %done : Bool = %i.ge(%n)
-        branch %done ? return(%acc) : loop(%i.add(1), %acc.add(%i))
+    block loop(i: U64, acc: U64):
+        done : Bool = i.ge(n)
+        branch done ? return(acc) : loop(i.add(1), acc.add(i))
 ```
 
 ---

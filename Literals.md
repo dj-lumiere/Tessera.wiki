@@ -52,7 +52,7 @@ b'\''  // single quote
 b'\xFF'  // hex escape
 ```
 
-- The `b` prefix gives a `Byte`. For its number, use `%b.to_u8()`.
+- The `b` prefix gives a `Byte`. For its number, use `b.to_u8()`.
 - Multi-byte characters such as `b'한'` are rejected because they don't fit in one byte.
 
 ---
@@ -66,7 +66,7 @@ b'\xFF'  // hex escape
 '\u{1F600}'  // emoji codepoint
 ```
 
-- Without the prefix, a character literal is a `Char`, a Unicode scalar value. `%c.to_u32()` gives its number.
+- Without the prefix, a character literal is a `Char`, a Unicode scalar value. `c.to_u32()` gives its number.
 
 ---
 
@@ -87,7 +87,7 @@ b'\xFF'  // hex escape
 
   ```tessera
   @[external("c"), symbol("puts")]
-  routine c_puts(%s: CStr) -> CInt
+  routine c_puts(s: CStr) -> CInt
 
   c_puts("hello")
   ```
@@ -108,15 +108,15 @@ An array literal becomes a value through `Array<T, N>.from`, which is built into
 preset array directly:
 
 ```tessera
-%nums : Array<S32, 5> = .from([1, 2, %x, 4, 5])
-claim #arr : Ptr<Array<S32, 5>>
-#arr.store(%nums)
+nums : Array<S32, 5> = .from([1, 2, x, 4, 5])
+claim arr : Ptr<Array<S32, 5>>
+arr.store(nums)
 preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
-- A bare literal (`%a: Array<S32, 2> = [1, 2]`) is an error: write `Array<S32, 2>.from([1, 2])`.
-- A stack slot is filled with a store: `claim #arr : Ptr<Array<S32, 5>>`, then `#arr.store(%nums)`. See
+- A bare literal (`a: Array<S32, 2> = [1, 2]`) is an error: write `Array<S32, 2>.from([1, 2])`.
+- A stack slot is filled with a store: `claim arr : Ptr<Array<S32, 5>>`, then `arr.store(nums)`. See
   [Memory Model](Memory-Model#stack-slots-claim).
 
 ---
@@ -157,7 +157,7 @@ A variant without `:` takes the previous value + 1, starting from 0.
 ## Null
 
 ```tessera
-#p : Ptr<S32> = null  // typed null — Ptr<T> taken from context
+p : Ptr<S32> = null  // typed null — Ptr<T> taken from context
 ```
 
 ---
@@ -168,29 +168,29 @@ Integer and boolean literals may appear directly as operation arguments, or as t
 inferred from the other operand. At least one operand must be a typed SSA value.
 
 ```tessera
-// ok — %cmp: S32 resolves 0 to S32
-%equal : Bool = %cmp.eq(0)
+// ok — cmp: S32 resolves 0 to S32
+equal : Bool = cmp.eq(0)
 
-// ok — %len: U64 resolves 1 to U64
-%next : U64 = %len.add(1)
+// ok — len: U64 resolves 1 to U64
+next : U64 = len.add(1)
 
 // ok — literal as receiver, type inferred from the argument
-%width : U64 = 1.shl(%height)
-%rest  : S32 = 100.sub(%x)
+width : U64 = 1.shl(height)
+rest  : S32 = 100.sub(x)
 
 // rejected — both operands are untyped literals
-%bad : Bool = 0.eq(1)
+bad : Bool = 0.eq(1)
 ```
 
 This avoids naming single-use literal intermediates:
 
 ```tessera
 // before
-%zero  : U64  = 0
-%empty : Bool = %len.eq(%zero)
+zero  : U64  = 0
+empty : Bool = len.eq(zero)
 
 // after
-%empty : Bool = %len.eq(0)
+empty : Bool = len.eq(0)
 ```
 
 ---

@@ -20,34 +20,34 @@ A block whose only statement is `return` adds indirection without meaning. Use t
 
 ```tessera
 // avoid
-branch %done ? finish(%result) : continue(%i)
+branch done ? finish(result) : continue(i)
 
-block finish(%v: T):
-    return(%v)
+block finish(v: T):
+    return(v)
 
 // prefer
-branch %done ? return(%result) : continue(%i)
+branch done ? return(result) : continue(i)
 ```
 
-The same goes for unconditional jumps: write `return(%result)`, not `jump done(%result)`.
+The same goes for unconditional jumps: write `return(result)`, not `jump done(result)`.
 
 ### Guard with Inline `trap()`
 
 Contract checks read best as a one-line guard followed by the real work:
 
 ```tessera
-%in_bounds: Bool = %index.ge(0).bitand(%index.lt(%length))
-branch %in_bounds ? load(%index) : trap()
+in_bounds: Bool = index.ge(0).bitand(index.lt(length))
+branch in_bounds ? load(index) : trap()
 ```
 
 ---
 
 ## Naming Values
 
-- Name a value for what it means, not how it was computed: `%in_bounds`, `%new_capacity`, `%stale`, not `%t1`,
-  `%cmp2`.
-- Boolean names read as predicates: `%done`, `%empty`, `%found`, `%is_neg`, `%has_a`.
-- Reloading the same field in each block under the same name (`#data: Ptr<T> = #self.data.load()`) is normal. Each block
+- Name a value for what it means, not how it was computed: `in_bounds`, `new_capacity`, `stale`, not `t1`,
+  `cmp2`.
+- Boolean names read as predicates: `done`, `empty`, `found`, `is_neg`, `has_a`.
+- Reloading the same field in each block under the same name (`data: Ptr<T> = self.data.load()`) is normal. Each block
   is its own scope.
 
 ---
@@ -58,22 +58,22 @@ Operations, loads included, may be chained or inlined when the intermediate has 
 
 ```tessera
 // chained — the intermediate is anonymous
-%is_right: Bool = %node.bitand(1).ne(0)
-%right_child: S64 = %node.shl(1).bitor(1)
+is_right: Bool = node.bitand(1).ne(0)
+right_child: S64 = node.shl(1).bitor(1)
 
 // inlined argument — a mechanical rename
-jump loop(%i.add(1), %acc)
-jump shift_children(%i.sub(1), #left, #right, %mid)
+jump loop(i.add(1), acc)
+jump shift_children(i.sub(1), left, right, mid)
 
 // inlined store value
-#self.length.store(%length.sub(1))
+self.length.store(length.sub(1))
 ```
 
 Name the intermediate when the name adds meaning:
 
 ```tessera
-%sum:    S64 = %a.add(%b)
-%result: S64 = %sum.mul(%c)
+sum:    S64 = a.add(b)
+result: S64 = sum.mul(c)
 ```
 
 Limits:
@@ -81,7 +81,7 @@ Limits:
 - **One level of argument nesting.** An operation inside an operation inside an argument should be written out.
 - **Keep lines under about 100 characters.**
 
-A typewise call whose type is written on the same line drops the repeat: `%none: Option<T> = .Absent`, not
+A typewise call whose type is written on the same line drops the repeat: `none: Option<T> = .Absent`, not
 `Option<T>.Absent`. Keep the type when it isn't visible nearby, as at the head of a chain.
 
 ---
@@ -92,10 +92,10 @@ A check that leaves on one side goes on with `continue` on the other, instead of
 the values the rest needs:
 
 ```tessera
-        #copy   : Ptr<Byte> = alloc<Byte>(#alloc, %length.add(1))
-        %failed : Bool      = #copy.is_null()
-        branch %failed ? panic(TrapCode.AllocFailed) : continue
-        copy<Byte>(#copy, %self.data, %length)
+        copy   : Ptr<Byte> = alloc<Byte>(alloc, length.add(1))
+        failed : Bool      = copy.is_null()
+        branch failed ? panic(TrapCode.AllocFailed) : continue
+        copy<Byte>(copy, self.data, length)
 ```
 
 Start a new block when the rest has a purpose of its own that a name should say, or when more than one edge leads
@@ -108,21 +108,21 @@ evaluated only when that arm is taken, so the fold runs nothing the block didn't
 
 ```tessera
 // before
-    block loop(%i: U64, %acc: U64):
-        %done : Bool = %i.ge(%n)
-        branch %done ? return(%acc) : body(%i, %acc)
+    block loop(i: U64, acc: U64):
+        done : Bool = i.ge(n)
+        branch done ? return(acc) : body(i, acc)
 
-    block body(%i: U64, %acc: U64):
-        %next_acc : U64 = %acc.add(%i)
-        jump loop(%i.add(1), %next_acc)
+    block body(i: U64, acc: U64):
+        next_acc : U64 = acc.add(i)
+        jump loop(i.add(1), next_acc)
 
 // after
-    block loop(%i: U64, %acc: U64):
-        %done : Bool = %i.ge(%n)
-        branch %done ? return(%acc) : loop(%i.add(1), %acc.add(%i))
+    block loop(i: U64, acc: U64):
+        done : Bool = i.ge(n)
+        branch done ? return(acc) : loop(i.add(1), acc.add(i))
 ```
 
-Don't move the computation above the `branch` instead: it would run on the last iteration too, where `%acc.add(%i)`
+Don't move the computation above the `branch` instead: it would run on the last iteration too, where `acc.add(i)`
 may overflow or a load may read past the end.
 
 Fold when all of these hold, and keep the block otherwise:
@@ -147,13 +147,13 @@ change. It works line by line, so it keeps comments and line breaks, and formatt
   before and after. A plain `//` comment directly above a declaration stays on it.
 - **Inline comments** sit exactly two spaces after their code. They are never aligned with each other.
 - **`:`, `=`, and `->`** have one space on each side. Consecutive lines of one kind align them: bindings, claims
-  (`claim #p : Ptr<T>`), record and choice fields, and `when` arms. A line of another kind ends the run.
+  (`claim p : Ptr<T>`), record and choice fields, and `when` arms. A line of another kind ends the run.
 
   ```tessera
-  #self.tail.store(#node)
-  %len      : S64 = #self.length.load()
-  %next_len : S64 = %len.add(1)
-  #self.length.store(%next_len)
+  self.tail.store(node)
+  len      : S64 = self.length.load()
+  next_len : S64 = len.add(1)
+  self.length.store(next_len)
   ```
 
 - **Line length** is at most 100 characters. A list that was broken over lines is joined back first, and a line
@@ -161,17 +161,17 @@ change. It works line by line, so it keeps comments and line breaks, and formatt
   statement takes the fewest lines that fit. A line with no comma to break at (a long chain, a long string) stays
   whole, and a list with a comment inside stays as written.
 - **`Self`.** Once a routine has declared its owner type, the rest of the routine writes it `Self`: after the header
-  for a concrete owner (`routine List<T>.push(#self: Ptr<Self>, %value: T)`, and `List<T>` in the body is `Self`),
-  after the `require` line for a type parameter (`routine T.trunc<U>(%self: T) -> U` keeps its header, and its body
+  for a concrete owner (`routine List<T>.push(self: Ptr<Self>, value: T)`, and `List<T>` in the body is `Self`),
+  after the `require` line for a type parameter (`routine T.trunc<U>(self: T) -> U` keeps its header, and its body
   writes `trunc<Self, U>`). `require` lines name their types. Only the exact owner becomes `Self`: `List<U>` in a
   `List<T>` routine stays.
 
   ```tessera
-  jump rehash(%i.add(1), #old_keys, #old_hashes, #old_entry_states, #old_slots, %old_count,
-          #alloc)
+  jump rehash(i.add(1), old_keys, old_hashes, old_entry_states, old_slots, old_count,
+          alloc)
   ```
 
-Routine and block parameter lists keep `%name: T` without the aligned spacing, since they're written on one line.
+Routine and block parameter lists keep `name: T` without the aligned spacing, since they're written on one line.
 
 ---
 
@@ -180,8 +180,8 @@ Routine and block parameter lists keep `%name: T` without the aligned spacing, s
 - A conversion is named `to_<type>` (`to_s64`, `to_ptr`, `to_string`), never `as_<type>`.
 
 - A type that acquires memory or another resource has a constructor named `construct` (a typewise routine returning
-  `Self`, or a `#self` routine that initializes in place for a large type) and a destructor named `destruct`
-  (`#self`, releases everything and leaves the value empty). Other factories are named for what they make
+  `Self`, or a `self` routine that initializes in place for a large type) and a destructor named `destruct`
+  (`self`, releases everything and leaves the value empty). Other factories are named for what they make
   (`FdWriter.stdout()`, `String.from_ptr`). Tessera never calls `destruct` for you.
 
 - Put `conform` / `require` at column 0, directly under the header.

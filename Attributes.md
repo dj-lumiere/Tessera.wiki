@@ -32,11 +32,11 @@ that C calls back (one stored in a `Callable<@callconv("c"), …>`), or to pick 
 
 ```tessera
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: CSize) -> Addr
+routine c_malloc(size: CSize) -> Addr
 
 /// a Tessera routine stored in a C-ABI Callable
 @callconv("c")
-routine heap_free_fn(#state: Addr, #ptr: Addr) -> Void
+routine heap_free_fn(state: Addr, ptr: Addr) -> Void
 ```
 
 ### `@variadic`
@@ -45,7 +45,7 @@ A C variadic routine (printf style).
 
 ```tessera
 @[external("c"), symbol("printf"), variadic]
-routine c_printf(#fmt: Ptr<Byte>) -> S32
+routine c_printf(fmt: Ptr<Byte>) -> S32
 ```
 
 ### `@zeroext` / `@signext`
@@ -53,9 +53,9 @@ routine c_printf(#fmt: Ptr<Byte>) -> S32
 The argument extension mode for narrow integers at a C boundary.
 
 ```tessera
-routine foo(@zeroext %x: S8) -> Void
+routine foo(@zeroext x: S8) -> Void
 
-routine bar(@signext %y: S16) -> Void
+routine bar(@signext y: S16) -> Void
 ```
 
 ### `@aligned`
@@ -133,13 +133,13 @@ Marks a routine that never returns. A call to it can end a block and can be an i
 routine trap() -> Void
 
 @noreturn
-routine fatal(%code: S32) -> Void
+routine fatal(code: S32) -> Void
 ```
 
 ```tessera
-branch %valid ? process() : trap()
+branch valid ? process() : trap()
 when:
-    %is_fatal -> trap()
+    is_fatal -> trap()
     _         -> recover()
 ```
 
@@ -149,7 +149,7 @@ The routine doesn't unwind (LLVM `nounwind`).
 
 ```tessera
 @nounwind
-routine safe_add(%a: S32, %b: S32) -> S32
+routine safe_add(a: S32, b: S32) -> S32
 ```
 
 ### `@pure`
@@ -158,7 +158,7 @@ No side effects; the same arguments always produce the same result. This is an o
 
 ```tessera
 @pure
-routine hash_value(%x: S32) -> S64
+routine hash_value(x: S32) -> S64
 ```
 
 ### `@readonly`
@@ -167,7 +167,7 @@ The routine reads memory but doesn't write it.
 
 ```tessera
 @readonly
-routine string_length(#str: Ptr<Byte>) -> S64
+routine string_length(str: Ptr<Byte>) -> S64
 ```
 
 ### `@inline`
@@ -176,10 +176,10 @@ An inlining hint.
 
 ```tessera
 @inline
-routine min3(%a: S32, %b: S32, %c: S32) -> S32
+routine min3(a: S32, b: S32, c: S32) -> S32
     block entry():
-        %r : S32 = %a.min(%b).min(%c)
-        return(%r)
+        r : S32 = a.min(b).min(c)
+        return(r)
 ```
 
 > `@nounwind`, `@pure`, `@readonly`, and `@inline` are specified but not used anywhere in the current stdlib.
@@ -203,7 +203,7 @@ The exact linker symbol name. Several Tessera declarations may bind the same sym
 
 ```tessera
 @[external("c"), symbol("malloc")]
-routine c_malloc(%size: CSize) -> Addr
+routine c_malloc(size: CSize) -> Addr
 ```
 
 ### `@template`
@@ -212,8 +212,8 @@ An LLVM IR code template, substituted with generic arguments. See
 [Routines and Generics → LLVM Intrinsics](Routines-and-Generics#llvm-intrinsics-template).
 
 ```tessera
-@[external("llvm"), template("{result} = sext {From} {%val} to {To}")]
-routine sext<From, To>(%val: From) -> To
+@[external("llvm"), template("{result} = sext {From} {val} to {To}")]
+routine sext<From, To>(val: From) -> To
 require From: typename, To: typename
 ```
 
@@ -223,10 +223,10 @@ Adds a plain symbol alias so C can call the routine.
 
 ```tessera
 @[export("my_api_function")]
-routine my_api_function(%x: S32) -> S32
+routine my_api_function(x: S32) -> S32
     block entry():
-        %r : S32 = %x.mul(2)
-        return(%r)
+        r : S32 = x.mul(2)
+        return(r)
 ```
 
 ```llvm
@@ -283,13 +283,13 @@ per-architecture:
 
 ```tessera
 @[target(arch: "x86_64"), feature("avx2")]
-routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
+routine sum_i32(data: Ptr<S32>, len: U64) -> S64
     // AVX2 path — uses @external("llvm") vector intrinsics
     block entry():
         // ...
 
 @[target(arch: "x86_64"), feature(!"avx2")]
-routine sum_i32(#data: Ptr<S32>, %len: U64) -> S64
+routine sum_i32(data: Ptr<S32>, len: U64) -> S64
     // scalar fallback
     block entry():
         // ...
@@ -322,16 +322,16 @@ From `stdlib/memory.tess`:
 // CSize is U64 on 64-bit (no-op bitcast) and U32 on 32-bit (truncation).
 
 @target(size: 64)
-routine u64_to_csize(%n: U64) -> CSize
+routine u64_to_csize(n: U64) -> CSize
     block entry():
-        %r : CSize = bitcast<U64, CSize>(%n)
-        return(%r)
+        r : CSize = bitcast<U64, CSize>(n)
+        return(r)
 
 @target(size: 32)
-routine u64_to_csize(%n: U64) -> CSize
+routine u64_to_csize(n: U64) -> CSize
     block entry():
-        %r : CSize = trunc<U64, CSize>(%n)
-        return(%r)
+        r : CSize = trunc<U64, CSize>(n)
+        return(r)
 ```
 
 `@target` and `@feature` are the **only** mechanisms for build-dependent code. C ABI aliases are resolved by the
@@ -389,7 +389,7 @@ record with a pointer field (a pointer compares only through `ptr_eq`), or to de
 
 ```tessera
 @[external("c"), symbol("printf"), variadic, nounwind]
-routine c_printf(#fmt: Ptr<Byte>) -> S32
+routine c_printf(fmt: Ptr<Byte>) -> S32
 
 @[external("llvm"), template("call void @llvm.trap()"), noreturn]
 routine trap() -> Void

@@ -67,12 +67,12 @@ choice Ordering: U32
     AcqRel  : 3
     SeqCst  : 4
 
-@[external("llvm"), template("{result} = atomicrmw add ptr {#p}, {T} {%v} {O}")]
-routine atomic_add<T, O>(#p: Ptr<T>, %v: T) -> T
+@[external("llvm"), template("{result} = atomicrmw add ptr {p}, {T} {v} {O}")]
+routine atomic_add<T, O>(p: Ptr<T>, v: T) -> T
 require T: typename, O: Ordering
 
-@[external("llvm"), template("{result} = load atomic {T}, ptr {#p} {O}, align {alignof T}")]
-routine atomic_load<T, O>(#p: Ptr<T>) -> T
+@[external("llvm"), template("{result} = load atomic {T}, ptr {p} {O}, align {alignof T}")]
+routine atomic_load<T, O>(p: Ptr<T>) -> T
 require T: typename, O: Ordering
 
 @[external("llvm"), template("fence {O}")]
@@ -96,18 +96,18 @@ record Atomic<T>
 require T: typename
     value : T
 
-routine Atomic<T>.load<O>(#self: Ptr<Self>) -> T
+routine Atomic<T>.load<O>(self: Ptr<Self>) -> T
 
-routine Atomic<T>.store<O>(#self: Ptr<Self>, %v: T) -> Void
+routine Atomic<T>.store<O>(self: Ptr<Self>, v: T) -> Void
 
-routine Atomic<T>.fetch_add<O>(#self: Ptr<Self>, %v: T) -> T
+routine Atomic<T>.fetch_add<O>(self: Ptr<Self>, v: T) -> T
 
-routine Atomic<T>.compare_exchange<S, F>(#self: Ptr<Self>, %expected: T,
-        %desired: T) -> Result<T, T>
+routine Atomic<T>.compare_exchange<S, F>(self: Ptr<Self>, expected: T,
+        desired: T) -> Result<T, T>
 ```
 
 ```tessera
-%old : S64 = #hits.fetch_add<Ordering.Relaxed>(1)
+old : S64 = hits.fetch_add<Ordering.Relaxed>(1)
 ```
 
 `compare_exchange` returns `Success(previous)` on success and `Failure(actual)` on failure, using the stdlib
@@ -124,11 +124,11 @@ captured implicitly, because the state record *is* the capture list.
 ```tessera
 /// proposed API
 routine Thread.spawn(
-    %entry: Callable<@callconv("c"), (Addr,), Addr>,
-    #arg:   Addr
+    entry: Callable<@callconv("c"), (Addr,), Addr>,
+    arg:   Addr
 ) -> Result<Thread, ThreadError>
 
-routine Thread.join(#self: Ptr<Self>) -> Result<Addr, ThreadError>
+routine Thread.join(self: Ptr<Self>) -> Result<Addr, ThreadError>
 ```
 
 ```tessera
@@ -138,14 +138,14 @@ record WorkerArgs
     hits  : Ptr<Atomic<S64>>
 
 @callconv("c")
-routine worker_main(#raw: Addr) -> Addr
+routine worker_main(raw: Addr) -> Addr
     block entry():
-        #args : Ptr<WorkerArgs> = #raw.cast<WorkerArgs>()
+        args : Ptr<WorkerArgs> = raw.cast<WorkerArgs>()
         // ...
         return(null)
 ```
 
-**Lifetime rule:** whatever `#arg` points to must outlive the thread. The usual shape is for the spawning routine to
+**Lifetime rule:** whatever `arg` points to must outlive the thread. The usual shape is for the spawning routine to
 own the argument records and `join` before releasing them.
 
 ---
@@ -156,32 +156,32 @@ own the argument records and `join` before releasing them.
 /// proposed API
 routine Mutex.construct() -> Self
 
-routine Mutex.lock(#self: Ptr<Self>) -> Void
+routine Mutex.lock(self: Ptr<Self>) -> Void
 
-routine Mutex.unlock(#self: Ptr<Self>) -> Void
+routine Mutex.unlock(self: Ptr<Self>) -> Void
 
-routine Mutex.try_lock(#self: Ptr<Self>) -> Bool
+routine Mutex.try_lock(self: Ptr<Self>) -> Bool
 ```
 
 There are no lock guards: `unlock` is an explicit call, like `free`. To keep it from being missed on an early exit,
 route every path through one unlock block:
 
 ```tessera
-routine Queue.push_locked(#self: Ptr<Self>, %job: Job) -> Result<Unit, QueueError>
+routine Queue.push_locked(self: Ptr<Self>, job: Job) -> Result<Unit, QueueError>
     block entry():
-        #m : Ptr<Mutex> = #self.lock
-        #m.lock()
-        %full : Bool = #self.is_full()
-        branch %full ? unlock_with(Result<Unit, QueueError>.Failure(QueueError.Full)) : push()
+        m : Ptr<Mutex> = self.lock
+        m.lock()
+        full : Bool = self.is_full()
+        branch full ? unlock_with(Result<Unit, QueueError>.Failure(QueueError.Full)) : push()
 
     block push():
-        #self.push_unchecked(%job)
+        self.push_unchecked(job)
         jump unlock_with(Result<Unit, QueueError>.Success(Unit.value()))
 
-    block unlock_with(%r: Result<Unit, QueueError>):
-        #m2 : Ptr<Mutex> = #self.lock
-        #m2.unlock()
-        return(%r)
+    block unlock_with(r: Result<Unit, QueueError>):
+        m2 : Ptr<Mutex> = self.lock
+        m2.unlock()
+        return(r)
 ```
 
 (This example assumes block-call arguments may be pure expressions. See [Roadmap](Roadmap#open-questions) #12.)
@@ -213,15 +213,15 @@ record Conn
     buf      : List<Byte>
 
 /// called by the event loop each time the fd is ready
-routine Conn.step(#self: Ptr<Self>) -> Result<StepOutcome, IoError>
+routine Conn.step(self: Ptr<Self>) -> Result<StepOutcome, IoError>
     block entry():
-        %s : ConnState = #self.state.load()
-        when %s:
+        s : ConnState = self.state.load()
+        when s:
             ConnState.ReadHeader -> read_header()
             ConnState.ReadBody   -> read_body()
             ConnState.WriteReply -> write_reply()
             _                    -> unreachable
-    // each handler reads/writes without blocking, updates #self.state,
+    // each handler reads/writes without blocking, updates self.state,
     // and returns StepOutcome.WouldBlock to suspend or StepOutcome.Done to close
 ```
 
@@ -238,7 +238,7 @@ The event loop itself is a plain loop over `epoll_wait` results that calls `step
 ### 2. Stackful Fibers (optional, later)
 
 If state machines turn out to be too verbose in practice, the stdlib can add fibers. Each fiber has its own stack
-(allocated through an explicit allocator), and a blocking-style call such as `#conn.read(#buf)` switches to another
+(allocated through an explicit allocator), and a blocking-style call such as `conn.read(buf)` switches to another
 fiber inside the call.
 
 - Handler code stays straight-line.

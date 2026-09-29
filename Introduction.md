@@ -16,7 +16,7 @@ pieces of the level below:
 operation → block → routine → module → solution
 ```
 
-- An **operation** is one explicit step: a named method (`%a.add(%b)`), a load (`#p.load()`), a store (`#p.store(%v)`), a stack slot (`claim`), or
+- An **operation** is one explicit step: a named method (`a.add(b)`), a load (`p.load()`), a store (`p.store(v)`), a stack slot (`claim`), or
   a call. There are no operators, so each operation names what it does.
 - A **block** is a straight run of operations. Values enter as block parameters instead of phi nodes, and the block
   ends in exactly one terminator (`jump`, `branch`, `when`, `return`).
@@ -62,7 +62,7 @@ the language design.
 | **Block + branch + jump**            | Explicit control flow            |
 | **`load()`, `store()`, claim**      | Explicit memory                  |
 | **All routine calls visible**        | Cost is explicit                 |
-| **Sigil** (`%`, `#`)                 | Visual classification            |
+| **Typed bindings** (`x : T = ...`)   | Every value's type at its definition |
 
 ### Features that don't break IR discipline (zero compile-time / runtime cost)
 
@@ -127,8 +127,8 @@ Six properties define what Tessera is at a design level:
 **1. Machine visibility + compile-time abstraction are separate layers**
 All runtime operations are visible in the source: there is no hidden dispatch, allocation, or control flow. Compile-time abstractions (generics, concepts, monomorphization) are used freely, but they are erased before runtime. The two layers are strictly separated: what exists at runtime is visible, and what doesn't exist at runtime costs nothing.
 
-**2. Visual sigil system**
-`%` / `#` and `load()` / `store()` encode memory semantics at every use site. A `%` value is an SSA computation; a `#` value is a pointer; memory is touched only by a `load` or `store` call; `=` only binds. Reading any line of Tessera tells you immediately what kind of value is involved and whether memory is accessed. This is the primary expression of IR discipline.
+**2. Memory is a call, not a symbol**
+Every binding states its type (`x : S64 = ...`), and memory is touched only by a `load` or `store` call; `=` only binds. Reading a line of Tessera tells you whether memory is accessed without any marks on the names: the IR feel comes from explicit operations, blocks, and SSA bindings, not from sigils.
 
 **3. Block parameters + explicit terminators**
 Control flow reads like function calls. Block parameters are the human-friendly form of phi nodes: values are passed forward explicitly rather than collected from predecessors. Terminators (`jump`, `branch`, `when`, `return`) are always named and always visible; nothing happens implicitly at a block boundary.
@@ -161,7 +161,7 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 |----------------|----------------------------|-------------------------------------------------------|
 | Generics       | **Included**               | Omitting would be outdated in 2026                    |
 | Loop           | **Block parameters only**  | for/while weakens identity                            |
-| Method sugar   | **Included**               | `#obj` is already visible, sugar is short and natural |
+| Method sugar   | **Included**               | `obj` is already visible, sugar is short and natural |
 | Integer types  | **Signed, unsigned** | `S8` to `S256`, `U8` to `U256`, plus `Byte` for memory; overflow panics |
 | Mangling       | **LLVM quoted identifier** | Simple, user-friendly                                 |
 
@@ -170,5 +170,5 @@ Every design decision is evaluated by the *"which is more poison?"* criterion.
 ## Next Steps
 
 - [Quick Start](Quick-Start): verify syntax with real code
-- [Type System](Type-System): types and sigils in detail
+- [Type System](Type-System): types in detail
 - [Control Flow](Control-Flow): blocks, jumps, and branches
