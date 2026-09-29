@@ -15,7 +15,7 @@ Places compute addresses; only `load` and `store` touch memory.
 | `%p.load()` | load the `T` at `%p` | `load` |
 | `%p.store(%v)` | store `%v` at `%p` | `store` |
 | `%v.store_into(%p)` | the same store, read from the value's side (`%a.add(%b).store_into(%sum)`) | `store` |
-| `claim %p : Ptr<T>` | an uninitialized stack slot for one `T` | `alloca` |
+| `claim %p : Ptr<T>` | an uninitialized slot for one `T`, living as long as the routine call | `alloca` |
 | `%a.load<U32>()`, `%a.store<U32>(%v)` | load / store through an `Addr`, naming the type | `load` / `store` |
 | `%p.volatile_load()`, `%p.volatile_store(%v)` | a volatile access (memory-mapped registers) | `load volatile` / `store volatile` |
 
@@ -49,15 +49,17 @@ On a **value** record, `%s.field` extracts the field. That touches no memory, so
 
 ---
 
-## Stack Slots (claim)
+## Slots (claim)
 
 ```tessera
 claim %x : Ptr<T>  // an uninitialized slot for one T
 %x.store(%initial)  // the value goes in with a store
 ```
 
-`claim` is a statement: it takes a stack slot and binds its address to a pointer name; it lowers to an LLVM
-`alloca`. The slot's type comes from the binding's `Ptr<T>`, so `claim` needs a typed
+`claim` is a statement: it takes a slot that lives as long as the current routine call and binds its address to
+a pointer name. The language promises that lifetime, not a place: it lowers to an LLVM `alloca`, which is a stack
+slot on every current target, but LLVM may keep it in registers (SROA) or, on a target without a data stack, in
+other memory. The slot's type comes from the binding's `Ptr<T>`, so `claim` needs a typed
 pointer (`claim %a : Addr` is an error). It takes no initializer; a slot starts uninitialized and is filled with
 `store`, arrays included. An array value comes from `Array<T, N>.from([...])` (a literal), `Array<T, N>.from_ptr(%first)` (N values in memory), or a load:
 
@@ -72,7 +74,7 @@ claim %matrix : Ptr<Array<Array<S32, 3>, 2>>
 ```
 
 - A mismatch between the element count and the Array size is a compile error.
-- `claim` is stack-only, and the slot is released when the routine returns. Heap allocation uses the
+- A slot is released when the routine returns; it never outlives the call. Heap allocation uses the
   [Allocator pattern](#heap-allocation-allocator-pattern).
 - A common idiom is to materialize a record value on the stack to call `%self` methods on it:
 
@@ -135,7 +137,7 @@ that means the i-th whole array (for arrays laid out one after another), so elem
 
 ## Heap Allocation (Allocator Pattern)
 
-`claim` is stack-only. Heap allocation goes through an `Allocator`, a manual vtable of C-ABI callbacks
+A `claim`ed slot lasts only for the routine call. Heap allocation goes through an `Allocator`, a manual vtable of C-ABI callbacks
 (`stdlib/memory.tess`):
 
 ```tessera

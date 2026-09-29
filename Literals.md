@@ -117,7 +117,7 @@ preset PRIMES: Array<U64, 5> = [2, 3, 5, 7, 11]
 - A mismatch between the element count and the Array size is a compile error.
 - A bare literal (`%a: Array<S32, 2> = [1, 2]`) is an error: write `Array<S32, 2>.from([1, 2])`.
 - A stack slot is filled with a store: `claim %arr : Ptr<Array<S32, 5>>`, then `%arr.store(%nums)`. See
-  [Memory Model](Memory-Model#stack-slots-claim).
+  [Memory Model](Memory-Model#slots-claim).
 
 ---
 

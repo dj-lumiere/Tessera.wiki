@@ -74,7 +74,7 @@ See [Type System](Type-System).
 `=` only binds. Memory is read with `%p.load()` and written with `%p.store(%v)`.
 
 ```tessera
-claim %x : Ptr<S32>  // stack allocation
+claim %x : Ptr<S32>  // a slot for this routine call
 %x.store(42)  // store
 %v : S32 = %x.load()  // load
 
