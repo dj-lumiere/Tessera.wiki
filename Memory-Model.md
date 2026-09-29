@@ -161,8 +161,8 @@ alloc.store(heap)
 ### Generic Helpers
 
 ```tessera
-p : Ptr<T> = alloc<T>(alloc, count)  // sizeof<T>() * count bytes (null on failure)
-p : Ptr<T> = realloc<T>(alloc, old, count)  // resize
+p : Ptr<T> = allocate<T>(alloc, count)  // sizeof<T>() * count bytes (null on failure)
+p : Ptr<T> = reallocate<T>(alloc, old, count)  // resize
 p.free(alloc)  // release
 p.zeroinit(count)  // memset 0
 copy<T>(dst, src, count)  // memcpy (non-overlapping)

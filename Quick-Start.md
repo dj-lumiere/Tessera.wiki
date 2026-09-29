@@ -81,7 +81,7 @@ v : S32 = x.load()  // load
 claim y : Ptr<S32>  // allocation with an initial value
 y.store(7)
 
-buf : Ptr<S64> = alloc<S64>(alloc, 8)  // heap allocation via an allocator
+buf : Ptr<S64> = allocate<S64>(alloc, 8)  // heap allocation via an allocator
 buf[2].store(99)  // indexed store
 elem : S64 = buf[2].load()  // indexed load
 buf.free(alloc)

@@ -92,7 +92,7 @@ A check that leaves on one side goes on with `continue` on the other, instead of
 the values the rest needs:
 
 ```tessera
-        copy   : Ptr<Byte> = alloc<Byte>(alloc, length.add(1))
+        copy   : Ptr<Byte> = allocate<Byte>(alloc, length.add(1))
         failed : Bool      = copy.is_null()
         branch failed ? panic(TrapCode.AllocFailed) : continue
         copy<Byte>(copy, self.data, length)

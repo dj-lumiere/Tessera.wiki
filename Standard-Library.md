@@ -124,9 +124,9 @@ record Allocator
 
 routine make_heap_allocator() -> Allocator  // libc malloc / realloc / free
 
-routine alloc<T>(alloc: Ptr<Allocator>, count: U64) -> Ptr<T>
+routine allocate<T>(alloc: Ptr<Allocator>, count: U64) -> Ptr<T>
 
-routine realloc<T>(alloc: Ptr<Allocator>, ptr: Ptr<T>, new_count: U64) -> Ptr<T>
+routine reallocate<T>(alloc: Ptr<Allocator>, ptr: Ptr<T>, new_count: U64) -> Ptr<T>
 
 routine Ptr<T>.free(self: Self,
         alloc: Ptr<Allocator>) -> Void  // hand the block back to its allocator

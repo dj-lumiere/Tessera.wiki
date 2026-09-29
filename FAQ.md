@@ -73,7 +73,7 @@ shows when deallocation happens.
 heap : Allocator = make_heap_allocator()
 claim alloc : Ptr<Allocator>
 alloc.store(heap)
-data : Ptr<S32> = alloc<S32>(alloc, 100)
+data : Ptr<S32> = allocate<S32>(alloc, 100)
 
 // ... use
 

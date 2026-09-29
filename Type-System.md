@@ -549,7 +549,7 @@ require K: typename, V: typename, HashEqual<K>, Equal<V>
 
 ```tessera
 /// free routine
-routine alloc<T>(alloc: Ptr<Allocator>, count: U64) -> Ptr<T>
+routine allocate<T>(alloc: Ptr<Allocator>, count: U64) -> Ptr<T>
 require T: typename
     block entry():
         // ...

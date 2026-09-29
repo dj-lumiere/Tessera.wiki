@@ -301,7 +301,7 @@ routine IntResult.print(self: Ptr<Self>) -> Void
 ```tessera
 routine create_data(alloc: Ptr<Allocator>, n: U64) -> Ptr<S32>
     block entry():
-        p      : Ptr<S32> = alloc<S32>(alloc, n)
+        p      : Ptr<S32> = allocate<S32>(alloc, n)
         failed : Bool     = p.is_null()
         branch failed ? trap() : fill(0, p)
 
